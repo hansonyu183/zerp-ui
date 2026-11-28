@@ -12,7 +12,8 @@ import { readable, workbenchReadable } from "../nodes";
 import { currentModel } from "../session";
 
 export type QueryView =
-  | { state: "loading" | "success"; page: number }
+  | { state: "success" }
+  | { state: "loading"; page: number }
   | {
       state: "failure";
       page: number;
@@ -121,8 +122,7 @@ export function readCollection(
             (!action || collection.operations.query === action) &&
             readable(collection);
           const visible = valid && receipt.visible();
-          if (visible && success)
-            views.set(key, { state: "success", page: collection.page });
+          if (visible && success) views.set(key, { state: "success" });
           else if (visible) {
             const notice = receipt.queryFailure();
             const local = notice?.blocking ? undefined : notice;

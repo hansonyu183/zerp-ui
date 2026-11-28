@@ -16,7 +16,7 @@ import {
   readable as nodeReadable,
   workbenchReadable,
 } from "../nodes";
-import { computed, reactive, ref, toRaw, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import type {
   BusinessModel,
   ListCollection,

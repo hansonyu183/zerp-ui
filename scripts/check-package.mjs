@@ -20,23 +20,57 @@ import { authAlignmentSmoke } from "./auth-alignment-smoke.mjs";
 import { directModelSmoke } from "./direct-model-smoke.mjs";
 import { uiPreferencesSmoke } from "./ui-preferences-smoke.mjs";
 import { templatePrintSmoke } from "./template-print-smoke.mjs";
-const smoke = process.argv.includes("--print-template")
-  ? templatePrintSmoke
+async function modelSmoke(page) {
+  const model = await directModelSmoke(page);
+  await page.reload();
+  const alignment = await applicationAlignmentSmoke(page);
+  await page.reload();
+  const preferences = await uiPreferencesSmoke(page, {
+    layout: false,
+    workbench: false,
+  });
+  return { ...model, alignment, preferences };
+}
+
+const modelScenario = {
+  name: "model",
+  smoke: modelSmoke,
+  check:
+    "model-only authentication/customer and business operation interactions",
+};
+const printScenario = {
+  name: "print",
+  smoke: templatePrintSmoke,
+  check: "template print preview and Chromium PDF output",
+};
+const scenario = process.argv.includes("--print-template")
+  ? printScenario
   : process.argv.includes("--ui-preferences")
-    ? uiPreferencesSmoke
+    ? {
+        name: "ui-preferences",
+        smoke: uiPreferencesSmoke,
+        check: "UI preferences interactions and layout",
+      }
     : process.argv.includes("--auth-alignment")
-      ? authAlignmentSmoke
-      : async (page) => {
-          const model = await directModelSmoke(page);
-          await page.reload();
-          const alignment = await applicationAlignmentSmoke(page);
-          await page.reload();
-          const preferences = await uiPreferencesSmoke(page, {
-            layout: false,
-            workbench: false,
-          });
-          return { ...model, alignment, preferences };
-        };
+      ? {
+          name: "auth-alignment",
+          smoke: authAlignmentSmoke,
+          check: "authentication layout and actions",
+        }
+      : modelScenario;
+
+function outputPath(flag) {
+  const index = process.argv.indexOf(flag);
+  if (index < 0) return;
+  assert.ok(process.argv[index + 1], `${flag} requires a path`);
+  return resolve(process.argv[index + 1]);
+}
+
+const releaseEvidenceDir = outputPath("--release-evidence-dir");
+const evidencePath = outputPath("--evidence");
+const scenarios = releaseEvidenceDir
+  ? [modelScenario, printScenario]
+  : [scenario];
 const exampleName = "model";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const sourceBase = execFileSync("git", ["rev-parse", "HEAD"], {
@@ -249,96 +283,113 @@ assert.equal(
 );
 run(join(consumer, "node_modules/.bin/vite"), ["build"], consumer);
 const { preview } = await import(pathToFileURL(require.resolve("vite")));
-let server, browser;
+const printEvidenceRoot = join(
+  root,
+  ".scratch/print-output",
+  dir.split("/").at(-1),
+);
+const digest = async () =>
+  createHash("sha256")
+    .update(await readFile(tgz))
+    .digest("hex");
+const sha256 = await digest();
+let server, exampleServer, browser;
 try {
   server = await preview({
     root: consumer,
     configFile: join(consumer, "vite.config.ts"),
     preview: { host: "127.0.0.1", port: 0, strictPort: false },
   });
-  const address = server.httpServer.address();
-  assert.ok(address && typeof address !== "string");
-  browser = await chromium.launch({
-    headless: true,
-    downloadsPath: join(dir, "downloads"),
-  });
-  const context = await browser.newContext();
-  context.setDefaultTimeout(30_000);
-  const page = await context.newPage();
-  const errors = [];
-  const requests = [];
-  const callbackTrace = [];
-  const observe = (page) => {
-    page.on("request", (request) =>
-      requests.push({
-        url: request.url(),
-        method: request.method(),
-        type: request.resourceType(),
-      }),
-    );
-    page.on("console", (message) => {
-      if (message.text().startsWith("synthetic-call:"))
-        callbackTrace.push(message.text().slice("synthetic-call:".length));
-    });
-    page.on("pageerror", (e) => errors.push(e.message));
-    page.on("requestfailed", (request) =>
-      errors.push(`Failed resource: ${request.url()}`),
-    );
-    page.on("response", (response) => {
-      if (response.status() >= 400)
-        errors.push(`HTTP ${response.status()}: ${response.url()}`);
-    });
-  };
-  observe(page);
-  await page.addInitScript(() => {
-    window.print = () => {};
-  });
-  await page.goto(`http://127.0.0.1:${address.port}`);
-  const printEvidenceRoot = join(
-    root,
-    ".scratch/print-output",
-    dir.split("/").at(-1),
-  );
-  const printEvidence = {
-    sourceBase,
-    tgzSha256: createHash("sha256")
-      .update(await readFile(tgz))
-      .digest("hex"),
-  };
-  const installedScenarioEvidence = await smoke(page, {
-    ...printEvidence,
-    mode: "installed-tgz",
-    directory: join(printEvidenceRoot, "installed-tgz"),
-  });
   const exampleRoot = join(root, "examples", exampleName);
-  const exampleServer = await preview({
+  exampleServer = await preview({
     root: exampleRoot,
     configFile: join(exampleRoot, "vite.config.ts"),
     preview: { host: "127.0.0.1", port: 0, strictPort: false },
   });
-  let builtScenarioEvidence;
-  try {
-    const localAddress = exampleServer.httpServer.address();
-    assert.ok(localAddress && typeof localAddress !== "string");
-    const exampleContext = await browser.newContext();
-    const examplePage = await exampleContext.newPage();
-    observe(examplePage);
-    await examplePage.addInitScript(() => {
-      window.print = () => {};
+  browser = await chromium.launch({
+    headless: true,
+    downloadsPath: join(dir, "downloads"),
+  });
+  const reports = [];
+  for (const { name, smoke, check } of scenarios) {
+    const errors = [];
+    const requests = [];
+    const callbackTrace = [];
+    async function runScenario(previewServer, mode) {
+      const address = previewServer.httpServer.address();
+      assert.ok(address && typeof address !== "string");
+      const context = await browser.newContext();
+      try {
+        context.setDefaultTimeout(30_000);
+        const page = await context.newPage();
+        page.on("request", (request) =>
+          requests.push({
+            url: request.url(),
+            method: request.method(),
+            type: request.resourceType(),
+          }),
+        );
+        page.on("console", (message) => {
+          if (message.text().startsWith("synthetic-call:"))
+            callbackTrace.push(message.text().slice("synthetic-call:".length));
+        });
+        page.on("pageerror", (error) => errors.push(error.message));
+        page.on("requestfailed", (request) =>
+          errors.push(`Failed resource: ${request.url()}`),
+        );
+        page.on("response", (response) => {
+          if (response.status() >= 400)
+            errors.push(`HTTP ${response.status()}: ${response.url()}`);
+        });
+        await page.addInitScript(() => {
+          window.print = () => {};
+        });
+        await page.goto(`http://127.0.0.1:${address.port}`);
+        return await smoke(page, {
+          sourceBase,
+          tgzSha256: sha256,
+          mode,
+          directory: join(printEvidenceRoot, mode),
+        });
+      } finally {
+        await context.close();
+      }
+    }
+
+    const installed = await runScenario(server, "installed-tgz");
+    const built = await runScenario(exampleServer, "built-example");
+    assert.deepEqual(errors, []);
+    reports.push({
+      name,
+      report: {
+        sourceBase,
+        commands,
+        requests,
+        callbackTrace,
+        scenarios: { installed, built },
+        sha256,
+        tgz,
+        consumer,
+        declarations: {
+          checkedFiles: declarationFiles.length,
+          packageErrors: packageDiagnostics.length,
+          thirdPartyDiagnostics:
+            declarationDiagnostics.length - packageDiagnostics.length,
+        },
+        checks: [
+          "independent install",
+          "type inference and rejected pairs",
+          "production build",
+          "CSS/font resolution",
+          "public exports",
+          "single Vue/Vuetify/Router host resolution and npm installation tree",
+          "no failed browser assets",
+          check,
+        ],
+        exitCode: 0,
+      },
     });
-    await examplePage.goto(`http://127.0.0.1:${localAddress.port}`);
-    builtScenarioEvidence = await smoke(examplePage, {
-      ...printEvidence,
-      mode: "built-example",
-      directory: join(printEvidenceRoot, "built-example"),
-    });
-    await exampleContext.close();
-  } finally {
-    await new Promise((yes, no) =>
-      exampleServer.httpServer.close((e) => (e ? no(e) : yes())),
-    );
   }
-  assert.deepEqual(errors, []);
   assert.equal(
     execFileSync("git", ["rev-parse", "HEAD"], {
       cwd: root,
@@ -347,61 +398,36 @@ try {
     sourceBase,
     "source HEAD must remain unchanged throughout package validation",
   );
-  const report = {
-    sourceBase,
-    commands,
-    requests,
-    callbackTrace,
-    scenarios: {
-      installed: installedScenarioEvidence,
-      built: builtScenarioEvidence,
-    },
-    sha256: createHash("sha256")
-      .update(await readFile(tgz))
-      .digest("hex"),
-    tgz,
-    consumer,
-    declarations: {
-      checkedFiles: declarationFiles.length,
-      packageErrors: packageDiagnostics.length,
-      thirdPartyDiagnostics:
-        declarationDiagnostics.length - packageDiagnostics.length,
-    },
-    checks: [
-      "independent install",
-      "type inference and rejected pairs",
-      "production build",
-      "CSS/font resolution",
-      "public exports",
-      "single Vue/Vuetify/Router host resolution and npm installation tree",
-      "no failed browser assets",
-      process.argv.includes("--auth-alignment")
-        ? "authentication layout and actions"
-        : "model-only authentication/customer and business operation interactions",
-    ],
-    exitCode: 0,
-  };
-  await writeFile(join(dir, "evidence.json"), JSON.stringify(report, null, 2));
-  const evidenceIndex = process.argv.indexOf("--evidence");
-  if (evidenceIndex >= 0) {
-    assert.ok(process.argv[evidenceIndex + 1], "--evidence requires a path");
-    await writeFile(
-      resolve(process.argv[evidenceIndex + 1]),
-      JSON.stringify(report, null, 2) + "\n",
+  assert.equal(
+    await digest(),
+    sha256,
+    "tarball changed during package validation",
+  );
+  for (const { name, report } of reports) {
+    const json = JSON.stringify(report, null, 2);
+    if (releaseEvidenceDir)
+      await writeFile(join(releaseEvidenceDir, `${name}.json`), json + "\n");
+    else {
+      await writeFile(join(dir, "evidence.json"), json);
+      if (evidencePath) await writeFile(evidencePath, json + "\n");
+    }
+    console.log(
+      JSON.stringify({ slice: name, sourceBase, sha256, exitCode: 0 }),
     );
   }
-  console.log(
-    JSON.stringify({
-      slice: exampleName,
-      sourceBase,
-      sha256: report.sha256,
-      exitCode: report.exitCode,
-    }),
-  );
 } finally {
-  await browser?.close();
-  if (server)
-    await new Promise((yes, no) =>
-      server.httpServer.close((e) => (e ? no(e) : yes())),
+  try {
+    await browser?.close();
+  } finally {
+    await Promise.all(
+      [server, exampleServer]
+        .filter(Boolean)
+        .map(
+          ({ httpServer }) =>
+            new Promise((resolve, reject) =>
+              httpServer.close((error) => (error ? reject(error) : resolve())),
+            ),
+        ),
     );
+  }
 }

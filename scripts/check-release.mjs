@@ -39,12 +39,8 @@ for (const script of [
   run("pnpm", [script]);
 run("pnpm", ["test:model"]);
 const slices = [
-  { issue: 159, name: "model", flag: [] },
-  {
-    issue: 179,
-    name: "print",
-    flag: ["--print-template"],
-  },
+  { issue: 159, name: "model" },
+  { issue: 179, name: "print" },
 ];
 run("pnpm", ["build:model"]);
 if (artifactIndex < 0) run("pnpm", ["pack", "--pack-destination", dir]);
@@ -64,18 +60,18 @@ if (artifactIndex >= 0) {
     "Downloaded artifact differs from the verified release tarball",
   );
 }
+run("node", [
+  "scripts/check-package.mjs",
+  "--tgz",
+  tgz,
+  "--release-evidence-dir",
+  dir,
+]);
 const evidence = [];
 for (const slice of slices) {
-  const evidencePath = join(dir, `${slice.name}.json`);
-  run("node", [
-    "scripts/check-package.mjs",
-    ...slice.flag,
-    "--tgz",
-    tgz,
-    "--evidence",
-    evidencePath,
-  ]);
-  const report = JSON.parse(await readFile(evidencePath, "utf8"));
+  const report = JSON.parse(
+    await readFile(join(dir, `${slice.name}.json`), "utf8"),
+  );
   assert.equal(report.sha256, artifact.sha256);
   assert.equal(report.sourceBase, sourceSHA);
   evidence.push({ issue: slice.issue, name: slice.name, ...report });

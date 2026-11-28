@@ -292,7 +292,7 @@ function cell(
   return href
     ? { kind: "record", target, label, href }
     : {
-        kind: kind === "record" ? "detail" : kind,
+        kind: "button",
         target,
         label,
         stamp: targetStamp(target),

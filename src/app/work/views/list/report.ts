@@ -14,7 +14,7 @@ export type ReportCell<T> =
       label: string;
     }
   | {
-      kind: "select" | "detail";
+      kind: "button";
       target: T;
       label: string;
       stamp: string;
