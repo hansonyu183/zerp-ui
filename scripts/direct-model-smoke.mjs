@@ -164,15 +164,15 @@ export async function directModelSmoke(page) {
     ]) {
       await page.setViewportSize(viewport);
       await settleLayout(page);
-      const bounds = (role, name) =>
+      const bounds = (name) =>
         recentDialog
-          .getByRole(role, { name, exact: true })
+          .getByRole("textbox", { name, exact: true })
           .evaluate((input) =>
             input.closest(".v-field").getBoundingClientRect().toJSON(),
           );
       const [name, state] = await Promise.all([
-        bounds("textbox", "客户名称"),
-        bounds("combobox", "客户状态"),
+        bounds("客户名称"),
+        bounds("客户状态"),
       ]);
       expect(
         state.top - name.bottom,
