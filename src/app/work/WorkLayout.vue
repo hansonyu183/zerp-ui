@@ -194,6 +194,7 @@ function escapeNavigation(event: KeyboardEvent) {
               :aria-expanded="navigationOpen"
               aria-label="切换导航"
               icon="mdi-menu"
+              color="primary"
               variant="text"
               @click="toggle"
             />

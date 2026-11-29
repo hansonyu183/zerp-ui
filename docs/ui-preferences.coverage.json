@@ -395,7 +395,7 @@
       "file": "scripts/record-window-smoke.mjs",
       "anchor": "shared-object-record-window-and-status-popup",
       "surface": "installed-tgz/public-entry",
-      "assertion": "普通对象复用窗口、核对两栏间视口和正文滚动、拖动、工作台底栏高度、左右入口及窗口图标主题色、窗口弹出恢复、未保存关闭确认、焦点恢复与桌面明细"
+      "assertion": "普通对象复用窗口、核对两栏间视口和正文滚动、拖动、工作台底栏高度、左右入口及导航和窗口图标主题色、窗口弹出恢复、未保存关闭确认、焦点恢复与桌面明细"
     },
     "unit-display-label": {
       "file": "tests/static-fields.spec.ts",
@@ -505,8 +505,8 @@
         "package-object-window",
         "package-navigation-drawer"
       ],
-      "remaining": "品牌首页、底栏左右入口、窗口图标主题色及窄窗口关闭导航后的焦点有断言。顶栏完整子项顺序与品牌内容尚未逐项检查。",
-      "requirementSha256": "07adad46478debcd0c3c0cce0a5daa3bdf7149c768de7e5991726aeffe8c1112"
+      "remaining": "品牌首页、底栏左右入口、导航和窗口图标主题色及窄窗口关闭导航后的焦点有断言。顶栏完整子项顺序与品牌内容尚未逐项检查。",
+      "requirementSha256": "ca999f72e1efe5fc8d2237426e4ff904de0f73564733bcd5ce2ffc373f8fcecd"
     },
     {
       "id": "UI-SHELL-03",
