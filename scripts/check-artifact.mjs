@@ -43,10 +43,7 @@ export async function checkArtifact(tgz, expected) {
       "dist/materialdesignicons-webfont.woff2",
     ]) {
       const entry = await stat(join(root, file));
-      assert.ok(
-        entry.isFile() && (entry.size > 0 || file === "dist/model.js"),
-        `Missing/empty ${file}`,
-      );
+      assert.ok(entry.isFile() && entry.size > 0, `Missing/empty ${file}`);
     }
     const entry = ts.createSourceFile(
       "index.js",

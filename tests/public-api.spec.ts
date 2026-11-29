@@ -29,6 +29,25 @@ it("offers only the model application and no retired assembly APIs", () => {
   expect(api).not.toHaveProperty("renderBlock");
 });
 
-it("keeps the model entry free of runtime metadata and UI values", () => {
-  expect(Object.keys(model)).toEqual([]);
+it("exports business constructors without a public kind on their instances", () => {
+  expect(
+    Object.values(model).every((value) => typeof value === "function"),
+  ).toBe(true);
+  const label = new model.LabelField({
+    key: "number",
+    label: "单号",
+    value: "AA01",
+  });
+  const date = new model.DateField({
+    key: "date",
+    label: "日期",
+    value: "2026-11-29",
+    readOnly: false,
+    required: false,
+  });
+  expect(label).toMatchObject({ value: "AA01", readOnly: true });
+  expect(label).toBeInstanceOf(model.LabelField);
+  expect(date).toBeInstanceOf(model.DateField);
+  expect(label).not.toHaveProperty("kind");
+  expect(date).not.toHaveProperty("kind");
 });

@@ -1,10 +1,19 @@
 /** 唯一公开 model 入口的定向编译检查；不导入或执行宿主、示例或任何业务回调。 */
-import type {
+import {
   BusinessModel,
   Category,
-  ListCollection,
   DomainGroup,
   DomainSection,
+  DateField,
+  DecimalField,
+  TextField,
+  TreeReferenceField,
+  VOU,
+  InteractionNode,
+  ReferenceField,
+} from "@zerp/ui/model";
+import type {
+  ListCollection,
   FieldNode,
   Node,
   ObjectNode,
@@ -13,7 +22,6 @@ import type {
   RecordsNode,
   Session,
   Workbench,
-  InteractionNode,
   InteractionAction,
   InteractionDownload,
 } from "@zerp/ui/model";
@@ -21,6 +29,9 @@ import type {
 declare const object: ObjectNode;
 declare const collection: ListCollection;
 declare const records: RecordsNode;
+declare const voucher: VOU;
+const { type: voucherType, ...voucherWithoutType } = voucher;
+void voucherType;
 declare const model: BusinessModel;
 declare const template: PrintTemplate;
 declare const legacyMeta: unique symbol;
@@ -37,7 +48,7 @@ const legacyOperation = { ...operation, disabledReason: "旧协议", } satisfies
 const wrongAction = { ...object, family: "standard", operations: { approve: operation }, } satisfies ObjectNode;
 // prettier-ignore
 // @ts-expect-error 单据必须显式提供 type。
-const missingVoucherType: ObjectNode = { kind: "object", printable: false, family: "voucher", key: "AA", label: "单据", identity: null, readOnly: false, members: [], operations: {}, };
+const missingVoucherType = new VOU(voucherWithoutType);
 // prettier-ignore
 // @ts-expect-error members 必须是有序节点数组。
 const legacyMembers = { ...object, members: { arbitrary: object }, } satisfies ObjectNode;
@@ -86,8 +97,7 @@ void model.authentication.operations.recover;
 // @ts-expect-error 恢复会话已移除。
 const recoveringSession = { state: "recovering", owner: null } satisfies Session;
 
-const singleReference = {
-  kind: "reference",
+const singleReference = new ReferenceField({
   key: "customer",
   label: "客户",
   readOnly: false,
@@ -95,28 +105,28 @@ const singleReference = {
   multiple: false,
   value: null,
   options: [],
-} satisfies FieldNode;
+}) satisfies FieldNode;
 // prettier-ignore
 // @ts-expect-error 单选不能使用数组值。
-const wrongSingle = { ...singleReference, value: [] } satisfies FieldNode;
+const wrongSingle = new ReferenceField({ ...singleReference, multiple: false, value: [] });
 // prettier-ignore
 // @ts-expect-error 多选不能使用 null。
-const wrongMultiple = { ...singleReference, multiple: true, value: null, } satisfies FieldNode;
+const wrongMultiple = new ReferenceField({ ...singleReference, multiple: true, value: null });
 // prettier-ignore
 // @ts-expect-error 引用不建立业务集合关系。
-const referenceTarget = { ...singleReference, target: collection, } satisfies FieldNode;
+const referenceTarget = new ReferenceField({ ...singleReference, options: [], multiple: false, value: null, target: collection });
 // prettier-ignore
 // @ts-expect-error 树候选必须声明 children。
-const wrongTree = { ...singleReference, kind: "treeReference", options: [{ id: "1", label: "根", selectable: true }], } satisfies FieldNode;
+const wrongTree = new TreeReferenceField({ ...singleReference, multiple: false, value: null, search: undefined, options: [{ id: "1", name: "根", selectable: true }] });
 // prettier-ignore
 // @ts-expect-error 文本字段不接受格式配置。
-const textFormat = { kind: "text", key: "name", label: "名称", readOnly: false, required: false, value: "", format: {}, } satisfies FieldNode;
+const textFormat = new TextField({ key: "name", label: "名称", readOnly: false, required: false, value: "", format: {}, });
 // prettier-ignore
 // @ts-expect-error decimal 原值仍为字符串。
-const numericDecimal = { kind: "decimal", key: "price", label: "价格", readOnly: false, required: false, value: 1, } satisfies FieldNode;
+const numericDecimal = new DecimalField({ key: "price", label: "价格", readOnly: false, required: false, value: 1, });
 // prettier-ignore
 // @ts-expect-error 格式必须使用强类型选项。
-const stringFormat = { kind: "date", key: "date", label: "日期", readOnly: false, required: false, value: "", format: "yyyy-MM-dd", } satisfies FieldNode;
+const stringFormat = new DateField({ key: "date", label: "日期", readOnly: false, required: false, value: "", format: "yyyy-MM-dd", });
 // prettier-ignore
 // @ts-expect-error JSON 打印模板不能包含运行回调。
 const executableTemplate = { ...template, run: operation.run, } satisfies PrintTemplate;
@@ -163,8 +173,7 @@ const interactionAction = {
   kind: "action",
   operation,
 } satisfies InteractionAction;
-const interactions = {
-  kind: "interactions",
+const interactions = new InteractionNode({
   key: "script",
   label: "脚本",
   readOnly: false,
@@ -177,7 +186,7 @@ const interactions = {
       items: [{ key: "run", label: "运行", target: interactionAction }],
     },
   ],
-} satisfies InteractionNode;
+}) satisfies InteractionNode;
 // prettier-ignore
 // @ts-expect-error 关联只导航，不执行动作。
 const actionRelated = {...interactions, items: [{kind: "related", id: "r", label: "关联", target: interactionAction}]} satisfies InteractionNode;
@@ -193,12 +202,12 @@ const fileDownload = {
   kind: "download",
   operation,
 } satisfies InteractionDownload;
-const scriptDownload = {
+const scriptDownload = new InteractionNode({
   ...interactions,
   items: [
     { kind: "download", id: "file", label: "文件", target: fileDownload },
   ],
-} satisfies InteractionNode;
+}) satisfies InteractionNode;
 // prettier-ignore
 // @ts-expect-error 关联不能使用文件下载端口。
 const downloadRelated = {...interactions, items:[{kind:"related",id:"r",label:"关联",target:fileDownload}]} satisfies InteractionNode;
@@ -221,47 +230,44 @@ const managementTarget: Workbench["manageReports"] = { collection };
 const invalidWorkbenchTarget: Workbench["manageReports"] = object;
 void [workbenchTargets, managementTarget, invalidWorkbenchTarget];
 
-const domain = {
-  kind: "domain",
+const domain = new DomainGroup({
   key: "customers",
   label: "客户领域",
   members: [collection],
-} satisfies DomainGroup;
-const section: DomainSection = {
-  kind: "section",
+}) satisfies DomainGroup;
+const section: DomainSection = new DomainSection({
   key: "A",
   label: "采购",
   members: [domain],
-};
+});
 // @ts-expect-error 单据分类只接受领域。
 const sectionCollection: DomainSection = { ...section, members: [collection] };
 // @ts-expect-error 单据分类固定一层。
 const nestedSection: DomainSection = { ...section, members: [section] };
 void [sectionCollection, nestedSection];
-const category: Category = {
-  kind: "category",
+const category: Category = new Category({
   key: "catalog",
   label: "基础资料",
   members: [domain],
-};
+});
 const node: Node = object;
-const groupedModel = {
+const groupedModel = new BusinessModel({
   ...model,
   work: { ...model.work, members: [category, domain, collection] },
-} satisfies BusinessModel;
-const keyedRoot = {
+}) satisfies BusinessModel;
+const keyedRoot = new BusinessModel({
   ...model,
   work: {
     ...model.work,
     // @ts-expect-error 工作区成员必须是有序数组。
     members: { customers: domain },
   },
-} satisfies BusinessModel;
-const keyedDomain = {
+}) satisfies BusinessModel;
+const keyedDomain = new DomainGroup({
   ...domain,
   // @ts-expect-error 领域集合必须是有序数组。
   members: { customers: collection },
-} satisfies DomainGroup;
+}) satisfies DomainGroup;
 // @ts-expect-error 所属明细的呈现来自行成员。
 const explicitDetailColumns = { ...records, columns: [] } satisfies RecordsNode;
 void [keyedRoot, keyedDomain, explicitDetailColumns];
@@ -294,7 +300,7 @@ void [
 
 // prettier-ignore
 // @ts-expect-error label 必须是字符串。
-const nullLabel = { kind: "text", key: "name", label: null, readOnly: false, required: false, value: "" } satisfies FieldNode;
+const nullLabel = new TextField({ key: "name", label: null, readOnly: false, required: false, value: "" });
 // prettier-ignore
 // @ts-expect-error Session 仅提供状态和 owner。
 const legacySession = { state: "anonymous", owner: null, presentation: null } satisfies Session;

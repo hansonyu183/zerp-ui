@@ -1,15 +1,35 @@
-import { reactive, ref } from "vue";
-import type {
+import {
   BusinessModel,
+  CascadeReferenceField,
+  Category,
+  CollectionLinkField,
+  DateField,
+  DateTimeField,
+  DecimalField,
   DomainGroup,
-  ListCollection,
-  FieldNode,
+  DomainSection,
+  type FieldNode,
   InteractionNode,
+  LabelField,
+  ListCollection,
+  LongTextField,
+  MoneyField,
   ObjectNode,
-  Owner,
-  PrintTemplate,
+  type Owner,
+  PasswordField,
+  type PrintTemplate,
+  RecordLinkField,
   RecordsNode,
+  ReferenceField,
+  SecretField,
+  SelectField,
+  TableReferenceField,
+  TextField,
+  TreeReferenceField,
+  VOU,
+  Workbench,
 } from "@zerp/ui/model";
+import { reactive, ref } from "vue";
 import { printDemo } from "./print-demo";
 import {
   bindFamilyQueries,
@@ -28,143 +48,148 @@ const text = (
   label: string,
   value = "",
   readOnly = false,
-): FieldNode & { kind: "text" | "longText" | "password" } =>
-  reactive({
-    kind: "text",
-    key,
-    label,
-    value,
-    required: false,
-    readOnly,
-  });
+): TextField =>
+  reactive(
+    new TextField({
+      key,
+      label,
+      value,
+      required: false,
+      readOnly,
+    }),
+  );
 const object = (
   key: string,
   label: string,
   members: ObjectNode["members"],
-): ObjectNode =>
-  reactive({
-    kind: "object",
-    businessType: key,
-    printable: false,
-    family: "standard",
-    key,
-    label,
-    identity: null,
+): Extract<ObjectNode, { family: "standard" }> =>
+  reactive(
+    new ObjectNode({
+      businessType: key,
+      printable: false,
+
+      key,
+      label,
+      identity: null,
+      readOnly: false,
+      members,
+      operations: {},
+    }),
+  );
+const loginLedger: FieldNode = reactive(
+  new ReferenceField({
+    key: "ledger",
+    label: "账套",
+    value: null,
+    multiple: false,
     readOnly: false,
-    members,
-    operations: {},
-  });
-const loginLedger: FieldNode = reactive({
-  kind: "reference",
-  key: "ledger",
-  label: "账套",
-  value: null,
-  multiple: false,
-  readOnly: false,
-  required: true,
-  options: [{ id: "synthetic", label: "合成账套", selectable: true }],
-});
+    required: true,
+    options: [{ id: "synthetic", name: "合成账套", selectable: true }],
+  }),
+);
 const loginName = text("username", "登录名");
-const loginPassword: FieldNode = reactive({
-  kind: "password",
-  key: "password",
-  label: "登录密码",
-  value: "",
-  required: true,
-  readOnly: false,
-});
+const loginPassword: FieldNode = reactive(
+  new PasswordField({
+    key: "password",
+    label: "登录密码",
+    value: "",
+    required: true,
+    readOnly: false,
+  }),
+);
 const filter = text("keyword", "关键词");
 const name = text("name", "客户名称", "合成客户甲");
-const credit: FieldNode = reactive({
-  kind: "decimal",
-  key: "credit",
-  label: "额度",
-  value: "12345678901234567890.125",
-  required: false,
-  readOnly: false,
-  format: { maximumFractionDigits: 2, useGrouping: true, locale: "en-US" },
-});
-const category: Extract<FieldNode, { kind: "reference" }> = reactive({
-  kind: "reference",
-  key: "category",
-  label: "客户分类",
-  get scopeKey() {
-    return name.value;
-  },
-  required: false,
-  readOnly: false,
-  multiple: false,
-  value: { id: "retired", label: "历史分类" },
-  options: [],
-  load: operation(async () => {
-    trace("catalog.load");
-    category.options = Array.from({ length: 45 }, (_, i) => ({
-      id: String(i + 1),
-      label: `分类${i + 1}`,
-      selectable: true,
-    }));
-  }),
-});
-const groups: Extract<FieldNode, { kind: "treeReference" }> = reactive({
-  kind: "treeReference",
-  key: "groups",
-  label: "客户分组",
-  required: false,
-  readOnly: false,
-  multiple: true,
-  value: [],
-  options: [
-    {
-      id: "root",
-      label: "全部分组",
-      selectable: false,
-      children: [
-        { id: "north", label: "华北", selectable: true, children: [] },
-        { id: "south", label: "华南", selectable: true, children: [] },
-      ],
-    },
-  ],
-});
-// A finite synthetic failure/retry case exercised through the installed public UI.
-function feedbackReference(
-  key: string,
-  label: string,
-): Extract<FieldNode, { kind: "reference" }> {
-  let failedScope: string | undefined;
-  const field: Extract<FieldNode, { kind: "reference" }> = reactive({
-    kind: "reference",
-    key,
-    label,
-    scopeKey: "0",
-    readOnly: false,
+const credit: FieldNode = reactive(
+  new DecimalField({
+    key: "credit",
+    label: "额度",
+    value: "12345678901234567890.125",
     required: false,
+    readOnly: false,
+    format: { maximumFractionDigits: 2, useGrouping: true, locale: "en-US" },
+  }),
+);
+const category: ReferenceField = reactive(
+  new ReferenceField({
+    key: "category",
+    label: "客户分类",
+    get scopeKey() {
+      return name.value;
+    },
+    required: false,
+    readOnly: false,
     multiple: false,
-    value: null,
+    value: { id: "retired", name: "历史分类" },
     options: [],
     load: operation(async () => {
-      const owner = JSON.stringify(model.session.owner);
-      const scope = field.scopeKey;
-      await Promise.resolve();
-      if (
-        model.session.state !== "ready" ||
-        JSON.stringify(model.session.owner) !== owner ||
-        field.scopeKey !== scope
-      )
-        return;
-      if (failedScope !== scope) {
-        failedScope = scope;
-        throw Error(
-          "目录读取失败：" +
-            "合成目录暂不可用，请重试以重新读取候选；这是一条用于检验有限滚动区域的合成长消息。\n".repeat(
-              50,
-            ),
-        );
-      }
-      field.options = [
-        { id: "ready", label: "重试后的候选", selectable: true },
-      ];
+      trace("catalog.load");
+      category.options = Array.from({ length: 45 }, (_, i) => ({
+        id: String(i + 1),
+        name: `分类${i + 1}`,
+        selectable: true,
+      }));
     }),
-  });
+  }),
+);
+const groups: TreeReferenceField = reactive(
+  new TreeReferenceField({
+    key: "groups",
+    label: "客户分组",
+    required: false,
+    readOnly: false,
+    multiple: true,
+    value: [],
+    options: [
+      {
+        id: "root",
+        name: "全部分组",
+        selectable: false,
+        children: [
+          { id: "north", name: "华北", selectable: true, children: [] },
+          { id: "south", name: "华南", selectable: true, children: [] },
+        ],
+      },
+    ],
+  }),
+);
+// A finite synthetic failure/retry case exercised through the installed public UI.
+function feedbackReference(key: string, label: string): ReferenceField {
+  let failedScope: string | undefined;
+  const field: ReferenceField = reactive(
+    new ReferenceField({
+      key,
+      label,
+      scopeKey: "0",
+      readOnly: false,
+      required: false,
+      multiple: false,
+      value: null,
+      options: [],
+      load: operation(async () => {
+        const owner = JSON.stringify(model.session.owner);
+        const scope = field.scopeKey;
+        await Promise.resolve();
+        if (
+          model.session.state !== "ready" ||
+          JSON.stringify(model.session.owner) !== owner ||
+          field.scopeKey !== scope
+        )
+          return;
+        if (failedScope !== scope) {
+          failedScope = scope;
+          throw Error(
+            "目录读取失败：" +
+              "合成目录暂不可用，请重试以重新读取候选；这是一条用于检验有限滚动区域的合成长消息。\n".repeat(
+                50,
+              ),
+          );
+        }
+        field.options = [
+          { id: "ready", name: "重试后的候选", selectable: true },
+        ];
+      }),
+    }),
+  );
   return field;
 }
 function contactLine(key: string, name = "") {
@@ -174,15 +199,16 @@ function contactLine(key: string, name = "") {
   ]);
 }
 let nextContact = 1;
-const lines: RecordsNode = reactive({
-  kind: "records",
-  key: "contacts",
-  label: "联系人",
-  readOnly: false,
-  items: [contactLine("contact-1", "合成联系人")],
-  selected: null,
-  operations: {},
-});
+const lines: RecordsNode = reactive(
+  new RecordsNode({
+    key: "contacts",
+    label: "联系人",
+    readOnly: false,
+    items: [contactLine("contact-1", "合成联系人")],
+    selected: null,
+    operations: {},
+  }),
+);
 lines.operations.create = {
   disabled: false,
   async run(records) {
@@ -215,7 +241,10 @@ const customer = object("customer", "客户", [
   category,
   groups,
   feedbackForm,
-  { ...text("internal", "内部值", "隐藏内部值"), readable: false },
+  new TextField({
+    ...text("internal", "内部值", "隐藏内部值"),
+    readable: false,
+  }),
   object("settlement", "结算", [settlementAccount]),
   lines,
 ]);
@@ -230,7 +259,7 @@ const currentCustomerFacts = () =>
     groups: groups.value,
     contacts: lines.items.map((row) =>
       row.members.flatMap((member) =>
-        member.kind === "text" && member.key === "contact"
+        member instanceof TextField && member.key === "contact"
           ? [member.value]
           : [],
       ),
@@ -337,62 +366,62 @@ const itemTemplate: PrintTemplate = reactive({
     },
   ],
 });
-const customers: ListCollection = reactive({
-  key: "customers",
-  label: "客户",
-  icon: "catalog",
-  columns: [
-    { key: "code", label: "编号" },
-    { key: "name", label: "客户名称" },
-    { key: "credit", label: "额度" },
-  ],
-  conditions: object("customer-conditions", "查询条件", [
-    filter,
-    text("region", "地区条件"),
-    text("owner", "负责人条件"),
-    text("status", "状态条件"),
-    text("contact", "联系条件"),
-    {
-      kind: "reference",
-      key: "ledger-filter",
-      label: "账套条件",
-      value: null,
-      multiple: false,
-      readOnly: false,
-      required: false,
-      options: [{ id: "synthetic", label: "合成账套", selectable: true }],
+const customers: ListCollection = reactive(
+  new ListCollection({
+    key: "customers",
+    label: "客户",
+    columns: [
+      { key: "code", label: "编号" },
+      { key: "name", label: "客户名称" },
+      { key: "credit", label: "额度" },
+    ],
+    conditions: object("customer-conditions", "查询条件", [
+      filter,
+      text("region", "地区条件"),
+      text("owner", "负责人条件"),
+      text("status", "状态条件"),
+      text("contact", "联系条件"),
+      new ReferenceField({
+        key: "ledger-filter",
+        label: "账套条件",
+        value: null,
+        multiple: false,
+        readOnly: false,
+        required: false,
+        options: [{ id: "synthetic", name: "合成账套", selectable: true }],
+      }),
+    ]),
+    items: [],
+    selected: null,
+    draft: null,
+    page: 1,
+    pageSize: 20,
+    total: 0,
+    operations: {},
+    get itemPrintTemple() {
+      return viewerMode.value ? undefined : itemTemplate;
     },
-  ]),
-  items: [],
-  selected: null,
-  draft: null,
-  page: 1,
-  pageSize: 20,
-  total: 0,
-  operations: {},
-  get itemPrintTemple() {
-    return viewerMode.value ? undefined : itemTemplate;
-  },
-  get printTemple(): PrintTemplate | undefined {
-    if (viewerMode.value) return undefined;
-    return {
-      ...itemTemplate,
-      label: "当前页打印",
-      body: [
-        {
-          kind: "records",
-          path: [],
-          headerHeight: 8,
-          rowHeight: 10,
-          columns: [
-            { path: ["name"], label: "名称", width: 45 },
-            { path: ["credit"], label: "额度", width: 45 },
-          ],
-        },
-      ],
-    };
-  },
-});
+    get printTemple(): PrintTemplate | undefined {
+      if (viewerMode.value) return undefined;
+      return {
+        ...itemTemplate,
+        label: "当前页打印",
+        body: [
+          {
+            kind: "records",
+            path: [],
+            headerHeight: 8,
+            rowHeight: 10,
+            columns: [
+              { path: ["name"], label: "名称", width: 45 },
+              { path: ["credit"], label: "额度", width: 45 },
+            ],
+          },
+        ],
+      };
+    },
+  }),
+);
 let retryableCustomerQueryFailed = false;
 customers.load = async ({ page }) => {
   const keyword = filter.value;
@@ -429,8 +458,8 @@ customers.load = async ({ page }) => {
     name: string;
     credit: string;
     account: string;
-    category: { id: string; label: string } | null;
-    groups: { id: string; label: string }[];
+    category: { id: string; name: string } | null;
+    groups: { id: string; name: string }[];
     contacts: string[][];
   };
   name.value = facts.name;
@@ -465,103 +494,287 @@ customers.operations.create = operation(async () => {
   };
   customers.draft = draft;
 });
-const contacts: ListCollection = reactive({
-  key: "contacts",
-  label: "联系人",
-  columns: [{ key: "name", label: "姓名" }],
-  conditions: object("contact-conditions", "查询条件", [
-    text("contact-term", "联系人关键词"),
-  ]),
-  items: [],
-  selected: null,
-  draft: null,
-  page: 1,
-  pageSize: 20,
-  total: 0,
-  operations: {},
-  async load({ page }) {
-    trace("contacts.query");
-    contacts.page = page;
-    contacts.items = [
-      object("contact-1", "联系人", [text("name", "姓名", "合成联系人")]),
-    ];
-    contacts.items[0]!.businessType = "contact";
-    contacts.total = 1;
-  },
-});
-const empty: ListCollection = reactive({
-  key: "empty",
-  label: "空集合",
-  columns: [{ key: "title", label: "空集合列标题" }],
-  conditions: object("empty-conditions", "查询条件", []),
-  items: [],
-  selected: null,
-  draft: null,
-  page: 1,
-  pageSize: 20,
-  total: 0,
-  operations: {},
-  async load({ page }) {
-    trace("empty.query");
-    empty.page = page;
-    empty.items = [];
-    empty.total = 0;
-  },
-});
-const quantity: FieldNode = reactive({
-  kind: "decimal",
-  key: "quantity",
-  label: "数量",
-  value: "2",
-  required: true,
-  readOnly: false,
-});
+const contacts: ListCollection = reactive(
+  new ListCollection({
+    key: "contacts",
+    label: "联系人",
+    columns: [{ key: "name", label: "姓名" }],
+    conditions: object("contact-conditions", "查询条件", [
+      text("contact-term", "联系人关键词"),
+    ]),
+    items: [],
+    selected: null,
+    draft: null,
+    page: 1,
+    pageSize: 20,
+    total: 0,
+    operations: {},
+    async load({ page }) {
+      trace("contacts.query");
+      contacts.page = page;
+      contacts.items = [
+        object("contact-1", "联系人", [text("name", "姓名", "合成联系人")]),
+      ];
+      contacts.items[0]!.businessType = "contact";
+      contacts.total = 1;
+    },
+  }),
+);
+const empty: ListCollection = reactive(
+  new ListCollection({
+    key: "empty",
+    label: "空集合",
+    columns: [{ key: "title", label: "空集合列标题" }],
+    conditions: object("empty-conditions", "查询条件", []),
+    items: [],
+    selected: null,
+    draft: null,
+    page: 1,
+    pageSize: 20,
+    total: 0,
+    operations: {},
+    async load({ page }) {
+      trace("empty.query");
+      empty.page = page;
+      empty.items = [];
+      empty.total = 0;
+    },
+  }),
+);
+const quantity: FieldNode = reactive(
+  new DecimalField({
+    key: "quantity",
+    label: "数量",
+    value: "2",
+    required: true,
+    readOnly: false,
+  }),
+);
 const voucherStatus = text("status", "单据状态", "草稿", true);
-const voucher: ObjectNode = reactive({
-  kind: "object",
-  printable: false,
-  family: "voucher",
-  businessType: "voucher.AA",
-  type: "AA",
-  key: "voucher-1",
-  label: "单据",
-  identity: "V001",
-  readOnly: false,
-  members: [
-    text("number", "单据编号", "V001", true),
-    voucherStatus,
-    object("header", "表头", [text("note", "表头说明", "合成表头")]),
-    {
-      kind: "records",
-      key: "rows",
-      label: "单据明细",
-      readOnly: false,
-      items: [object("line-1", "明细", [quantity])],
-      selected: null,
-      operations: {},
+const voucher: VOU = reactive<VOU>(
+  new VOU({
+    printable: false,
+
+    businessType: "voucher.AA",
+    type: "AA",
+    number: "V001",
+    get status() {
+      return voucherStatus.value;
     },
-  ],
-  operations: {
-    update: {
-      disabled: false,
-      async run() {
-        trace("voucher.update");
-        voucherStatus.value = `已保存数量 ${quantity.value}`;
+    forwardAction: "submit",
+    totals: {
+      quantities: [{ unit: "件", value: "2" }],
+      amount: { value: "12345678901234567890.25" },
+    },
+    key: "voucher-1",
+    label: "单据",
+    identity: "V001",
+    readOnly: false,
+    members: [
+      new ObjectNode({
+        ...object("header", "表头", [
+          text("note", "表头说明", "合成表头"),
+          new MoneyField({
+            key: "amount",
+            label: "本币金额",
+            value: "12345678901234567890.25",
+            readOnly: true,
+            required: false,
+          }),
+          new MoneyField({
+            key: "foreign",
+            label: "外币金额",
+            currency: "USD",
+            value: "12.25",
+            format: { locale: "en-US" },
+            readOnly: false,
+            required: false,
+          }),
+          new SelectField({
+            key: "delivery",
+            label: "交付方式",
+            options: [{ id: "pickup", name: "自提", selectable: true }],
+            value: null,
+            multiple: false,
+            readOnly: false,
+            required: false,
+          }),
+          new TableReferenceField({
+            key: "product",
+            label: "产品目录",
+            columns: [
+              { key: "id", label: "产品编号" },
+              { key: "name", label: "产品名称" },
+              { key: "spec", label: "规格" },
+            ],
+            options: [
+              {
+                id: "P01",
+                name: "合成产品",
+                selectable: true,
+                cells: { spec: "500g" },
+              },
+              {
+                id: "P02",
+                name: "合成产品",
+                selectable: true,
+                cells: { spec: "1kg" },
+              },
+            ],
+            value: null,
+            multiple: false,
+            readOnly: false,
+            required: false,
+          }),
+          new ReferenceField({
+            key: "remote",
+            label: "远程目录",
+            async search({ keyword, page }) {
+              const name = keyword ? `${keyword}结果` : `第 ${page} 页结果`;
+              return {
+                options: [{ id: String(page), name, selectable: true }],
+                total: 21,
+              };
+            },
+            value: null,
+            multiple: false,
+            readOnly: false,
+            required: false,
+          }),
+          new CascadeReferenceField({
+            key: "area",
+            label: "地区",
+            options: [
+              {
+                id: "GD",
+                name: "广东",
+                selectable: false,
+                children: [
+                  { id: "SZ", name: "深圳", selectable: true, children: [] },
+                ],
+              },
+            ],
+            value: [],
+            readOnly: false,
+            required: false,
+          }),
+          new RecordLinkField({
+            key: "customer-link",
+            label: "关联客户",
+            value: { id: "C1", name: "合成客户" },
+            target: { collection: customers, record: customer },
+            readOnly: true,
+          }),
+          new CollectionLinkField({
+            key: "customers-link",
+            label: "关联集合",
+            value: { id: "customers", name: "客户目录" },
+            target: { collection: customers },
+            readOnly: true,
+          }),
+        ]),
+        voucherRole: "header",
+      }),
+      new RecordsNode({
+        voucherRole: "details",
+        key: "rows",
+        label: "单据明细",
+        readOnly: false,
+        items: [
+          object("line-1", "明细", [
+            quantity,
+            new DateField({
+              key: "delivery-day",
+              label: "交货日期",
+              value: "2026-11-12",
+              required: false,
+              readOnly: false,
+            }),
+            new DateTimeField({
+              key: "delivery-time",
+              label: "交货时间",
+              value: "2026-11-12T09:00:00+08:00",
+              required: false,
+              readOnly: false,
+            }),
+            new RecordsNode({
+              key: "batches",
+              label: "到货批次",
+              voucherRole: "subdetails",
+              readOnly: false,
+              items: [
+                object("batch-1", "批次 A", [text("lot", "批次号", "A001")]),
+              ],
+              selected: null,
+              operations: {
+                create: {
+                  disabled: false,
+                  run: (group) => {
+                    group.items.push(
+                      object("batch-" + ++voucherSequence, "新批次", [
+                        text("lot", "批次号"),
+                      ]),
+                    );
+                  },
+                },
+                remove: {
+                  disabled: false,
+                  run: (group) => {
+                    group.items = group.items.filter(
+                      (row) => row !== group.selected,
+                    );
+                  },
+                },
+              },
+            }),
+          ]),
+        ],
+        selected: null,
+        operations: {
+          remove: {
+            disabled: false,
+            run: (group) => {
+              group.items = group.items.filter((row) => row !== group.selected);
+            },
+          },
+        },
+      }),
+      new ObjectNode({
+        ...object("tail", "单据附注", [
+          text("remark", "单据备注"),
+          new LabelField({
+            key: "author",
+            label: "制单人",
+            value: "合成制单人",
+          }),
+        ]),
+        voucherRole: "tail",
+      }),
+      text("number", "单据编号", "V001", true),
+      voucherStatus,
+    ],
+    operations: {
+      update: {
+        disabled: false,
+        async run() {
+          trace("voucher.update");
+          voucherStatus.value = `已保存数量 ${quantity.value}`;
+        },
       },
+      submit: operation(async () => {
+        trace("voucher.submit");
+        voucherStatus.value = "已提交";
+      }),
+      withdraw: operation(async () => {
+        trace("voucher.withdraw");
+        voucherStatus.value = "已撤回";
+      }),
     },
-    submit: operation(async () => {
-      trace("voucher.submit");
-      voucherStatus.value = "已提交";
-    }),
-    withdraw: operation(async () => {
-      trace("voucher.withdraw");
-      voucherStatus.value = "已撤回";
-    }),
-  },
-});
+  }),
+);
 const voucherKeyword = text("keyword", "单据筛选");
-const voucherDetailLinks: InteractionNode = {
-  kind: "interactions",
+let voucherSequence = 1;
+const voucherDetailLinks: InteractionNode = new InteractionNode({
   key: "links",
   label: "单据关联",
   readOnly: true,
@@ -581,27 +794,39 @@ const voucherDetailLinks: InteractionNode = {
     label,
     target: { collection },
   })),
-};
+});
 const voucherDetails = Array.from({ length: 24 }, (_, index) => {
   const code = `MD${String(index + 1).padStart(3, "0")}`;
-  const record = object(code, "合成手机详情", [
-    text("number", "单据编号", code, true),
-    text("status", "单据状态", "已核实", true),
-  ]);
-  record.family = "voucher";
-  record.identity = code;
-  record.readOnly = true;
+  const record: VOU = new VOU({
+    ...object(code, "合成手机详情", []),
+
+    type: "AA",
+    businessType: "voucher.AA",
+    number: code,
+    status: "已核实",
+    identity: code,
+    readOnly: true,
+    members: [
+      new ObjectNode({
+        ...object("header", "表头", []),
+        voucherRole: "header",
+      }),
+      text("number", "单据编号", code, true),
+      text("status", "单据状态", "已核实", true),
+    ],
+  });
   if (code === "MD017") {
-    const details = text(
-      "details",
-      "完整办理记录",
-      Array.from(
-        { length: 28 },
-        (_, line) => `第 ${line + 1} 行：这项合成操作已核实。`,
-      ).join("\n") + "\n办理记录结尾",
-      true,
-    );
-    details.kind = "longText";
+    const details = new LongTextField({
+      key: "details",
+      label: "完整办理记录",
+      value:
+        Array.from(
+          { length: 28 },
+          (_, line) => `第 ${line + 1} 行：这项合成操作已核实。`,
+        ).join("\n") + "\n办理记录结尾",
+      readOnly: true,
+      required: false,
+    });
     record.members.push(
       text(
         "remark",
@@ -613,43 +838,152 @@ const voucherDetails = Array.from({ length: 24 }, (_, index) => {
       voucherDetailLinks,
     );
   }
-  record.businessType = "voucher.AA";
   return record;
 });
-const vouchers: ListCollection = reactive({
-  key: "vouchers",
-  label: "单据",
-  icon: "voucher",
-  columns: [
-    { key: "number", label: "单据编号" },
-    { key: "status", label: "单据状态" },
-  ],
-  conditions: object("voucher-conditions", "查询条件", [voucherKeyword]),
-  items: [],
-  selected: null,
-  draft: null,
-  page: 1,
-  pageSize: 12,
-  total: 0,
-  operations: {},
-  async load({ page, pageSize }) {
-    trace("vouchers.query");
-    vouchers.page = page;
-    const records =
-      voucherKeyword.value === "手机详情" ? voucherDetails : [voucher];
-    const offset = (page - 1) * pageSize;
-    vouchers.items = records.slice(offset, offset + pageSize);
-    vouchers.total = records.length;
+const vouchers: ListCollection = reactive(
+  new ListCollection({
+    key: "vouchers",
+    label: "单据",
+    columns: [
+      { key: "number", label: "单据编号" },
+      { key: "status", label: "单据状态" },
+    ],
+    conditions: object("voucher-conditions", "查询条件", [voucherKeyword]),
+    items: [],
+    selected: null,
+    draft: null,
+    page: 1,
+    pageSize: 12,
+    total: 0,
+    operations: {
+      create: {
+        disabled: false,
+        run: () => {
+          vouchers.draft = makeVoucherDraft(vouchers, "AA", "采购单");
+        },
+      },
+    },
+    async load({ page, pageSize }) {
+      trace("vouchers.query");
+      vouchers.page = page;
+      const records =
+        voucherKeyword.value === "手机详情" ? voucherDetails : [voucher];
+      const offset = (page - 1) * pageSize;
+      vouchers.items = records.slice(offset, offset + pageSize);
+      vouchers.total = records.length;
+    },
+  }),
+);
+const receipts: ListCollection = reactive(
+  new ListCollection({
+    key: "voucher-receipts",
+    label: "采购入库单",
+    columns: [{ key: "number", label: "单号" }],
+    conditions: object("receipt-conditions", "查询条件", []),
+    items: [],
+    selected: null,
+    draft: null,
+    page: 1,
+    pageSize: 12,
+    total: 0,
+    operations: {},
+    itemPrintTemple: {
+      label: "采购入库打印",
+      page: { width: 210, height: 297, margin: 10 },
+      header: { height: 0, items: [] },
+      footer: { height: 0, items: [] },
+      body: [
+        {
+          kind: "record",
+          height: 12,
+          items: [
+            {
+              kind: "field",
+              key: "number",
+              path: ["number"],
+              x: 0,
+              y: 0,
+              width: 120,
+              height: 10,
+            },
+          ],
+        },
+      ],
+    },
+  }),
+);
+function makeVoucherDraft(
+  collection: ListCollection,
+  type: string,
+  label: string,
+  source?: VOU,
+): VOU {
+  const number = type + "-" + String(++voucherSequence).padStart(5, "0");
+  const name = text("number", "单号", number, true);
+  const status = ref("草稿");
+  const record: VOU = reactive<VOU>(
+    new VOU({
+      ...object(number, label, []),
+
+      businessType: "voucher." + type,
+      type,
+      number,
+      get status() {
+        return status.value;
+      },
+      members: [
+        new ObjectNode({
+          ...object("header", source ? "入库信息" : "采购信息", [
+            ...(source
+              ? [text("source", "来源单据", source.number, true)]
+              : []),
+            text("supplier", "供应商", "合成供应商"),
+          ]),
+          voucherRole: "header",
+        }),
+        name,
+      ],
+      operations: {
+        update: {
+          disabled: false,
+          run: () => {
+            status.value = "已保存";
+            record.identity = number;
+            if (collection.draft === record) {
+              collection.items.push(record);
+              collection.total++;
+              collection.draft = null;
+            }
+            record.printable = true;
+          },
+        },
+      },
+    }),
+  );
+  return record;
+}
+voucher.children = [
+  {
+    key: "receipt",
+    label: "采购入库单",
+    collection: receipts,
+    create: {
+      disabled: false,
+      run: (source) => {
+        receipts.draft = makeVoucherDraft(receipts, "AB", "采购入库单", source);
+      },
+    },
   },
-});
-const secret: Extract<FieldNode, { kind: "secret" }> = reactive({
-  kind: "secret",
-  key: "credential",
-  label: "接口密钥",
-  required: false,
-  readOnly: false,
-  value: { intent: "keep" },
-});
+];
+const secret: SecretField = reactive(
+  new SecretField({
+    key: "credential",
+    label: "接口密钥",
+    required: false,
+    readOnly: false,
+    value: { intent: "keep" },
+  }),
+);
 const secretStatus = text(
   "secretStatus",
   "密钥提交结果",
@@ -670,52 +1004,52 @@ profile.operations.update = operation(async () => {
         ? "已修改密钥"
         : "已清除密钥";
 });
-const nextPassword: FieldNode = reactive({
-  kind: "password",
-  key: "next",
-  label: "新密码",
-  value: "",
-  readOnly: false,
-  required: true,
-});
+const nextPassword: FieldNode = reactive(
+  new PasswordField({
+    key: "next",
+    label: "新密码",
+    value: "",
+    readOnly: false,
+    required: true,
+  }),
+);
 const password = object("password", "密码管理", [nextPassword]);
 const shortcut = (
   key: string,
   label: string,
   target: ListCollection | null,
-): RecordsNode => ({
-  kind: "records",
-  key,
-  label,
-  readOnly: true,
-  items: [
-    {
-      ...object(`${key}-row`, "入口", [
-        text("title", "名称", target?.label ?? "今日有一条合成提醒", true),
-      ]),
-      identity: key,
-    },
-  ],
-  selected: null,
-  operations: {},
-});
+): RecordsNode =>
+  new RecordsNode({
+    key,
+    label,
+    readOnly: true,
+    items: [
+      new ObjectNode({
+        ...object(`${key}-row`, "入口", [
+          text("title", "名称", target?.label ?? "今日有一条合成提醒", true),
+        ]),
+        identity: key,
+      }),
+    ],
+    selected: null,
+    operations: {},
+  });
 function asDomain(
   collection: ListCollection,
   label = collection.label,
 ): DomainGroup {
-  return {
-    kind: "domain",
+  return new DomainGroup({
     key: collection.key,
     label,
     members: [collection],
-  };
+  });
 }
 function collections(): ListCollection[] {
   return model.work.members.flatMap((member) => {
-    if (!("kind" in member)) return [member];
-    if (member.kind === "domain") return member.members;
+    if (member instanceof ListCollection) return [member];
+    if (member instanceof DomainGroup) return member.members;
     return member.members.flatMap((child) =>
-      child.kind === "domain"
+      child instanceof DomainGroup
         ? child.members
         : child.members.flatMap((domain) => domain.members),
     );
@@ -778,108 +1112,106 @@ const signIn = operation(async () => {
   model.session = { state: "ready", owner };
 });
 
-export const model: BusinessModel = reactive({
-  kind: "application",
-  label: "静态业务模型",
-  brand: { productName: "合成业务示例", companyName: "示例企业" },
-  authentication: {
-    form: object("login", "登录", [loginLedger, loginName, loginPassword]),
-    operations: { signIn },
-  },
-  session: { state: "anonymous", owner: null },
-  messages: [],
-  work: {
-    members: [
-      {
-        kind: "category",
-        key: "business",
-        label: "业务",
-        members: [
-          {
-            kind: "domain",
-            key: "customerDomain",
-            label: "客户",
-            members: [customers, contacts],
-          },
-          asDomain(vouchers),
-          asDomain(printDemo),
-          ...Object.values(familyCollections).map((collection) =>
-            asDomain(collection),
-          ),
-          {
-            kind: "section",
-            key: "examples",
-            label: "示例分类",
-            members: [asDomain(empty, "E 空集合")],
-          },
-        ],
-      },
-    ],
-    account: {
-      label: "合成用户",
-      profile,
-      password,
-      operations: {
-        changePassword: operation(async () => {
-          trace("account.changePassword");
-          nextPassword.value = "";
-          model.messages.push({
-            id: "password",
-            level: "success",
-            text: "合成密码已更新",
-            target: null,
-          });
-        }),
-        signOut: operation(async () => {
-          trace("session.signOut");
-          model.session = {
-            state: "anonymous",
-            owner: null,
-          };
-          resetBusiness();
-        }),
-      },
+export const model: BusinessModel = reactive(
+  new BusinessModel({
+    label: "静态业务模型",
+    brand: { productName: "合成业务示例", companyName: "示例企业" },
+    authentication: {
+      form: object("login", "登录", [loginLedger, loginName, loginPassword]),
+      operations: { signIn },
     },
-    workbench: {
-      key: "home",
-      label: "工作台",
-      async load() {
-        const requestOwner = JSON.stringify(model.session.owner);
-        trace("workbench.load");
-        await Promise.resolve();
-        if (
-          model.session.state !== "ready" ||
-          JSON.stringify(model.session.owner) !== requestOwner
-        )
-          return;
-        for (const { role, items } of workbenchSeeds) {
-          const block = model.work.workbench![role];
-          if (block.readable !== false) block.items = items;
-        }
+    session: { state: "anonymous", owner: null },
+    messages: [],
+    work: {
+      members: [
+        new Category({
+          key: "business",
+          label: "业务",
+          members: [
+            new DomainGroup({
+              key: "customerDomain",
+              label: "客户",
+              members: [customers, contacts],
+            }),
+            asDomain(vouchers),
+            asDomain(receipts),
+            asDomain(printDemo),
+            ...Object.values(familyCollections).map((collection) =>
+              asDomain(collection),
+            ),
+            new DomainSection({
+              key: "examples",
+              label: "示例分类",
+              members: [asDomain(empty, "E 空集合")],
+            }),
+          ],
+        }),
+      ],
+      account: {
+        label: "合成用户",
+        profile,
+        password,
+        operations: {
+          changePassword: operation(async () => {
+            trace("account.changePassword");
+            nextPassword.value = "";
+            model.messages.push({
+              id: "password",
+              level: "success",
+              text: "合成密码已更新",
+              target: null,
+            });
+          }),
+          signOut: operation(async () => {
+            trace("session.signOut");
+            model.session = {
+              state: "anonymous",
+              owner: null,
+            };
+            resetBusiness();
+          }),
+        },
       },
-      information: shortcut("information", "重要信息", null),
-      vouchers: shortcut("vouchers", "单据", vouchers),
-      reports: shortcut("reports", "报表", reports),
-      masters: shortcut("masters", "资料", customers),
+      workbench: new Workbench({
+        key: "home",
+        label: "工作台",
+        async load() {
+          const requestOwner = JSON.stringify(model.session.owner);
+          trace("workbench.load");
+          await Promise.resolve();
+          if (
+            model.session.state !== "ready" ||
+            JSON.stringify(model.session.owner) !== requestOwner
+          )
+            return;
+          for (const { role, items } of workbenchSeeds) {
+            const block = model.work.workbench![role];
+            if (block.readable !== false) block.items = items;
+          }
+        },
+        information: shortcut("information", "重要信息", null),
+        vouchers: shortcut("vouchers", "单据", vouchers),
+        reports: shortcut("reports", "报表", reports),
+        masters: shortcut("masters", "资料", customers),
+      }),
     },
-  },
-});
+  }),
+);
 const workbenchSeeds = (
   ["information", "vouchers", "reports", "masters"] as const
 ).map((role) => ({ role, items: model.work.workbench![role].items }));
 const recentCustomer = object("customer-off-page", "客户", [
   object("basic", "基本信息", [
     text("name", "客户名称", "外页合成客户", true),
-    {
-      kind: "reference",
+    new ReferenceField({
       key: "state",
       label: "客户状态",
       readOnly: false,
       required: false,
       multiple: false,
-      value: { id: "active", label: "正常" },
-      options: [{ id: "active", label: "正常", selectable: true }],
-    },
+      value: { id: "active", name: "正常" },
+      options: [{ id: "active", name: "正常", selectable: true }],
+    }),
   ]),
   text("code", "编号", "C2", true),
 ]);

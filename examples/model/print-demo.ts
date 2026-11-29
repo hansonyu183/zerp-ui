@@ -1,29 +1,30 @@
-import { reactive } from "vue";
-import type {
+import {
+  type FieldNode,
   ListCollection,
   ObjectNode,
-  PrintTemplate,
-  FieldNode,
+  type PrintTemplate,
+  RecordsNode,
+  TextField,
 } from "@zerp/ui/model";
-const field = (key: string, value: string, label: string = key): FieldNode => ({
-  kind: "text",
-  key,
-  label,
-  value,
-  required: false,
-  readOnly: true,
-});
-const object = (key: string, members: ObjectNode["members"]): ObjectNode => ({
-  kind: "object",
-  family: "standard",
-  key,
-  label: "合成送货单",
-  identity: key,
-  printable: true,
-  readOnly: true,
-  operations: {},
-  members,
-});
+import { reactive } from "vue";
+const field = (key: string, value: string, label: string = key): FieldNode =>
+  new TextField({
+    key,
+    label,
+    value,
+    required: false,
+    readOnly: true,
+  });
+const object = (key: string, members: ObjectNode["members"]): ObjectNode =>
+  new ObjectNode({
+    key,
+    label: "合成送货单",
+    identity: key,
+    printable: true,
+    readOnly: true,
+    operations: {},
+    members,
+  });
 const template: PrintTemplate = {
   label: "合成送货单打印",
   page: { width: 210, height: 297, margin: 10 },
@@ -146,38 +147,39 @@ function voucher(): ObjectNode {
   const record = object("delivery-demo", [
     field("number", "DEMO-001"),
     field("total", "数量合计：35（合成业务值）"),
-    {
-      kind: "records",
+    new RecordsNode({
       key: "lines",
       label: "明细",
       readOnly: true,
       items: rows,
       selected: null,
       operations: {},
-    },
+    }),
   ]);
   record.businessType = "delivery";
   return record;
 }
-export const printDemo: ListCollection = reactive({
-  key: "print-demo",
-  label: "打印示例",
-  columns: [{ key: "number", label: "单号" }],
-  conditions: object("print-demo-conditions", []),
-  items: [],
-  selected: null,
-  draft: null,
-  page: 1,
-  pageSize: 20,
-  total: 0,
-  operations: {
-    query: {
-      disabled: false,
-      run: async () => {
-        printDemo.items = [voucher()];
-        printDemo.total = 1;
+export const printDemo: ListCollection = reactive(
+  new ListCollection({
+    key: "print-demo",
+    label: "打印示例",
+    columns: [{ key: "number", label: "单号" }],
+    conditions: object("print-demo-conditions", []),
+    items: [],
+    selected: null,
+    draft: null,
+    page: 1,
+    pageSize: 20,
+    total: 0,
+    operations: {
+      query: {
+        disabled: false,
+        run: async () => {
+          printDemo.items = [voucher()];
+          printDemo.total = 1;
+        },
       },
     },
-  },
-  itemPrintTemple: template,
-});
+    itemPrintTemple: template,
+  }),
+);

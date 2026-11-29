@@ -1,14 +1,10 @@
-import type {
-  BusinessModel,
-  Workbench,
-  RecordsNode,
-  Collection,
-} from "@zerp/ui/model";
+import { Workbench } from "@zerp/ui/model";
+import type { BusinessModel, RecordsNode, Collection } from "@zerp/ui/model";
 declare const rows: RecordsNode;
 declare const collection: Collection;
 declare const workbench: Workbench;
 declare const model: BusinessModel;
-const complete = {
+const complete = new Workbench({
   information: rows,
   vouchers: rows,
   reports: rows,
@@ -16,7 +12,7 @@ const complete = {
   key: "home",
   label: "工作台",
   async load() {},
-} satisfies Workbench;
+}) satisfies Workbench;
 // prettier-ignore
 // @ts-expect-error Workbench is a fixed four-block structure.
 const arbitrary = { ...workbench, columns: 3 } satisfies Workbench;

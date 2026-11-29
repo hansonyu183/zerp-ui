@@ -1,20 +1,33 @@
+import {
+  BooleanField,
+  BusinessModel,
+  DecimalField,
+  DomainGroup,
+  ListCollection,
+  ObjectNode,
+  OutputNode,
+  PasswordField,
+  RecordsNode,
+  ReferenceField,
+  TextField,
+  Workbench,
+} from "../src/model";
 import { route } from "./fixtures/static-host";
 import { mount, flushPromises, enableAutoUnmount } from "@vue/test-utils";
 import { nextTick, reactive } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/index";
 import { domainOf, field } from "./fixtures/static-model";
-import type { BusinessModel, ObjectNode, ListCollection } from "../src/model";
+
 enableAutoUnmount(afterEach);
 const operation = (run = vi.fn(async () => {})) => ({
   disabled: false,
   run,
 });
 function object(key: string, label = key): ObjectNode {
-  return {
-    kind: "object",
+  return new ObjectNode({
     businessType: key,
-    family: "standard",
+
     key,
     label,
     identity: null,
@@ -22,11 +35,11 @@ function object(key: string, label = key): ObjectNode {
     readOnly: false,
     members: [],
     operations: {},
-  };
+  });
 }
 function fixture() {
   const query = operation();
-  const collection: ListCollection = {
+  const collection: ListCollection = new ListCollection({
     key: "customers",
     label: "客户",
     columns: [{ key: "code", label: "编号" }],
@@ -38,31 +51,32 @@ function fixture() {
     pageSize: 20,
     total: 0,
     operations: { query },
-  };
-  const owner = { ledger: "synthetic", operator: "tester", generation: "1" };
-  const model = reactive<BusinessModel>({
-    kind: "application",
-    label: "合成应用",
-    brand: { productName: "合成", companyName: "测试" },
-    authentication: {
-      form: object("login", "登录"),
-      operations: { signIn: operation() },
-    },
-    session: {
-      state: "ready",
-      owner,
-    },
-    work: {
-      members: [domainOf(collection)],
-      account: {
-        label: "测试用户",
-        profile: object("profile", "个人资料"),
-        password: object("password", "修改密码"),
-        operations: { changePassword: operation(), signOut: operation() },
-      },
-    },
-    messages: [],
   });
+  const owner = { ledger: "synthetic", operator: "tester", generation: "1" };
+  const model = reactive<BusinessModel>(
+    new BusinessModel({
+      label: "合成应用",
+      brand: { productName: "合成", companyName: "测试" },
+      authentication: {
+        form: object("login", "登录"),
+        operations: { signIn: operation() },
+      },
+      session: {
+        state: "ready",
+        owner,
+      },
+      work: {
+        members: [domainOf(collection)],
+        account: {
+          label: "测试用户",
+          profile: object("profile", "个人资料"),
+          password: object("password", "修改密码"),
+          operations: { changePassword: operation(), signOut: operation() },
+        },
+      },
+      messages: [],
+    }),
+  );
   return { model, collection: reactive(collection), query: query.run };
 }
 it("shows declared columns for an empty collection without querying the first authorized collection", async () => {
@@ -97,17 +111,15 @@ it("keeps the same root through sign-in and hides business collections when anon
   const { model, query } = fixture();
   model.session = { state: "anonymous", owner: null };
   model.authentication.form.members = [
-    {
-      kind: "password",
+    new PasswordField({
       key: "password",
       label: "密码",
       value: "",
       readOnly: false,
       required: true,
-    },
+    }),
     field("user", "账号", ""),
-    {
-      kind: "reference",
+    new ReferenceField({
       key: "ledger",
       label: "账套",
       value: null,
@@ -115,7 +127,7 @@ it("keeps the same root through sign-in and hides business collections when anon
       required: false,
       multiple: false,
       options: [],
-    },
+    }),
     object("child", "业务区块"),
   ];
   const signIn = vi.fn(async () => {
@@ -174,19 +186,19 @@ it("updates collection readability without deleting structure", async () => {
 });
 it("loads the workbench once per session and retries only on request", async () => {
   const { model, collection } = fixture();
-  const records = (key: string) => ({
-    kind: "records" as const,
-    key,
-    label: key,
-    readOnly: true,
-    items: [],
-    selected: null,
-    operations: {},
-  });
+  const records = (key: string) =>
+    new RecordsNode({
+      key,
+      label: key,
+      readOnly: true,
+      items: [],
+      selected: null,
+      operations: {},
+    });
   const load = vi.fn(async () => {
     throw Error("offline");
   });
-  model.work.workbench = {
+  model.work.workbench = new Workbench({
     key: "home",
     label: "工作台",
     load,
@@ -194,7 +206,7 @@ it("loads the workbench once per session and retries only on request", async () 
     vouchers: records("单据"),
     reports: records("报表"),
     masters: records("资料"),
-  };
+  });
   const wrapper = mount(App, { props: { model } });
   await flushPromises();
   expect(load).toHaveBeenCalledTimes(1);
@@ -272,14 +284,13 @@ it("edits the selected record directly, preserves failed input, and prevents dis
   row.identity = "c1";
   row.printable = true;
   row.members = [
-    {
-      kind: "text",
+    new TextField({
       key: "code",
       label: "编号",
       readOnly: false,
       required: true,
       value: "before",
-    },
+    }),
   ];
   let release: () => void = () => {};
   const update = vi.fn(
@@ -329,36 +340,33 @@ it("hides null-label detail nodes while preserving explicit list columns and ord
   const row = object("customer", "客户详情");
   row.identity = "c1";
   row.printable = true;
-  const hidden = {
-    kind: "text" as const,
+  const hidden = new TextField({
     key: "code",
     label: "编号",
     readOnly: false,
     required: false,
     readable: false,
     value: "hidden-column",
-  };
+  });
   const first = object("first", "第一组"),
     second = object("second", "第二组");
   first.members = [
-    {
-      kind: "text",
+    new TextField({
       key: "one",
       label: "字段一",
       readOnly: false,
       required: false,
       value: "one",
-    },
+    }),
   ];
   second.members = [
-    {
-      kind: "text",
+    new TextField({
       key: "two",
       label: "字段二",
       readOnly: false,
       required: false,
       value: "two",
-    },
+    }),
   ];
   row.members = [hidden, first, second];
   collection.items = [row];
@@ -431,27 +439,25 @@ it("edits owned detail rows in a compact desktop table and saves through the par
   child.identity = "l1";
   child.printable = true;
   child.members = [
-    {
-      kind: "text",
+    new TextField({
       key: "name",
       label: "名称",
       readOnly: false,
       required: false,
       value: "原值",
-    },
+    }),
   ];
   const save = vi.fn(async (_record: ObjectNode) => {});
   parent.operations.update = { disabled: false, run: save };
   parent.members = [
-    {
-      kind: "records",
+    new RecordsNode({
       key: "lines",
       label: "联系明细",
       readOnly: false,
       items: [child],
       selected: null,
       operations: { create: operation(), remove: operation() },
-    },
+    }),
   ];
   collection.items = [parent];
   collection.selected = parent;
@@ -521,14 +527,13 @@ it("opens processing-only records for direct input and executes supplied actions
   row.identity = "p1";
   row.printable = true;
   row.members = [
-    {
-      kind: "text",
+    new TextField({
       key: "code",
       label: "编号",
       readOnly: false,
       required: true,
       value: "before",
-    },
+    }),
   ];
   const process = vi.fn(async () => {}),
     validate = vi.fn(async () => {});
@@ -582,14 +587,13 @@ it("reports a missing explicit column member with a stable collection, record, a
 it("lets a readonly collection user enter query criteria while preserving narrower field write restrictions", async () => {
   const { model, collection } = fixture();
   collection.conditions.members = [
-    {
-      kind: "text",
+    new TextField({
       key: "name",
       label: "查询名称",
       readOnly: false,
       required: false,
       value: "",
-    },
+    }),
   ];
 
   const wrapper = mount(App, { props: { model } });
@@ -607,23 +611,23 @@ it("lets a readonly collection user enter query criteria while preserving narrow
 });
 it("uses the framework homepage URL and preserves modified links", async () => {
   const { model, collection } = fixture();
-  const records = (key: string) => ({
-    kind: "records" as const,
-    key,
-    label: key,
-    readOnly: true,
-    items: [],
-    selected: null,
-    operations: {},
-  });
-  model.work.workbench = {
+  const records = (key: string) =>
+    new RecordsNode({
+      key,
+      label: key,
+      readOnly: true,
+      items: [],
+      selected: null,
+      operations: {},
+    });
+  model.work.workbench = new Workbench({
     key: "home",
     label: "工作台",
     information: records("重要信息"),
     vouchers: records("单据"),
     reports: records("报表"),
     masters: records("资料"),
-  };
+  });
   route(collection);
   const wrapper = mount(App, { props: { model } });
   await flushPromises();
@@ -654,14 +658,13 @@ it("keeps qualified workflow row actions directly visible while ordinary actions
   row.identity = "w1";
   row.printable = true;
   row.members = [
-    {
-      kind: "text",
+    new TextField({
       key: "code",
       label: "编号",
       readOnly: false,
       required: false,
       value: "w1",
-    },
+    }),
   ];
   const start = operation(),
     advance = operation(),
@@ -715,14 +718,13 @@ it("keeps an unprintable record detail quiet until printing is available", async
   row.printable = false;
   row.readOnly = true;
   row.members = [
-    {
-      kind: "text",
+    new TextField({
       key: "code",
       label: "编号",
       readOnly: true,
       required: false,
       value: "outside",
-    },
+    }),
   ];
   collection.selected = row;
   model.messages.push({
@@ -763,14 +765,10 @@ it("keeps an unprintable record detail quiet until printing is available", async
   await flushPromises();
   const dialog = wrapper.get('[role="dialog"]');
   expect(dialog.text()).not.toContain("尚未确认保存");
-  expect(
-    dialog.findAll("button").some((button) => button.text() === "单条打印"),
-  ).toBe(false);
+  expect(dialog.find('button[aria-label="单条打印"]').exists()).toBe(false);
   collection.selected!.printable = true;
   await flushPromises();
-  expect(
-    dialog.findAll("button").some((button) => button.text() === "单条打印"),
-  ).toBe(true);
+  expect(dialog.find('button[aria-label="单条打印"]').exists()).toBe(true);
   expect(collection.items).toHaveLength(0);
   wrapper.unmount();
 });
@@ -778,16 +776,14 @@ it("captures report scroll before navigation clears the old page and restores it
   const { model, collection, query } = fixture();
   collection.report = {};
   route(collection);
-  const other: ListCollection = {
+  const other: ListCollection = new ListCollection({
     ...collection,
     key: "other",
     label: "其他",
     conditions: object("other-conditions", "条件"),
     report: undefined,
-  };
+  });
   model.work.members.push(domainOf(other));
-  const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-  const descriptor = Object.getOwnPropertyDescriptor(window, "scrollY");
   const frame = globalThis.requestAnimationFrame;
   globalThis.requestAnimationFrame = (callback) => {
     callback(0);
@@ -796,22 +792,20 @@ it("captures report scroll before navigation clears the old page and restores it
   const wrapper = mount(App, { props: { model } });
   try {
     await flushPromises();
-    Object.defineProperty(window, "scrollY", {
-      configurable: true,
-      value: 640,
-    });
+    const scroller = wrapper.get<HTMLElement>(".zerp-view-scroll").element;
+    const scroll = vi.fn();
+    scroller.scrollTo = scroll;
+    scroller.scrollTop = 640;
     route(other);
     await flushPromises();
-    Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
+    scroller.scrollTop = 0;
     route(collection);
     await flushPromises();
     expect(scroll).toHaveBeenLastCalledWith(0, 640);
     expect(query).not.toHaveBeenCalled();
   } finally {
     wrapper.unmount();
-    scroll.mockRestore();
     globalThis.requestAnimationFrame = frame;
-    if (descriptor) Object.defineProperty(window, "scrollY", descriptor);
   }
 });
 it("keeps authorized preview and print reachable from a read-only output view while hiding write confirmations", async () => {
@@ -820,8 +814,7 @@ it("keeps authorized preview and print reachable from a read-only output view wh
   row.identity = "o1";
   row.printable = true;
   row.readOnly = true;
-  const output: import("../src/model").OutputNode = {
-    kind: "output",
+  const output: import("../src/model").OutputNode = new OutputNode({
     key: "preview",
     label: "输出预览",
     readOnly: true,
@@ -830,7 +823,7 @@ it("keeps authorized preview and print reachable from a read-only output view wh
       print: operation(),
       confirmPrinted: { ...operation(), disabled: true },
     },
-  };
+  });
   row.members = [output];
   row.output = {
     operations: {
@@ -890,8 +883,7 @@ it("updates nested output confirmation from its operation availability", async (
   row.printable = true;
   const confirmed = reactive(operation()),
     notPrinted = operation();
-  const output: import("../src/model").OutputNode = {
-    kind: "output",
+  const output: import("../src/model").OutputNode = new OutputNode({
     key: "preview",
     label: "输出预览",
     readOnly: false,
@@ -901,7 +893,7 @@ it("updates nested output confirmation from its operation availability", async (
       confirmPrinted: confirmed,
       confirmNotPrinted: notPrinted,
     },
-  };
+  });
   row.members = [output];
   row.output = {
     operations: {
@@ -965,22 +957,20 @@ it("keeps a nested object own update boundary editable from a view-only parent w
   parent.identity = "p1";
   const child = object("child", "子对象");
   child.identity = "nested-1";
-  const direct = {
-    kind: "text" as const,
+  const direct = new TextField({
     key: "code",
     label: "父字段",
     readOnly: false,
     required: false,
     value: "parent",
-  };
-  const nested = {
-    kind: "text" as const,
+  });
+  const nested = new TextField({
     key: "nested",
     label: "子字段",
     readOnly: false,
     required: false,
     value: "child",
-  };
+  });
   child.members = [nested];
   const update = vi.fn(async (_record: ObjectNode) => {});
   child.operations.update = { disabled: false, run: update };
@@ -1000,6 +990,8 @@ it("keeps a nested object own update boundary editable from a view-only parent w
   expect(
     dialog.get('input[aria-label="父字段"]').attributes("readonly"),
   ).toBeDefined();
+  await dialog.get('[role="tab"]:last-of-type').trigger("click");
+  await flushPromises();
   expect(
     dialog.get('input[aria-label="子字段"]').attributes("readonly"),
   ).toBeUndefined();
@@ -1036,14 +1028,17 @@ it("keeps a nested object own update boundary editable from a view-only parent w
 });
 it("projects known finite domain icons and renders other domains as text links", async () => {
   const { model, collection } = fixture();
-  model.work.members[0] = { ...domainOf(collection), icon: "catalog" };
-  const unknown: ListCollection = {
+  model.work.members[0] = new DomainGroup({
+    ...domainOf(collection),
+    icon: "catalog",
+  });
+  const unknown: ListCollection = new ListCollection({
     ...collection,
     key: "custom",
     label: "未知业务",
     conditions: object("custom-conditions"),
     items: [],
-  };
+  });
   model.work.members.push(domainOf(unknown));
   const wrapper = mount(App, {
     props: { model },
@@ -1068,22 +1063,20 @@ it("displays scalar summary values and opens a target from the exact readable re
   record.identity = "c1";
   record.members = [
     field("code", "编号", "C1"),
-    { ...field("hidden", "隐藏列", "secret"), readable: false },
-    {
-      kind: "decimal",
+    new TextField({ ...field("hidden", "隐藏列", "secret"), readable: false }),
+    new DecimalField({
       key: "amount",
       label: "金额",
       value: "0",
       readOnly: false,
       required: false,
-    },
-    {
-      kind: "boolean",
+    }),
+    new BooleanField({
       key: "approved",
       label: "已审批",
       value: false,
       readOnly: false,
-    },
+    }),
   ];
   collection.items = [record];
   collection.total = 1;

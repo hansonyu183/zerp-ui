@@ -7,7 +7,13 @@ import {
   toRaw,
   watch,
 } from "vue";
-import type { ListCollection, ObjectNode } from "../../../model/business-model";
+import type {
+  ListCollection,
+  ObjectNode,
+  VoucherChild,
+} from "../../../model/business-model";
+import { useDisplay } from "vuetify";
+import { isPending } from "../../usePending";
 import { canSelectRecord, readable } from "../../nodes";
 import { runWithFeedback } from "../../feedback";
 import { readRecord } from "../reads";
@@ -21,6 +27,7 @@ export type RecordRequest = {
   focus?: () => HTMLElement | null;
   print?: boolean;
   resolvedId?: string;
+  parent?: RecordWindow;
 };
 
 export type RecordWindow = Omit<RecordRequest, "resolvedId"> & {
@@ -29,7 +36,16 @@ export type RecordWindow = Omit<RecordRequest, "resolvedId"> & {
   printKey: number;
   baseline: ReturnType<typeof recordValues> | "loading" | "failed";
   saving: boolean;
+  creating: boolean;
+  minimized: boolean;
+  level: number;
+  cascade: number;
+  position?: { left: number; top: number };
 };
+
+type WindowConfirmation =
+  | { kind: "switch"; request: RecordRequest }
+  | { kind: "close"; entry: RecordWindow };
 
 export type RecordWindowsState = ReturnType<typeof useRecordWindows>;
 
@@ -37,18 +53,49 @@ export function useRecordWindows() {
   // 业务类型作为窗口键。同类切换前检查未保存编辑。
   const windows = shallowReactive(new Map<string, RecordWindow>());
   let key = 0;
-  const active = shallowRef<string>();
-  const confirm = shallowRef<RecordRequest>();
+  let level = 0;
+  const { xs } = useDisplay();
+  const confirm = shallowRef<WindowConfirmation>();
   const visible = computed(() =>
     [...windows.values()].filter((entry) => readable(entry.record)),
   );
+  const ranked = computed(() =>
+    [...visible.value].sort((a, b) => b.level - a.level),
+  );
+  const stacked = computed(() =>
+    ranked.value.filter((entry) => !entry.minimized),
+  );
+  const foreground = computed(() => stacked.value[0]);
+  const collected = computed(() =>
+    ranked.value.filter(
+      (entry) => entry.minimized || (xs.value && entry !== foreground.value),
+    ),
+  );
 
+  function activate(entry: RecordWindow) {
+    if (confirm.value || !visible.value.includes(entry)) return;
+    entry.minimized = false;
+    entry.level = ++level;
+  }
+
+  function resumeParent(entry: RecordWindow) {
+    const parent = entry.parent;
+    if (parent && !parent.minimized) activate(parent);
+  }
+
+  function managementLocked(entry: RecordWindow) {
+    return (
+      entry.saving ||
+      entry.creating ||
+      (entry.baseline !== "loading" && isPending(entry.record))
+    );
+  }
   watch(
     sessionVersion,
     () => {
       windows.clear();
-      active.value = undefined;
       confirm.value = undefined;
+      level = 0;
     },
     { flush: "sync" },
   );
@@ -56,6 +103,7 @@ export function useRecordWindows() {
   onBeforeUnmount(() => windows.clear());
 
   function open(request: RecordRequest, confirmed = false) {
+    if (confirm.value) return false;
     const { record, collection, resolvedId } = request;
     const type = record.businessType;
     if (
@@ -74,21 +122,21 @@ export function useRecordWindows() {
         (record.identity !== null &&
           existing.record.identity === record.identity))
     ) {
-      active.value = type;
+      activate(existing);
       if (existing.saving) return true;
       if (request.mode === "edit") existing.mode = "edit";
       existing.print = request.print;
       if (request.print) existing.printKey++;
       return true;
     }
-    if (existing?.saving) return false;
+    if (existing && managementLocked(existing)) return false;
     if (
       existing &&
       !confirmed &&
       typeof existing.baseline !== "string" &&
       edited(existing.record, existing.baseline)
     ) {
-      confirm.value = request;
+      confirm.value = { kind: "switch", request };
       return true;
     }
     const session = sessionVersion.value;
@@ -102,6 +150,7 @@ export function useRecordWindows() {
     )
       return false;
     const { resolvedId: _resolvedId, ...selection } = request;
+    const slot = stacked.value.length % 9;
     const entry: RecordWindow = shallowReactive({
       ...selection,
       type,
@@ -109,9 +158,13 @@ export function useRecordWindows() {
       printKey: 0,
       baseline: "loading",
       saving: false,
+      creating: false,
+      minimized: false,
+      level: ++level,
+      cascade: existing?.cascade ?? Math.ceil(slot / 2) * (slot % 2 ? 24 : -24),
+      position: existing?.position,
     });
     windows.set(type, entry);
-    active.value = type;
     void load(entry);
     return true;
   }
@@ -137,15 +190,122 @@ export function useRecordWindows() {
       entry.collection.draft = null;
   }
   function close(entry: RecordWindow) {
-    if (entry.saving || windows.get(entry.type) !== entry) return;
+    if (windows.get(entry.type) !== entry) return;
+    const wasForeground = foreground.value === entry;
     windows.delete(entry.type);
     clearSelection(entry);
-    if (active.value === entry.type) active.value = visible.value.at(-1)?.type;
+    if (wasForeground) resumeParent(entry);
   }
-  function resolveSwitch(confirmed: boolean) {
-    const request = confirm.value;
+  function requestClose(entry: RecordWindow) {
+    if (
+      confirm.value ||
+      managementLocked(entry) ||
+      !visible.value.includes(entry)
+    )
+      return;
+    if (
+      typeof entry.baseline !== "string" &&
+      edited(entry.record, entry.baseline)
+    )
+      confirm.value = { kind: "close", entry };
+    else close(entry);
+  }
+  function minimize(entry: RecordWindow) {
+    if (confirm.value || managementLocked(entry)) return;
+    const wasForeground = foreground.value === entry;
+    entry.minimized = true;
+    if (wasForeground) resumeParent(entry);
+  }
+  function adjacent(entry: RecordWindow, offset: -1 | 1) {
+    const rows = entry.collection.items.filter(
+      (row) => row.businessType === entry.type && readable(row),
+    );
+    const index = rows.findIndex(
+      (row) =>
+        row === entry.record ||
+        (entry.record.identity !== null &&
+          row.identity === entry.record.identity),
+    );
+    return index < 0 ? undefined : rows[index + offset];
+  }
+  function move(entry: RecordWindow, offset: -1 | 1) {
+    const record = adjacent(entry, offset);
+    if (record)
+      open({
+        collection: entry.collection,
+        record,
+        mode: entry.mode,
+        focus: entry.focus,
+        parent: entry.parent,
+      });
+  }
+  async function createVoucher(
+    entry: RecordWindow,
+    child?: VoucherChild,
+    trigger?: HTMLElement | null,
+  ) {
+    const source = entry.record;
+    if (source.family !== "voucher") return;
+    const collection = child?.collection ?? entry.collection;
+    const operation = child?.create ?? collection.operations.create;
+    const previous = collection.draft;
+    const identity = source.identity;
+    if (!operation || operation.disabled) return;
+    const valid = () =>
+      windows.get(entry.type) === entry &&
+      foreground.value === entry &&
+      source.identity === identity &&
+      readable(source) &&
+      readable(collection) &&
+      (child
+        ? source.children?.includes(child) && child.create === operation
+        : collection.operations.create === operation);
+    if (!valid()) return;
+    if (previous?.family === "voucher") {
+      const draftWindow = windows.get(previous.businessType);
+      if (draftWindow?.record === previous && readable(previous)) {
+        activate(draftWindow);
+        return;
+      }
+    }
+    entry.creating = true;
+    let created: boolean | undefined;
+    try {
+      created = await runWithFeedback(
+        collection,
+        () =>
+          child
+            ? child.create.run(source)
+            : collection.operations.create?.run(),
+        () => !!valid(),
+        source,
+        true,
+      );
+    } finally {
+      entry.creating = false;
+    }
+    const record = collection.draft;
+    if (
+      !created ||
+      !valid() ||
+      record === previous ||
+      record?.family !== "voucher"
+    )
+      return;
+    open({
+      collection,
+      record,
+      mode: "edit",
+      parent: child ? entry : entry.parent,
+      focus: child ? () => trigger ?? null : entry.focus,
+    });
+  }
+  function resolveConfirmation(accepted: boolean) {
+    const pending = confirm.value;
     confirm.value = undefined;
-    if (confirmed && request) open(request, true);
+    if (!accepted || !pending) return;
+    if (pending.kind === "switch") open(pending.request, true);
+    else if (!managementLocked(pending.entry)) close(pending.entry);
   }
   function beginEdit(entry: RecordWindow) {
     entry.mode = "edit";
@@ -182,11 +342,19 @@ export function useRecordWindows() {
     }
   }
   return {
-    active,
     visible,
+    collected,
     confirm,
+    foreground,
+    managementLocked,
+    activate,
+    minimize,
+    adjacent,
+    move,
+    createVoucher,
     close,
-    resolveSwitch,
+    requestClose,
+    resolveConfirmation,
     save,
     beginEdit,
     retry,

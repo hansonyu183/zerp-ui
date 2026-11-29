@@ -1,9 +1,10 @@
+import { InteractionNode } from "../src/model";
 import { mount, flushPromises } from "@vue/test-utils";
 import { afterEach, expect, it, vi } from "vitest";
 import { reactive } from "vue";
 import { createRouter, createMemoryHistory } from "vue-router";
 import { App } from "../src/index";
-import type { InteractionNode } from "../src/model";
+
 import { fixture, object, operation } from "./fixtures/static-model";
 
 let wrapper: ReturnType<typeof mount> | undefined;
@@ -18,34 +19,35 @@ function setup(run = vi.fn(async () => {})) {
     kind: "action" as const,
     operation: operation(run),
   });
-  const node: InteractionNode = reactive({
-    kind: "interactions",
-    key: "questions",
-    label: "业务提示",
-    readOnly: false,
-    value: {},
-    items: [
-      {
-        kind: "menu",
-        id: "menu",
-        label: "菜单",
-        items: [{ key: "calculate", label: "重新计算", target: action }],
-      },
-      {
-        kind: "tree",
-        id: "tree",
-        label: "树",
-        items: [
-          {
-            key: "group",
-            label: "目录",
-            target: { collection: f.rows },
-            children: [{ key: "child", label: "计算子项", target: action }],
-          },
-        ],
-      },
-    ],
-  });
+  const node: InteractionNode = reactive(
+    new InteractionNode({
+      key: "questions",
+      label: "业务提示",
+      readOnly: false,
+      value: {},
+      items: [
+        {
+          kind: "menu",
+          id: "menu",
+          label: "菜单",
+          items: [{ key: "calculate", label: "重新计算", target: action }],
+        },
+        {
+          kind: "tree",
+          id: "tree",
+          label: "树",
+          items: [
+            {
+              key: "group",
+              label: "目录",
+              target: { collection: f.rows },
+              children: [{ key: "child", label: "计算子项", target: action }],
+            },
+          ],
+        },
+      ],
+    }),
+  );
   f.rows.conditions.members.push(node);
   wrapper = mount(App, {
     props: { model: f.model },

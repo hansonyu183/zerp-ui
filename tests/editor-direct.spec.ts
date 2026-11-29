@@ -1,8 +1,9 @@
+import { ObjectNode, RecordsNode, VOU } from "../src/model";
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, expect, it, vi } from "vitest";
 import { fixture, field, object, operation } from "./fixtures/static-model";
 import { render, click, input } from "./fixtures/static-host";
-import type { RecordsNode } from "../src/model";
+
 let wrapper: Awaited<ReturnType<typeof render>> | undefined;
 afterEach(() => {
   wrapper?.unmount();
@@ -112,8 +113,7 @@ it("does not manufacture Tabs for zero or a single visible group", async () => {
 it("writes owned detail edits to the model before the parent save", async () => {
   const { model, record } = fixture();
   const quantity = field("quantity", "数量", "2");
-  const rows: RecordsNode = {
-    kind: "records",
+  const rows: RecordsNode = new RecordsNode({
     key: "lines",
     label: "明细",
     readOnly: false,
@@ -128,7 +128,7 @@ it("writes owned detail edits to the model before the parent save", async () => 
         }),
       ),
     },
-  };
+  });
   record.members = [rows];
   wrapper = await render(model);
   await click("编辑");
@@ -163,50 +163,54 @@ it.each([1440, 390])(
         field("hidden", "隐藏字段", "另一个标签隐藏值"),
         field("restricted", "权限字段", "第二行的值"),
       ]);
-      const detail: RecordsNode = {
-        kind: "records",
+      const detail: RecordsNode = new RecordsNode({
         key: "lines",
         label: "明细",
         readOnly: false,
         items: [],
         selected: null,
         operations: {},
-      };
+      });
       record.members.push(detail);
       first.members[2]!.readable = false;
       second.members[2]!.readable = false;
       second.members[3]!.readable = false;
-      let complete!: () => void;
-      record.load = async () => {
-        await new Promise<void>((resolve) => {
-          complete = resolve;
-        });
-        (record.members.at(-1) as RecordsNode).items = [first, second];
-      };
       wrapper = await render(model);
       await click("编辑");
+      await click("明细");
       const view = () => document.querySelector(".zerp-direct-records")!;
       expect(view().textContent).toContain("暂无记录");
-      expect(view().querySelector("table, article")).toBeNull();
+      expect(view().querySelector("table, .zerp-record-row")).toBeNull();
 
-      complete();
+      const group = record.members.at(-1) as RecordsNode;
+      group.items = [first, second];
       await flushPromises();
-      const selector =
-        width === 390 ? "article:first-child .zerp-owned-field > span" : "th";
-      expect(
-        Array.from(view().querySelectorAll(selector), (label) =>
-          label.textContent?.trim(),
-        ),
-      ).toEqual(["备注", "数量"]);
-      expect(input("备注").element.value).toBe("");
-      expect(input("数量").element.value).toBe("0");
       expect(view().textContent).not.toMatch(
         /权限字段|隐藏值|行成员定义不一致/,
       );
+      if (width === 390) {
+        const row = view().querySelector<HTMLButtonElement>(
+          ".zerp-record-row-open",
+        )!;
+        expect(
+          Array.from(row.querySelectorAll("span"), (label) =>
+            label.textContent?.trim(),
+          ),
+        ).toEqual(["备注", "数量 0"]);
+        row.click();
+        await flushPromises();
+      } else {
+        expect(
+          Array.from(view().querySelectorAll("th"), (label) =>
+            label.textContent?.trim(),
+          ),
+        ).toEqual(["备注", "数量"]);
+      }
+      expect(input("备注").element.value).toBe("");
+      expect(input("数量").element.value).toBe("0");
+      if (width === 390) await click("返回");
 
-      second.members.pop();
-      await click("关闭");
-      await click("编辑");
+      group.items[1]!.members.pop();
       await flushPromises();
       const error = document.querySelector('[role="alert"]');
       expect(error?.textContent).toContain(
@@ -257,4 +261,61 @@ it("keeps the primary record action in reach on phones and gathers secondary act
       Object.defineProperty(window, "innerWidth", previousWidth);
     window.dispatchEvent(new Event("resize"));
   }
+}, 30_000);
+
+it("runs available voucher undo from a read-only record and uses the consumer result", async () => {
+  const { model, record, rows, name } = fixture();
+  let finish!: () => void;
+  const undo = operation(
+    vi.fn(async () => {
+      await new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      name.value = "回退后的记录";
+      undo.disabled = true;
+    }),
+  );
+  const voucher: ObjectNode = new VOU({
+    ...record,
+
+    type: "AA",
+    businessType: "voucher.AA",
+    number: "AA",
+    members: [
+      new ObjectNode({
+        key: "header",
+        label: "表头",
+        voucherRole: "header",
+        identity: null,
+        readOnly: false,
+        printable: false,
+        members: [],
+        operations: {},
+      }),
+      ...record.members,
+    ],
+    operations: { undo },
+  });
+  rows.items = [voucher];
+  wrapper = await render(model);
+  await click("查看");
+  const window = document.querySelector('[role="dialog"]')!;
+  const button = [...window.querySelectorAll("button")].find(
+    (element) => element.textContent?.trim() === "撤销",
+  )!;
+  expect(button).toBeTruthy();
+  expect(input("名称").attributes("readonly")).toBeDefined();
+  button.click();
+  button.click();
+  await flushPromises();
+  expect(undo.run).toHaveBeenCalledOnce();
+  expect(input("名称").element.value).toBe("initial");
+  finish();
+  await flushPromises();
+  expect(input("名称").element.value).toBe("回退后的记录");
+  expect(
+    [...window.querySelectorAll("button")].some(
+      (element) => element.textContent?.trim() === "撤销",
+    ),
+  ).toBe(false);
 });

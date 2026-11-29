@@ -1,0 +1,274 @@
+import {
+  ListCollection,
+  type Node,
+  ObjectNode,
+  RecordsNode,
+  VOU,
+} from "../src/model";
+import { flushPromises } from "@vue/test-utils";
+import { reactive } from "vue";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  fixture,
+  field,
+  object,
+  operation,
+  domainOf,
+} from "./fixtures/static-model";
+import { render, click, input } from "./fixtures/static-host";
+
+let wrapper: Awaited<ReturnType<typeof render>> | undefined;
+let width: PropertyDescriptor | undefined;
+beforeEach(() => {
+  width = Object.getOwnPropertyDescriptor(window, "innerWidth");
+  Object.defineProperty(window, "innerWidth", {
+    configurable: true,
+    value: 390,
+  });
+  window.dispatchEvent(new Event("resize"));
+});
+afterEach(() => {
+  wrapper?.unmount();
+  document.body.innerHTML = "";
+  if (width) Object.defineProperty(window, "innerWidth", width);
+  window.dispatchEvent(new Event("resize"));
+});
+function voucher(
+  key: string,
+  label: string,
+  type: string,
+  fields: Node[],
+): VOU {
+  return reactive<VOU>(
+    new VOU({
+      printable: false,
+      readOnly: false,
+      key,
+      label,
+      identity: key,
+      businessType: type,
+      type,
+      number: key,
+      status: "草稿",
+      members: [
+        new ObjectNode({
+          key: "header",
+          label: "采购信息",
+          identity: null,
+          printable: false,
+          readOnly: false,
+          voucherRole: "header",
+          members: fields,
+          operations: {},
+        }),
+      ],
+      operations: { update: operation() },
+    }),
+  );
+}
+const tabs = () => Array.from(document.querySelectorAll('[role="tab"]'));
+it("uses business group labels, edits and removes owned rows, and preserves input on minimize", async () => {
+  const { model, rows } = fixture();
+  const header = field("buyer", "供应商", "原值");
+  const record = voucher("AA01", "采购单", "AA", [header]);
+  const row = object("line", "商品一", [
+    field("quantity", "数量", "1"),
+    new RecordsNode({
+      key: "batches",
+      label: "到货批次",
+      voucherRole: "subdetails",
+      readOnly: false,
+      selected: null,
+      items: [object("batch", "批次 A")],
+      operations: {},
+    }),
+  ]);
+  const details: RecordsNode = reactive(
+    new RecordsNode({
+      key: "lines",
+      label: "采购商品",
+      voucherRole: "details",
+      readOnly: false,
+      selected: null,
+      items: [row],
+      operations: {
+        remove: {
+          disabled: false,
+          run(group) {
+            group.items = group.items.filter(
+              (child) => child !== group.selected,
+            );
+          },
+        },
+      },
+    }),
+  );
+  record.members.push(
+    details,
+    new ObjectNode({
+      ...object("end", "采购附注", [field("note", "单据备注")]),
+      voucherRole: "tail",
+    }),
+  );
+  rows.items = [record];
+  wrapper = await render(model);
+  await click("编辑");
+  expect(tabs().map((tab) => tab.textContent)).toEqual([
+    "采购信息",
+    "采购商品",
+    "到货批次",
+    "采购附注",
+  ]);
+  await input("供应商").setValue("新值");
+  record.members[0].label = "收货信息";
+  await flushPromises();
+  expect(tabs()[0]?.textContent).toBe("收货信息");
+  expect(tabs()[0]?.getAttribute("aria-selected")).toBe("true");
+  await click("采购商品");
+  await click("商品一");
+  await input("数量").setValue("3");
+  await click("返回");
+  await click("最小化窗口");
+  await click("窗口");
+  await click("采购单 AA01");
+  expect(tabs()[1]?.getAttribute("aria-selected")).toBe("true");
+  await click("删除 商品一");
+  expect(details.items).toHaveLength(0);
+  expect(tabs().map((tab) => tab.textContent)).not.toContain("到货批次");
+  await click("收货信息");
+  expect(input("供应商").element.value).toBe("新值");
+});
+it("opens a model-created child with the same component and restores the parent draft", async () => {
+  const { model, rows } = fixture();
+  const purchase = voucher("AA01", "采购单", "AA", [field("buyer", "供应商")]);
+  const receipts: ListCollection = reactive(
+    new ListCollection({
+      key: "receipt",
+      label: "采购入库单",
+      conditions: object("receipt-query", "查询条件"),
+      columns: [],
+      page: 1,
+      pageSize: 10,
+      total: 0,
+      items: [],
+      draft: null,
+      selected: null,
+      operations: {},
+    }),
+  );
+  model.work.members.push(domainOf(receipts));
+  purchase.children = [
+    {
+      key: "receipt",
+      label: "采购入库单",
+      collection: receipts,
+      create: {
+        disabled: false,
+        run: vi.fn((source) => {
+          expect(source).toBe(purchase);
+          const draft = voucher("AB01", "采购入库单", "AB", [
+            field("source", "来源单据", source.number),
+          ]);
+          draft.identity = null;
+          receipts.draft = draft;
+        }),
+      },
+    },
+  ];
+  rows.items = [purchase];
+  wrapper = await render(model);
+  await click("编辑");
+  await input("供应商").setValue("保留草稿");
+  await click("创建下级");
+  const option = Array.from(
+    document.querySelectorAll<HTMLElement>(".v-list-item"),
+  ).find((element) => element.textContent?.trim() === "采购入库单");
+  expect(option).toBeDefined();
+  option!.click();
+  await flushPromises();
+  expect(purchase.children[0]!.create.run).toHaveBeenCalledOnce();
+  expect(receipts.selected).toBe(receipts.draft);
+  expect(input("来源单据").element.value).toBe("AA01");
+  const childButton = (label: string) =>
+    document.querySelector<HTMLButtonElement>(
+      `[role="dialog"][aria-label="采购入库单"] button[aria-label="${label}"]`,
+    )!;
+  childButton("最小化窗口").click();
+  await flushPromises();
+  await click("创建下级");
+  Array.from(document.querySelectorAll<HTMLElement>(".v-list-item"))
+    .find((element) => element.textContent?.trim() === "采购入库单")!
+    .click();
+  await flushPromises();
+  expect(purchase.children[0]!.create.run).toHaveBeenCalledOnce();
+  childButton("关闭单据窗口").click();
+  await flushPromises();
+  expect(receipts.selected).toBeNull();
+  expect(input("供应商").element.value).toBe("保留草稿");
+});
+
+it("keeps the owned-row deletion target stable during a pending callback", async () => {
+  const { model, rows } = fixture();
+  const record = voucher("AA01", "采购单", "AA", []);
+  const first = object("first", "第一项");
+  const second = object("second", "第二项");
+  let finish!: () => void;
+  const details: RecordsNode = reactive(
+    new RecordsNode({
+      key: "details",
+      label: "商品",
+      voucherRole: "details",
+      readOnly: false,
+      items: [first, second],
+      selected: null,
+      operations: {
+        remove: {
+          disabled: false,
+          async run(group) {
+            await new Promise<void>((resolve) => {
+              finish = resolve;
+            });
+            group.items = group.items.filter((row) => row !== group.selected);
+          },
+        },
+      },
+    }),
+  );
+  record.members.push(details);
+  rows.items = [record];
+  wrapper = await render(model);
+  await click("编辑");
+  await click("商品");
+  await click("删除 第一项");
+  const secondButton = document.querySelector<HTMLButtonElement>(
+    'button[aria-label="删除 第二项"]',
+  )!;
+  expect(secondButton.disabled).toBe(true);
+  secondButton.click();
+  finish();
+  await flushPromises();
+  expect(details.items).toEqual([second]);
+});
+
+it("closes the voucher window after the consumer confirms deletion", async () => {
+  const { model, rows } = fixture();
+  const record = voucher("AA01", "采购单", "AA", []);
+  record.operations.delete = operation(
+    vi.fn(async () => {
+      rows.items = [];
+    }),
+  );
+  rows.items = [record];
+  wrapper = await render(model);
+  await click("编辑");
+  await click("更多单据操作");
+  const remove = Array.from(
+    document.querySelectorAll<HTMLElement>(".v-list-item"),
+  ).find((element) => element.textContent?.trim() === "删除");
+  expect(remove).toBeDefined();
+  remove!.click();
+  await flushPromises();
+  expect(record.operations.delete.run).toHaveBeenCalledOnce();
+  expect(rows.items).toHaveLength(0);
+  expect(rows.selected).toBeNull();
+});

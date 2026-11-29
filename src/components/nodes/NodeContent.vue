@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nodeType } from "../../model/node-type";
 import { runWithFeedback } from "../../app/feedback";
 import { runOperation } from "../../app/node-actions";
 import { isPending } from "../../app/usePending";
@@ -30,10 +31,10 @@ onBeforeUnmount(() => {
   alive = false;
 });
 const questions = computed(() =>
-  props.node.kind === "interactions" ? props.node : null,
+  props.node[nodeType] === "interactions" ? props.node : null,
 );
 const output = computed(() =>
-  props.node.kind === "output" ? props.node : null,
+  props.node[nodeType] === "output" ? props.node : null,
 );
 const busy = computed(() => isPending(props.node));
 const locked = inject(formLocked, undefined);

@@ -30,7 +30,9 @@ export async function mobileDetailSmoke(page) {
     .filter({ hasText: "MD017" })
     .getByRole("button", { name: "查看", exact: true });
   await trigger.scrollIntoViewIfNeeded();
-  const listScroll = await page.evaluate(() => window.scrollY);
+  const listScroll = await page
+    .locator(".zerp-view-scroll")
+    .evaluate((element) => element.scrollTop);
   expect(listScroll).toBeGreaterThan(0);
 
   await trigger.click();
@@ -40,8 +42,8 @@ export async function mobileDetailSmoke(page) {
   });
   const close = dialog
     .locator("header")
-    .getByRole("button", { name: "关闭", exact: true });
-  const body = dialog.locator(".zerp-record-dialog__body");
+    .getByRole("button", { name: /^关闭(?:单据窗口)?$/ });
+  const body = dialog.locator(".zerp-record-panel");
   const note = dialog.getByRole("textbox", { name: "单据备注", exact: true });
   const record = dialog.getByRole("textbox", {
     name: "完整办理记录",
@@ -109,7 +111,13 @@ export async function mobileDetailSmoke(page) {
   await expect(trigger).toBeFocused();
   await expect(pagination).toContainText("第 2 页");
   await expect(criterion).toHaveValue("手机详情");
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(listScroll);
+  await expect
+    .poll(() =>
+      page
+        .locator(".zerp-view-scroll")
+        .evaluate((element) => element.scrollTop),
+    )
+    .toBe(listScroll);
 
   await trigger.press("Enter");
   await expect(dialog).toBeVisible();

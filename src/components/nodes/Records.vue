@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nodeType } from "../../model/node-type";
 import {
   available as nodeAvailable,
   readable as nodeReadable,
@@ -13,10 +14,13 @@ import type {
   CollectionTarget,
 } from "../../model/business-model";
 import Node from "./Node.vue";
+import RecordRows from "./RecordRows.vue";
+import type { RecordRowEditor } from "./record-rows";
 import Feedback from "../feedback/Feedback.vue";
 import FeedbackRegion from "../feedback/FeedbackRegion.vue";
 const props = defineProps<{
   node: RecordsNode;
+  rowEditor?: RecordRowEditor;
   readOnly?: boolean;
   targetHref?: (target: CollectionTarget) => string | undefined;
 }>();
@@ -35,7 +39,7 @@ const columns = computed(() =>
       const child = fields.get(column.key);
       return (
         child?.label === column.label &&
-        child.kind === column.kind &&
+        child[nodeType] === column[nodeType] &&
         nodeReadable(child)
       );
     }),
@@ -55,7 +59,7 @@ const modelError = computed(() => {
           return (
             member.key !== expected.key ||
             member.label !== expected.label ||
-            member.kind !== expected.kind
+            member[nodeType] !== expected[nodeType]
           );
         })
       )
@@ -65,6 +69,7 @@ const modelError = computed(() => {
     .join("\n");
 });
 const selectable = computed(() => nodeAvailable(props.node, "remove"));
+const isGroup = (kind: string) => kind === "object" || kind === "records";
 function select(row: ObjectNode, value: boolean | null) {
   if (
     props.readOnly ||
@@ -81,7 +86,15 @@ function select(row: ObjectNode, value: boolean | null) {
     <FeedbackRegion v-if="modelError">
       <Feedback :message="modelError" kind="error" />
     </FeedbackRegion>
-    <p v-if="!rows.length">暂无记录</p>
+    <RecordRows
+      v-if="rowEditor"
+      :group="node"
+      :rows="rows"
+      :columns="node.voucherRole ? [] : columns"
+      :read-only="readOnly"
+      @open="(row, trigger) => rowEditor!(node, row, trigger, !!readOnly)"
+    />
+    <p v-else-if="!rows.length">暂无记录</p>
     <template v-else-if="xs">
       <VCard
         v-for="({ row, fields }, index) in rows"
@@ -92,19 +105,23 @@ function select(row: ObjectNode, value: boolean | null) {
         border
         :aria-label="row.label ?? `第 ${index + 1} 项`"
       >
-        <div v-if="selectable" class="zerp-owned-card-header">
-          <VCheckboxBtn
-            :aria-label="`选择第 ${index + 1} 项`"
-            :model-value="node.selected === row"
-            :disabled="readOnly || !nodeWritable(node)"
-            @update:model-value="select(row, $event)"
-          /><span>已选 {{ node.selected === row ? 1 : 0 }} 项</span>
-        </div>
+        <VCheckboxBtn
+          v-if="selectable"
+          :aria-label="`选择第 ${index + 1} 项`"
+          :model-value="node.selected === row"
+          :disabled="readOnly || !nodeWritable(node)"
+          @update:model-value="select(row, $event)"
+        />
         <div class="zerp-owned-fields">
           <div
             v-for="column in columns"
             :key="column.key"
             class="zerp-owned-field"
+            :class="{
+              'zerp-owned-field--wide':
+                column[nodeType] === 'longText' || isGroup(column[nodeType]),
+              'zerp-owned-inline': !isGroup(column[nodeType]),
+            }"
           >
             <span>{{ column.label }}</span
             ><Node
@@ -120,7 +137,9 @@ function select(row: ObjectNode, value: boolean | null) {
     <VTable v-else density="compact" class="zerp-compact-table">
       <thead>
         <tr>
-          <th v-if="selectable" scope="col">选择</th>
+          <th v-if="selectable" class="zerp-owned-selection" scope="col">
+            选择
+          </th>
           <th v-for="column in columns" :key="column.key" scope="col">
             {{ column.label }}
           </th>
@@ -139,7 +158,12 @@ function select(row: ObjectNode, value: boolean | null) {
               @update:model-value="select(row, $event)"
             />
           </td>
-          <td v-for="column in columns" :key="column.key">
+          <td
+            v-for="column in columns"
+            :key="column.key"
+            class="zerp-owned-cell"
+            :class="{ 'zerp-owned-inline': !isGroup(column[nodeType]) }"
+          >
             <Node
               :target-href="targetHref"
               @visit="emit('visit', $event)"
@@ -158,11 +182,6 @@ function select(row: ObjectNode, value: boolean | null) {
   margin-block: 8px;
   min-width: 0;
 }
-.zerp-owned-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 .zerp-owned-fields {
   display: flex;
   flex-wrap: wrap;
@@ -177,19 +196,38 @@ function select(row: ObjectNode, value: boolean | null) {
   max-width: 100%;
 }
 .zerp-owned-field > span {
-  flex-shrink: 0;
+  flex: 0 0 auto;
+  max-inline-size: 40%;
+  overflow-wrap: anywhere;
+}
+.zerp-owned-field--wide {
+  flex-basis: 100%;
 }
 .zerp-owned-field > section {
   flex: 1;
   min-width: 0;
 }
-.zerp-direct-records :deep(.v-field__outline) {
+.zerp-owned-selection {
+  width: 1%;
+  white-space: nowrap;
+}
+.zerp-owned-cell {
+  min-inline-size: 7rem;
+}
+.zerp-owned-cell.zerp-owned-inline :deep(.v-date-input),
+.zerp-owned-cell.zerp-owned-inline :deep(input[type="datetime-local"]) {
+  min-inline-size: 11rem;
+}
+.zerp-owned-cell.zerp-owned-inline :deep(.v-field__outline) {
   display: none;
 }
-.zerp-direct-records :deep(.v-field-label) {
+.zerp-owned-inline :deep(.zerp-label-field__label) {
+  display: none;
+}
+.zerp-owned-inline :deep(.v-field-label) {
   visibility: hidden;
 }
-.zerp-direct-records :deep(.v-field__input) {
+.zerp-owned-cell.zerp-owned-inline :deep(.v-field__input) {
   padding-block: 4px;
 }
 .zerp-direct-records :deep(input) {

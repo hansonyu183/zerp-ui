@@ -1,12 +1,12 @@
 # 静态响应式业务模型接口
 
-正式决定及实施状态维护于 [#152](https://github.com/hansonyu183/zerp-ui/issues/152)。本目录说明静态模型接口及其修订。唯一类型声明源为 src/model/business-model.ts，经 @zerp/ui/model 导出。有序成员和所属明细修订自 0.48.0 起适用。
+静态模型规格见 [#152](https://github.com/hansonyu183/zerp-ui/issues/152)，窗口及构造器的本地验收见 [#22](https://github.com/hansonyu183/zerp-ui/issues/22)。本文描述自 0.52.0 起的静态模型接口，固定安装 `0.51.1` 请查阅[该版本的接口](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.51.1/docs/interfaces/README.md)。
 
 - [完整类型](../../src/model/business-model.ts)：固定普通属性、字段、统一对象、所属明细、独立集合、领域分组、打印、权限、工作台及应用生命周期。
 - [完整合成对象](../../examples/model-contract/static-application.type-example.ts)：直接定义客户、AA、AB、子明细、引用、格式、模板、工作台及完整匿名应用。
 - [类型验收](../../examples/model-contract/static-application.type-test.ts)：拒绝旧属性、错误值和错误操作层级，只参加编译。
 
-model 入口仅导出类型，没有 Vue/Vuetify/CSS 运行时依赖。完整静态示例只参加编译，不作为可运行应用导入；可运行的合成消费者位于 examples/model。下述行为的验收以 #159 及关联工单的确切提交、公开入口与独立安装证据为准，类型编译本身不证明行为。
+model 入口提供纯模型构造器和类型，可在无 Vue、Vuetify 或 CSS 的环境中使用。完整静态示例只参加编译，不作为可运行应用导入；可运行的合成消费者位于 examples/model。下述行为的验收以 #159 及关联工单的确切提交、公开入口与独立安装证据为准，类型编译本身不证明行为。
 
 ## 应用、认证与工作区
 
@@ -20,7 +20,7 @@ model 入口仅导出类型，没有 Vue/Vuetify/CSS 运行时依赖。完整静
 
 ## 领域、对象与集合
 
-`ObjectNode` 用 `family` 区分 `standard` 和 `voucher`，单据额外提供只读 `type` 和封闭单据操作。`ListCollection` 承载独立查询、权限和保存边界。公开类型 `Collection` 包含 `ListCollection` 和首页 `Workbench`。栏目、分类与领域组织业务入口。
+`ObjectNode` 构造普通对象，`VOU` 构造单据。构造器提供各自的 `family` 识别值。`ListCollection` 承载独立查询、权限和保存边界。公开类型 `Collection` 包含 `ListCollection` 和首页 `Workbench`。栏目、分类与领域组织业务入口。
 
 - `BusinessModel.work.members` 的类型为 `(Category | DomainGroup | ListCollection)[]`。工作区栏目和领域按数组顺序呈现。
 - `Category.members` 是有序的领域与折叠分类数组。`DomainSection.members` 是有序领域数组。键在同层唯一，分类固定一层。
@@ -46,6 +46,16 @@ BusinessModel.work.members
 
 2026-11-18 接口修订规定，字段、分组、记录及其他有先后顺序的内容用数组表达。对象 `members` 数组决定字段和分组的顺序，同一对象内 `key` 唯一。`label` 是必填的显示名称，类型为字符串。`ListCollection` 按 `columns` 数组的顺序、`key` 和 `label` 呈现，空表也有表头。已获权字段可以被独立集合的显式列或打印路径引用。缺少显式列所指的成员时应给出可定位的模型错误。
 
+### 单据 VOU
+
+从 `@zerp/ui/model` 导入 `VOU`，在业务源码中使用 `new VOU(...)`。单据表头以 `new ObjectNode({ ...配置, voucherRole: "header" })` 构造。记录仍通过 `App`、集合和记录窗口入口打开。桌面和手机共用记录窗口及分组 Tab，桌面用明细表格，手机用可点开的明细卡片。以下标题栏专用操作和底部流程、创建下级入口适用于手机单据窗口。
+
+- 首个 `members` 成员是 `voucherRole: "header"` 的标准对象。直属 `RecordsNode` 用 `voucherRole: "details"` 标识主明细，标准对象用 `voucherRole: "tail"` 标识表尾。主明细行中的所属 `RecordsNode` 可以用 `voucherRole: "subdetails"` 标记子明细。各角色节点唯一，子明细在各行中声明同一结构。手机端把直属普通字段和关联内容放入可读的表头区块。桌面端和表头不可读时，可读的直属内容显示在区块上方。原有列表列和打印路径仍可引用直属字段。
+- 分组 Tab 取对应节点的 `label`。手机版额外使用子明细 Tab，一次显示一条主明细所属的子明细组。改名使用同一个 `key`，组件保留选中区块和原值。手机行可通过 `voucherSummary` 提供补充摘要。
+- `number` 和 `status` 显示在手机单据的标题区。可用 getter 从既有业务字段取值。可选 `totals.quantities` 及 `totals.amount` 由业务方提供十进制字符串，UI 只格式化。声明 `forwardAction` 指定唯一的当前流程动作，操作资格仍以操作的 `disabled` 为准。
+- `children` 有序列出创建下级的类型名、目标集合及回调。回调接收来源 `VOU`，成功时将由源码定义的新单写入目标集合的 `draft`。目标集合须在应用静态工作区声明。子单和来源单的 `businessType` 不同时，UI 在原页面打开独立子窗口并保留来源窗口。模型负责编号、保存、子明细随主行删除、流程资格和写回。
+- 最小化保留窗口、原模型和编辑快照。恢复时继续使用同一窗口。手机标题栏的上一单和下一单按当前集合的可读结果定位，保留列表分页。
+
 ### 所属明细与工作台行
 
 0.48.0 移除 `RecordsNode.columns`。消费者在源码中一次声明有序的行成员，创建每条记录时据此构造独立的 `ObjectNode.members`。同一明细的各行使用相同的成员结构、顺序和标题。
@@ -60,7 +70,7 @@ BusinessModel.work.members
 
 库管理浏览器历史和页面路由。`/app/` 定位到工作台集合，普通集合路径由静态集合键及层级推导。唯一键使用 `/app/<集合键>`，重名使用完整静态层级，每个路径段分别编码。部署服务器将 `/app` 和 `/app/*` 交给前端应用入口。已知但不可读的集合不会读取数据。未配置工作台时，首页进入首个可见领域的首个可读集合。已配置但不可读时，首页显示空工作区。未知页面显示 404。认证及强制改密优先呈现，登录后恢复原页面地址。
 
-记录查看、编辑和新增属于工作区窗口。消费者在可打开窗口的 `ObjectNode` 上提供静态 `businessType`，记录的 `identity` 表示同一类型中的具体对象。每种类型只有一个窗口。工作台、关联或列表入口可直接打开窗口，当前页面地址和集合分页保持原样。窗口直接编辑原响应式对象，消费者可用 Vue 监听字段和明细变化。保存调用 `operations.update.run(record)`，所属明细的 `create/remove.run` 接收原 `RecordsNode`，本地明细随父对象提交。保存成功后消费者写回确认值，窗口更新本次保存范围的快照。切换同类记录时对比当前业务值与快照。有差异时先确认，取消则留在原记录，继续切换时离开的对象保留当前值。会话结束时释放窗口。
+记录查看、编辑和新增属于工作区窗口。消费者在可打开窗口的 `ObjectNode` 上提供静态 `businessType`，记录的 `identity` 表示同一类型中的具体对象。每种类型只有一个窗口。工作台、关联或列表入口可直接打开窗口，当前页面地址和集合分页保持原样。窗口直接编辑原响应式对象，消费者可用 Vue 监听字段和明细变化。保存调用 `operations.update.run(record)`，所属明细的 `create/remove.run` 接收原 `RecordsNode`，本地明细随父对象提交。保存成功后消费者写回确认值，窗口更新本次保存范围的快照。切换同类记录时对比当前业务值与快照。有差异时先确认，取消则留在原记录，继续切换时离开的对象保留当前值。普通对象与单据共用位于 App 顶栏和底栏之间的记录窗口。标题栏和操作区持续可达，正文独立滚动。多个分组使用 Tab，普通对象的直属字段与分组并存时，直属字段归「基本信息」。拖动窗口标题可在工作区域内移动窗口。底部状态栏的「窗口」菜单列出已最小化的窗口，手机也列出后台窗口。菜单可按名称恢复或关闭窗口，关闭含未保存变更的窗口须先确认。窗口状态随会话结束清除。
 
 ### 从地址打开页面或记录
 
@@ -88,6 +98,8 @@ UI 依次从当前选中对象、当前页 `items` 和可选的 `ListCollection.
 
 UI 只显示可读节点上已配置且 `disabled` 为 false 的业务操作按钮。入口隐藏时不得调用 `run`。UI 调用前读取当前模型状态并防止同一目标重复执行。`Operation.run(input)` 同步返回 `void` 时直接结束，返回 `Promise<void>` 时由 UI 自动管理忙碌状态直到 Promise 完成。发起请求的回调返回代表请求完成的 Promise。需要解释业务阻塞或核实结果时，由模型 `messages` 提供信息。实现及验证状态见 [UI 规范验证覆盖](../ui-preferences-coverage.md)。
 
+单据可以通过 `VoucherOperations.undo` 提供「撤销」。UI 按可用操作规则调用回调，消费者决定是否允许回退、回退的业务范围及结果，并把确认后的状态和值写回原模型。普通记录窗口的表单只读状态也可呈现已获准的撤销操作。打印窗口不呈现撤销。
+
 `messages` 中设置 `blocking: true` 的消息逐条以模态弹窗呈现。用户点击「确定」后结束这次提示；等待确认时应用背后的界面不可操作。确认只处理消息呈现，实际业务操作及资格仍由消费方模型决定。同一目标、级别和文案同时待确认时合并为一次。普通消息在界面顶部逐条替换，到时自动退出呈现。当前操作的阻塞原因或待核实提示保留就近入口，最多显示最近一条。提示消失后不会因界面重新挂载而重播同一条消息；消费方仍持有和管理 `messages` 数组。
 
 登录前一次定义完整集合及认证结构并传入同一个响应式根对象。UI 管理当前目标的读取、等待和重试呈现。消费者实现读取、业务校验及结果回写。`Session` 只声明会话状态和 `owner`。匿名状态的 `owner` 为 `null`，就绪和强制改密状态的 `Owner` 由账套 `ledger`、操作员 `operator` 和会话代际 `generation` 组成。同一账号重新登录也应更新代际，使上一会话的迟到结果失效。
@@ -100,9 +112,38 @@ UI 只显示可读节点上已配置且 `disabled` 为 false 的业务操作按�
 
 ## 引用与格式
 
-普通引用是搜索下拉，树形引用是可展开的搜索下拉，均只负责单选或多选。静态候选直接写入 `options`。动态候选在打开下拉时由 UI 按需调用 `load`，消费者在回写 `options` 前校验 owner 和业务依赖。UI 按会话、字段与 `scopeKey` 复用目录读取；`scopeKey` 变化后失效，下一次打开按需重读。前端搜索和分页使用当前候选，树搜索保留祖先路径。`selectable: false` 的候选可回显但不能新选。历史选值的 `label` 由消费者提供，候选缺失时保留选值，作用域契约见 [#165](https://github.com/hansonyu183/zerp-ui/issues/165)。
+业务方从 `@zerp/ui/model` 导入构造器，完整模型以 `new BusinessModel(...)` 构造。业务栏目、分类、领域、独立集合、工作台分别使用 `Category`、`DomainSection`、`DomainGroup`、`ListCollection`、`Workbench`。对象和局部节点使用 `ObjectNode`、`VOU`、`RecordsNode`、`InteractionNode` 和 `OutputNode`。字段构造器决定 UI 行为，源码可用 `instanceof` 按构造器识别字段。
 
-格式选项只作用于只读展示、列表和打印，编辑与 API 保留原值。date 是无时区 YYYY-MM-DD；datetime 是有时区 ISO 8601；未填用空字符串。省略 format 时使用本地语言，日期显示年月日，日期时间增加时分秒；显式提供的年月日/时分秒选项决定显示分量。timeZone 缺省采用本机时区，hour12 缺省遵循语言。decimal 缺省保留原精度、不分组、不附加单位；显式 maximumFractionDigits 可对展示按十进制四舍五入，不能经 Number 损失精度；显式最大小数位关系不合法时反馈格式错误，不修改 value。
+| 用途 | 构造器 |
+| --- | --- |
+| 文本和只读展示 | `TextField`、`LongTextField`、`LabelField` |
+| 数字和布尔 | `IntegerField`、`DecimalField`、`MoneyField`、`BooleanField` |
+| 日期和时间 | `DateField`、`DateTimeField` |
+| 密码、密钥和文件 | `PasswordField`、`SecretField`、`AttachmentsField` |
+| 引用与跳转 | `SelectField`、`ReferenceField`、`TreeReferenceField`、`TableReferenceField`、`CascadeReferenceField`、`RecordLinkField`、`CollectionLinkField` |
+
+候选项、格式、回调、打印模板和目标引用仍是普通业务数据。复制业务节点时把复制的值传给原节点对应的构造器，保留其类别及 UI 行为。节点声明由构造器确定类别，初始化参数无需提供 `kind`。
+
+| 字段 | 组件行为 |
+| --- | --- |
+| `LabelField` | 使用 `new LabelField({ key, label, value })` 声明纯文本展示字段，适用于对象、所属明细、列表和打印 |
+| `SelectField` | 固定选项下拉，直接使用 `options` |
+| `ReferenceField` | 平面搜索下拉 |
+| `TreeReferenceField` | 展开树节点的搜索下拉 |
+| `TableReferenceField` | 多列搜索下拉，按 `columns` 顺序显示候选。列键 `id` 和 `name` 对应候选编号和名称，其余列从候选的 `cells` 读取 |
+| `CascadeReferenceField` | 按 `options` 树逐级选取，选到可选叶节点后写入从根到叶的路径，清空写入空数组 |
+| `RecordLinkField` | 使用带 `record` 的 `CollectionTarget` 打开记录窗口，记录身份必须与字段选值 ID 一致 |
+| `CollectionLinkField` | 使用集合 `CollectionTarget` 进入集合页面 |
+
+`LabelField` 从 `@zerp/ui/model` 直接导入。传入字段键、标题和用于展示的字符串，按需提供 `readable: false`。构造后的字段始终只读。它和其他节点一样可放入响应式模型，消费者更新 `value` 后界面随之更新。展示值不参与窗口未保存变更的比较。
+
+引用选值及候选的业务名称通过 `name` 提供。表单、列表和打印优先显示名称，缺少名称时使用 `id`。候选缺失时保留历史选值，`selectable: false` 的条目不能作为新选值。打开入口只读，目标失效或没有资格时回显原值。
+
+缓存型候选直接提供 `options`。完整目录的请求型候选同时提供 `options` 和 `load`，按会话、字段与 `scopeKey` 复用读取，前端搜索和分页。平面和多列引用也可声明服务端 `search({keyword, page, pageSize})`，返回 `{options, total}`。服务端检索与完整目录互斥。首次展开请求第一页，关键字变更回到第一页，禁用、关停或切换作用域后隔离迟到结果。候选权限和业务上下文由消费者处理。目录作用域见 [#165](https://github.com/hansonyu183/zerp-ui/issues/165)。
+
+`MoneyField` 使用精确十进制字符串，`currency` 省略时采用 `CNY`。人民币不显示币种符号，其他币种显示对应符号。编辑只更新金额字符串，格式只影响展示。
+
+格式选项只作用于只读展示、列表和打印，修改显示格式不会写回业务值。手机记录窗口内的 `DateField` 以 `YYYYMMDD` 显示。各处日期选择写入无时区的 `YYYY-MM-DD`。`DateTimeField` 使用浏览器的本地日期时间输入控件，编辑后写入带 UTC 时区的 ISO 8601，未编辑时保留原值。未填用空字符串。列表、打印及采用通用格式的只读视图在省略 `format` 时使用本地语言，日期显示年月日，日期时间增加时分秒。显式提供的年月日或时分秒选项决定显示分量。日期按无时区日历值格式化。日期时间的 `timeZone` 缺省采用本机时区，`hour12` 缺省遵循语言。decimal 缺省保留原精度、不分组、不附加单位；显式 maximumFractionDigits 可对展示按十进制四舍五入，不能经 Number 损失精度；显式最大小数位关系不合法时反馈格式错误，不修改 value。
 
 ## 打印 JSON
 
@@ -112,7 +153,7 @@ UI 只显示可读节点上已配置且 `disabled` 为 false 的业务操作按�
 
 纸张、页边距、区域坐标和尺寸单位为毫米，字号为 pt。页眉/页脚每页重复，正文在其剩余高度内按 band 顺序布局。record band 相对当前单条记录绑定字段；records band 的空路径只在集合模板中表示 items，非空路径在单条模板中逐级查找对象 members 的 key，最终指向 RecordsNode。列路径相对每行记录。页眉/页脚字段只在单条模板中绑定当前记录；集合模板的页眉/页脚使用固定内容。
 
-字段按节点格式输出，引用输出 `label`，布尔值输出“是/否”，空值输出空文本。对象、明细、附件、密码或 `secret` 不能作为普通 `field` 打印。没有读取权限的内容不得进入打印结果。行高、固定区块、页码和分页规则见[模板布局与分页](../printing/contract.md#measured-json-voucher-templates-179)。
+字段按节点格式输出，布尔值输出“是/否”，空值输出空文本。对象、明细、附件、密码或 `secret` 不能作为普通 `field` 打印。没有读取权限的内容不得进入打印结果。行高、固定区块、页码和分页规则见[模板布局与分页](../printing/contract.md#measured-json-voucher-templates-179)。
 
 字段路径、尺寸、颜色、字体或位图无效时阻止打印并反馈，不跳过错误或显示原始对象。图片仅允许内嵌 PNG/JPEG/WebP/GIF；颜色和字体沿现有有限打印能力，颜色为六位十六进制。UI 负责绑定、分页、预览及用户明确点击后的原生打印调用；打开/关闭对话框不证明实体打印成功，也不自动更改业务打印次数。库解释模板并生成有限文档。关闭预览、修改数据或切换会话会使旧排版失效。正式发行及真实产品接入分别验收。
 

@@ -60,7 +60,7 @@ it("restores focus to the same record after async detail changes edit into view"
   expect(wrapper.find('button[aria-label="查看"]').exists()).toBe(true);
   const close = Array.from(
     document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'),
-  ).find((b) => b.textContent?.trim() === "关闭")!;
+  ).find((b) => b.getAttribute("aria-label") === "关闭")!;
   close.click();
   await flushPromises();
   expect(document.activeElement?.getAttribute("aria-label")).toBe("查看");
@@ -92,7 +92,7 @@ it("restores the disabled hint while detail is still reading, then its available
   await flushPromises();
   const close = Array.from(
     document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'),
-  ).find((button) => button.textContent?.trim() === "关闭")!;
+  ).find((button) => button.getAttribute("aria-label") === "关闭")!;
   close.click();
   await flushPromises();
   expect(document.activeElement?.getAttribute("data-row-action-hint")).toBe(
@@ -130,7 +130,7 @@ it("does not reclaim focus after the user moves away from the pending detail hin
   Array.from(
     document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'),
   )
-    .find((button) => button.textContent?.trim() === "关闭")!
+    .find((button) => button.getAttribute("aria-label") === "关闭")!
     .click();
   await flushPromises();
   const query = wrapper

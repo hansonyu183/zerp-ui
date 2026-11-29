@@ -1,4 +1,6 @@
 /** 唯一公开静态响应式模型；接口决定见 #152，迁移及有限能力补齐见 #159。 */
+import { nodeType } from "./node-type";
+import { nodeConstructor, type NodeInput } from "./node-constructor";
 import type { PrintBox, PrintDocument, PrintTextStyle } from "./print";
 import type { Interaction } from "./collaboration";
 import type { ReportPresentation, ReportSummary } from "./report";
@@ -60,7 +62,7 @@ export interface DecimalFormat {
 /** 已选值自带历史显示名，不要求仍存在于当前候选目录。 */
 export interface ReferenceValue {
   id: string;
-  label: string;
+  name: string;
 }
 
 export interface SelectOption extends ReferenceValue {
@@ -73,67 +75,176 @@ export interface TreeOption extends SelectOption {
   children: TreeOption[];
 }
 
-type ReferenceField = NodeBase & {
+export interface ReferenceColumn {
+  key: string;
+  label: string;
+}
+
+export interface TableOption extends SelectOption {
+  cells: Readonly<Record<string, string | number | null>>;
+}
+
+export interface ReferencePage<T extends SelectOption> {
+  options: T[];
+  total: number;
+}
+
+type ReferenceQuery<T extends SelectOption> = (input: {
+  keyword: string;
+  page: number;
+  pageSize: number;
+}) => Promise<ReferencePage<T>>;
+
+type ReferenceSource<T extends SelectOption> =
+  | { options: T[]; load?: Operation; search?: never }
+  | { options?: never; load?: never; search: ReferenceQuery<T> };
+
+type ReferenceSelection = NodeBase & {
   required: boolean;
-  /** 候选目录业务依赖的作用域键；变化后清除旧目录并按需重新读取。owner 由宿主隔离。 */
-  scopeKey?: string;
-  /** 动态目录首次需要时加载；静态目录直接提供 options。 */
-  load?: Operation;
 } & (
-    | { kind: "reference"; options: SelectOption[] }
-    | { kind: "treeReference"; options: TreeOption[] }
-  ) &
-  (
     | { multiple: false; value: ReferenceValue | null }
     | { multiple: true; value: ReferenceValue[] }
   );
 
-/** 字段值直接响应用户输入；引用只负责选值，没有集合 target 或资料维护入口。 */
+type ScopedReference = ReferenceSelection & {
+  /** 候选目录业务依赖的作用域键；变化后清除旧目录。owner 由宿主隔离。 */
+  scopeKey?: string;
+};
+export type ReferenceField = ScopedReference &
+  ReferenceSource<SelectOption> & { readonly [nodeType]: "reference" };
+export type TableReferenceField = ScopedReference &
+  ReferenceSource<TableOption> & {
+    readonly [nodeType]: "tableReference";
+    columns: readonly ReferenceColumn[];
+  };
+export type TreeReferenceField = ScopedReference & {
+  readonly [nodeType]: "treeReference";
+  options: TreeOption[];
+  load?: Operation;
+  search?: never;
+};
+
+export type SelectField = ReferenceSelection & {
+  readonly [nodeType]: "select";
+  options: SelectOption[];
+};
+
+export interface CascadeReferenceField extends NodeBase {
+  readonly [nodeType]: "cascadeReference";
+  required: boolean;
+  options: TreeOption[];
+  /** 从根到叶，任一祖先变更后重新选择完整路径。 */
+  value: ReferenceValue[];
+}
+
+interface LinkValue extends NodeBase {
+  value: ReferenceValue | null;
+}
+export interface RecordLinkField extends LinkValue {
+  readonly [nodeType]: "recordLink";
+  target: (CollectionTarget & { record: ObjectNode }) | null;
+}
+export interface CollectionLinkField extends LinkValue {
+  readonly [nodeType]: "collectionLink";
+  target: (CollectionTarget & { record?: never }) | null;
+}
+export type LinkField = RecordLinkField | CollectionLinkField;
+
+export interface DateField extends NodeBase {
+  readonly [nodeType]: "date";
+  /** 空字符串表示未填；有值时采用 YYYY-MM-DD，不转换时区。 */
+  value: string;
+  required: boolean;
+  format?: DateFormat;
+}
+export interface DateTimeField extends NodeBase {
+  readonly [nodeType]: "datetime";
+  /** 空字符串表示未填；有值时为包含时区的 ISO 8601 日期时间。 */
+  value: string;
+  required: boolean;
+  format?: DateTimeFormat;
+}
+export interface DecimalField extends NodeBase {
+  readonly [nodeType]: "decimal";
+  /** 十进制字符串；输入中的中间值和后端业务校验由消费者处理。 */
+  value: string;
+  required: boolean;
+  format?: DecimalFormat;
+}
+export interface MoneyField extends NodeBase {
+  readonly [nodeType]: "money";
+  value: string;
+  required: boolean;
+  /** 缺省 CNY。 */
+  currency?: string;
+  format?: Omit<DecimalFormat, "unit">;
+}
+export interface IntegerField extends NodeBase {
+  readonly [nodeType]: "integer";
+  /** null 是未填，0 是有效值。 */
+  value: number | null;
+  required: boolean;
+}
+
+interface TextInput extends NodeBase {
+  value: string;
+  required: boolean;
+}
+/** Plain display text supplied and updated by the consumer. */
+export interface LabelField extends NodeBase {
+  readonly [nodeType]: "label";
+  readOnly: true;
+  value: string;
+}
+export interface TextField extends TextInput {
+  readonly [nodeType]: "text";
+}
+export interface LongTextField extends TextInput {
+  readonly [nodeType]: "longText";
+}
+export interface PasswordField extends TextInput {
+  readonly [nodeType]: "password";
+}
+export interface BooleanField extends NodeBase {
+  readonly [nodeType]: "boolean";
+  value: boolean;
+}
+export interface SecretField extends NodeBase {
+  readonly [nodeType]: "secret";
+  required: boolean;
+  /** 区分保留原秘密、替换和清除，不将后端秘密明文放入模型。 */
+  value:
+    | { intent: "keep" }
+    | { intent: "replace"; value: string }
+    | { intent: "clear" };
+}
+export interface AttachmentsField extends NodeBase {
+  readonly [nodeType]: "attachments";
+  multiple: boolean;
+  value: File[];
+}
+
+/** 字段类别决定 UI 交互，业务方提供候选、目标及响应式业务值。 */
 export type FieldNode =
-  | (NodeBase & {
-      kind: "text" | "longText" | "password";
-      value: string;
-      required: boolean;
-    })
-  | (NodeBase & {
-      kind: "date";
-      /** 空字符串表示未填；有值时采用 YYYY-MM-DD，不转换时区。 */
-      value: string;
-      required: boolean;
-      format?: DateFormat;
-    })
-  | (NodeBase & {
-      kind: "datetime";
-      /** 空字符串表示未填；有值时为包含时区的 ISO 8601 日期时间。 */
-      value: string;
-      required: boolean;
-      format?: DateTimeFormat;
-    })
-  | (NodeBase & {
-      kind: "decimal";
-      /** 十进制字符串；输入中的中间值和后端业务校验由消费者处理。 */
-      value: string;
-      required: boolean;
-      format?: DecimalFormat;
-    })
-  | (NodeBase & {
-      kind: "integer";
-      /** null 是未填，0 是有效值。 */
-      value: number | null;
-      required: boolean;
-    })
-  | (NodeBase & { kind: "boolean"; value: boolean })
-  | (NodeBase & {
-      kind: "secret";
-      required: boolean;
-      /** 区分保留原秘密、替换和清除，不将后端秘密明文放入模型。 */
-      value:
-        | { intent: "keep" }
-        | { intent: "replace"; value: string }
-        | { intent: "clear" };
-    })
-  | (NodeBase & { kind: "attachments"; multiple: boolean; value: File[] })
-  | ReferenceField;
+  | TextField
+  | LongTextField
+  | PasswordField
+  | LabelField
+  | DateField
+  | DateTimeField
+  | DecimalField
+  | MoneyField
+  | IntegerField
+  | BooleanField
+  | SecretField
+  | AttachmentsField
+  | ReferenceField
+  | TreeReferenceField
+  | TableReferenceField
+  | SelectField
+  | CascadeReferenceField
+  | RecordLinkField
+  | CollectionLinkField;
 
 /** 对象操作的提交边界只覆盖该对象及其所属明细。 */
 export interface ObjectOperations {
@@ -149,6 +260,8 @@ export interface VoucherOperations {
   submit?: Operation;
   approve?: Operation;
   withdraw?: Operation;
+  /** 撤销当前可回退的单据操作，结果由消费者写回模型。 */
+  undo?: Operation;
   reverse?: Operation;
   calculate?: Operation;
   stageAttachments?: Operation;
@@ -215,7 +328,7 @@ export interface ObjectCapabilities {
 }
 
 interface ObjectBase extends NodeBase, ObjectCapabilities {
-  kind: "object";
+  readonly [nodeType]: "object";
   /** 可打开记录窗口的对象声明静态业务类型。 */
   businessType?: string;
   /** 打开或切入记录窗口时读取当前记录，完成前将结果写入原对象。 */
@@ -226,19 +339,50 @@ interface ObjectBase extends NodeBase, ObjectCapabilities {
   printable: boolean;
   /** 数组顺序就是呈现顺序；嵌套对象表达分组，不另设 form 或 Tab 配置。 */
   members: Node[];
+  /** 仅在单据直属的分组中使用。 */
+  voucherRole?: "header" | "tail";
+  /** 单据明细卡片的补充摘要；由消费者提供。 */
+  voucherSummary?: readonly string[];
 }
 
-/** 普通对象和单据使用同一种对象契约，单据特有属性由 family 约束。 */
-export type ObjectNode = ObjectBase &
-  (
-    | { family: "standard"; operations: ObjectOperations }
-    | {
-        family: "voucher";
-        /** 如 AA、AB；消费者定义业务类型码，UI 不按类型码猜测交互。 */
-        readonly type: string;
-        operations: ObjectOperations & VoucherOperations;
-      }
-  );
+export interface VoucherChild {
+  key: string;
+  label: string;
+  collection: ListCollection;
+  /** 成功时将完整的新 VOU 写入目标集合的 draft。 */
+  create: Operation<VOU>;
+}
+
+/** 由业务源码直接声明的响应式单据。 */
+export interface VOU extends ObjectBase {
+  family: "voucher";
+  businessType: string;
+  /** 如 AA、AB；UI 不按业务类型码决定表现。 */
+  readonly type: string;
+  readonly number: string;
+  readonly status?: string;
+  members: [
+    ObjectBase & {
+      family: "standard";
+      voucherRole: "header";
+      operations: ObjectOperations;
+    },
+    ...Node[],
+  ];
+  readonly totals?: {
+    quantities?: readonly { unit: string; value: string }[];
+    amount?: { value: string; currency?: string };
+  };
+  forwardAction?: "submit" | "send" | "approve" | "complete";
+  children?: readonly VoucherChild[];
+  operations: ObjectOperations & VoucherOperations;
+}
+
+type StandardObject = ObjectBase & {
+  family: "standard";
+  operations: ObjectOperations;
+};
+export type ObjectNode = StandardObject | VOU;
 
 /** 引用记录的直接成员 key；列名独立提供，空表也能显示标题。 */
 export interface Column {
@@ -248,7 +392,9 @@ export interface Column {
 
 /** 对象所属子明细，或工作台内容；不是独立业务集合。 */
 export interface RecordsNode extends NodeBase {
-  kind: "records";
+  readonly [nodeType]: "records";
+  /** 主明细挂在单据下，子明细挂在对应主行下。 */
+  voucherRole?: "details" | "subdetails";
   /** 各行按同一静态定义构造独立节点，members 的顺序及标签决定明细呈现。 */
   items: ObjectNode[];
   selected: ObjectNode | null;
@@ -268,7 +414,7 @@ export interface CollectionTarget {
 
 /** 复用有限文档输出；预览和打印不自动确认实体结果。 */
 export interface OutputNode extends NodeBase {
-  kind: "output";
+  readonly [nodeType]: "output";
   value: PrintDocument | null;
   operations: Partial<
     Record<
@@ -292,7 +438,7 @@ export interface InteractionDownload {
 }
 
 export interface InteractionNode extends NodeBase {
-  kind: "interactions";
+  readonly [nodeType]: "interactions";
   value: Record<string, string | boolean>;
   items: readonly Interaction<
     CollectionTarget,
@@ -355,6 +501,7 @@ export interface PrintTemplate {
 
 /** 独立查询和写入的业务集合；普通资料与 AA/AB 等单据共用。 */
 export interface ListCollection {
+  readonly [nodeType]: "collection";
   /** 在所属 BusinessModel.work.members 或 DomainGroup.members 中的稳定集合键。 */
   key: string;
   label: string;
@@ -402,7 +549,7 @@ export interface ListCollection {
 
 /** 仅组织并列独立集合的领域入口；不是业务记录、权限或整体写入边界。 */
 export interface DomainGroup {
-  kind: "domain";
+  readonly [nodeType]: "domain";
   key: string;
   label: string;
   icon?: NavigationIcon;
@@ -414,7 +561,7 @@ export interface DomainGroup {
 
 /** 栏目内可折叠的业务分类，例如单据下的采购。 */
 export interface DomainSection {
-  kind: "section";
+  readonly [nodeType]: "section";
   key: string;
   label: string;
   members: DomainGroup[];
@@ -422,7 +569,7 @@ export interface DomainSection {
 
 /** 顶层业务栏目；成员顺序决定侧栏顺序。 */
 export interface Category {
-  kind: "category";
+  readonly [nodeType]: "category";
   key: string;
   label: string;
   members: (DomainGroup | DomainSection)[];
@@ -435,6 +582,7 @@ export type Session =
 
 /** 首页集合，使用固定四块布局。 */
 export interface Workbench {
+  readonly [nodeType]: "workbench";
   key: string;
   label: string;
   readable?: boolean;
@@ -453,7 +601,7 @@ export type Collection = ListCollection | Workbench;
 
 /** 登录前整体传入；登录、退出、再次登录保持同一响应式根对象。 */
 export interface BusinessModel {
-  kind: "application";
+  readonly [nodeType]: "application";
   label: string;
   brand: {
     productName: string;
@@ -497,3 +645,50 @@ export interface BusinessModel {
     target: ListCollection | Node | null;
   }[];
 }
+
+export const LabelField = nodeConstructor<LabelField, "readOnly">("label", {
+  readOnly: true,
+});
+export const TextField = nodeConstructor<TextField>("text");
+export const LongTextField = nodeConstructor<LongTextField>("longText");
+export const PasswordField = nodeConstructor<PasswordField>("password");
+export const BooleanField = nodeConstructor<BooleanField>("boolean");
+export const SecretField = nodeConstructor<SecretField>("secret");
+export const AttachmentsField =
+  nodeConstructor<AttachmentsField>("attachments");
+export const DateField = nodeConstructor<DateField>("date");
+export const DateTimeField = nodeConstructor<DateTimeField>("datetime");
+export const DecimalField = nodeConstructor<DecimalField>("decimal");
+export const MoneyField = nodeConstructor<MoneyField>("money");
+export const IntegerField = nodeConstructor<IntegerField>("integer");
+export const ReferenceField = nodeConstructor<ReferenceField>("reference");
+export const TreeReferenceField =
+  nodeConstructor<TreeReferenceField>("treeReference");
+export const TableReferenceField =
+  nodeConstructor<TableReferenceField>("tableReference");
+export const SelectField = nodeConstructor<SelectField>("select");
+export const CascadeReferenceField =
+  nodeConstructor<CascadeReferenceField>("cascadeReference");
+export const RecordLinkField = nodeConstructor<RecordLinkField>("recordLink");
+export const CollectionLinkField =
+  nodeConstructor<CollectionLinkField>("collectionLink");
+export const RecordsNode = nodeConstructor<RecordsNode>("records");
+export const OutputNode = nodeConstructor<OutputNode>("output");
+export const InteractionNode = nodeConstructor<InteractionNode>("interactions");
+export const ListCollection = nodeConstructor<ListCollection>("collection");
+export const Workbench = nodeConstructor<Workbench>("workbench");
+export const DomainGroup = nodeConstructor<DomainGroup>("domain");
+export const DomainSection = nodeConstructor<DomainSection>("section");
+export const Category = nodeConstructor<Category>("category");
+export const BusinessModel = nodeConstructor<BusinessModel>("application");
+export const ObjectNode = nodeConstructor<StandardObject, "family">("object", {
+  family: "standard",
+}) as {
+  new (
+    input: NodeInput<StandardObject, "family"> & { voucherRole: "header" },
+  ): StandardObject & { voucherRole: "header" };
+  new (input: NodeInput<StandardObject, "family">): StandardObject;
+};
+export const VOU = nodeConstructor<VOU, "family">("object", {
+  family: "voucher",
+});

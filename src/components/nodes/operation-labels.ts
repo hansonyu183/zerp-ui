@@ -7,6 +7,7 @@ export const labels: Record<string, string> = {
   calculate: "计算",
   stageAttachments: "上传附件",
   withdraw: "撤回",
+  undo: "撤销",
   reverse: "冲销",
   start: "启动",
   advance: "推进",

@@ -328,26 +328,36 @@ export async function uiPreferencesSmoke(page, options = {}) {
     await keyword.fill("引用反馈");
     await page.getByRole("button", { name: "查询", exact: true }).click();
     await page.getByRole("button", { name: "编辑", exact: true }).click();
-    const referenceForm = feedbackDialog.locator(".zerp-direct-form").filter({
+    const referenceForm = feedbackDialog.locator(".zerp-record-fields").filter({
       has: page.getByRole("combobox", { name: "表单引用", exact: true }),
     });
     await stableReferenceFailure("表单引用", referenceForm);
     await feedbackDialog
       .getByRole("tab", { name: "联系人", exact: true })
       .click();
-    const ownedRow =
-      width === 1440
-        ? feedbackDialog.getByRole("table").locator("tbody tr").first()
-        : feedbackDialog.locator(".zerp-owned-card").first();
-    const ownedFields =
-      width === 1440
-        ? feedbackDialog.locator(".zerp-direct-records th")
-        : ownedRow.locator(".zerp-owned-field > span");
-    await expect(ownedFields).toHaveText(
-      width === 1440
-        ? ["选择", "联系人姓名", "明细引用"]
-        : ["联系人姓名", "明细引用"],
-    );
+    let ownedRow;
+    if (width === 1440) {
+      ownedRow = feedbackDialog.getByRole("table").locator("tbody tr").first();
+      await expect(
+        feedbackDialog.locator(".zerp-direct-records th"),
+      ).toHaveText(["选择", "联系人姓名", "明细引用"]);
+    } else {
+      await feedbackDialog
+        .getByRole("button", { name: /^联系人 联系人姓名/ })
+        .click();
+      ownedRow = feedbackDialog.locator(".zerp-record-fields").filter({
+        has: page.getByRole("combobox", {
+          name: "明细引用",
+          exact: true,
+        }),
+      });
+      await expect(
+        ownedRow.getByRole("textbox", { name: "联系人姓名", exact: true }),
+      ).toBeVisible();
+      await expect(
+        ownedRow.getByRole("combobox", { name: "明细引用", exact: true }),
+      ).toBeVisible();
+    }
     await stableReferenceFailure("明细引用", ownedRow);
     await feedbackDialog
       .getByRole("button", { name: "关闭", exact: true })
@@ -361,7 +371,7 @@ export async function uiPreferencesSmoke(page, options = {}) {
   });
   assertions.push({
     clauses: ["UI-FORM-05", "UI-MOBILE-01"],
-    check: "owned-detail-table-and-cards-use-the-same-member-order-and-labels",
+    check: "owned-detail-table-and-row-editor-use-the-same-member-labels",
     result: "passed",
   });
 

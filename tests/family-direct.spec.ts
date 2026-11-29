@@ -1,8 +1,9 @@
+import { InteractionNode, OutputNode, SecretField } from "../src/model";
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, expect, it, vi } from "vitest";
 import { fixture, field, operation } from "./fixtures/static-model";
 import { render, click, input } from "./fixtures/static-host";
-import type { InteractionNode, OutputNode } from "../src/model";
+
 let wrapper: Awaited<ReturnType<typeof render>> | undefined;
 afterEach(() => {
   wrapper?.unmount();
@@ -10,14 +11,13 @@ afterEach(() => {
 });
 it("keeps script answers directly on the model and calculates from current answers", async () => {
   const { model, record } = fixture();
-  const questions: InteractionNode = {
-    kind: "interactions",
+  const questions: InteractionNode = new InteractionNode({
     key: "questions",
     label: "问题",
     readOnly: false,
     value: {},
     items: [{ kind: "input", id: "factor", label: "系数" }],
-  };
+  });
   const result = field("result", "结果", "");
   result.readOnly = true;
   record.members = [questions, result];
@@ -98,8 +98,7 @@ it("uses the same operation precedence when showing a button and invoking it", a
 it("previews finite documents without treating a preview as confirmed physical printing", async () => {
   const { model, record } = fixture();
   const confirmed = vi.fn(async () => {});
-  const output: OutputNode = {
-    kind: "output",
+  const output: OutputNode = new OutputNode({
     key: "sheet",
     label: "输出",
     readOnly: false,
@@ -126,7 +125,7 @@ it("previews finite documents without treating a preview as confirmed physical p
       ],
     },
     operations: { print: operation(), confirmPrinted: operation(confirmed) },
-  };
+  });
   record.members = [output];
   wrapper = await render(model);
   await click("编辑");
@@ -171,20 +170,19 @@ it("keeps report facts, precise totals and authorized links with root collection
 it("keeps secret keep, replacement and clearing intents explicit without exposing backend secrets", async () => {
   const { model, record } = fixture();
   record.members = [
-    {
-      kind: "secret",
+    new SecretField({
       key: "secret",
       label: "密钥",
       readOnly: false,
       required: false,
       value: { intent: "keep" },
-    },
+    }),
   ];
   const seen: string[] = [];
   record.operations.update = operation(
     vi.fn(async () => {
       const secret = record.members[0]!;
-      if (secret.kind === "secret") seen.push(secret.value.intent);
+      if (secret instanceof SecretField) seen.push(secret.value.intent);
     }),
   );
   wrapper = await render(model);
@@ -192,7 +190,7 @@ it("keeps secret keep, replacement and clearing intents explicit without exposin
   await click("保存");
   expect(seen).toEqual(["keep"]);
   const secret = record.members[0]!;
-  if (secret.kind !== "secret") throw Error("Expected secret");
+  if (!(secret instanceof SecretField)) throw Error("Expected secret");
   secret.value = { intent: "replace", value: "synthetic" };
   await flushPromises();
   await click("保存");
@@ -229,21 +227,20 @@ it("keeps a preview-only output record actionable without manufacturing update",
   const { model, record } = fixture();
   delete record.operations.update;
   record.members = [
-    {
-      kind: "output",
+    new OutputNode({
       key: "sheet",
       label: "打印内容",
       readOnly: false,
       value: null,
       operations: { print: operation() },
-    },
+    }),
   ];
   record.output = {
     operations: {
       preview: operation(
         vi.fn(async () => {
           const output = record.members[0]!;
-          if (output.kind === "output")
+          if (output instanceof OutputNode)
             output.value = {
               id: "preview",
               title: "Preview",

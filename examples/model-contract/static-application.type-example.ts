@@ -2,15 +2,26 @@
  * 2026-11-16 合成静态类型示例，仅参加编译；可运行消费者另见 examples/model。
  * 业务回调仅声明，不访问 API。所有集合、字段和回调均在源码中直接定义。
  */
-import { reactive } from "vue";
-import type {
+import {
   BusinessModel,
-  ListCollection,
+  Category,
+  DateField,
+  DateTimeField,
+  DecimalField,
   DomainGroup,
+  DomainSection,
+  ListCollection,
   ObjectNode,
-  PrintTemplate,
+  PasswordField,
+  type PrintTemplate,
+  RecordsNode,
+  ReferenceField,
+  TextField,
+  TreeReferenceField,
+  VOU,
   Workbench,
 } from "@zerp/ui/model";
+import { reactive } from "vue";
 
 // 消费者实现这些回调；模型构造不调用回调、不读取服务端 schema。
 declare function signIn(): Promise<void>;
@@ -67,233 +78,246 @@ declare function loadWorkbench(): Promise<void>;
 declare function loadAA(id: string): Promise<void>;
 
 /** 新记录结构示例，不是 element，也不在登录前安装为业务数据。 */
-export const customerDraft = reactive({
-  businessType: "customer",
-  kind: "object",
-  printable: false,
-  family: "standard",
-  key: "customer-draft",
-  label: "客户",
-  identity: null,
-  readOnly: false,
-  members: [
-    {
-      kind: "text",
-      key: "name",
-      label: "名称",
-      value: "",
-      required: true,
-      readOnly: false,
-    },
-    // null 隐藏整个详情/编辑字段，仍能通过 key 用于列和打印。
-    {
-      kind: "text",
-      key: "internalCode",
-      label: "内部编码",
-      value: "",
-      required: false,
-      readOnly: true,
-    },
-    {
-      kind: "reference",
-      key: "category",
-      label: "分类",
-      required: false,
-      readOnly: false,
-      multiple: false,
-      value: null,
-      options: [
-        { id: "standard", label: "普通", selectable: true },
-        { id: "retired", label: "停用", selectable: false },
-      ],
-    },
-    {
-      kind: "treeReference",
-      key: "groups",
-      label: "分组",
-      required: false,
-      readOnly: false,
-      multiple: true,
-      value: [],
-      options: [],
-      load: { disabled: false, run: loadGroups },
-    },
-    {
-      kind: "object",
-      printable: false,
-      family: "standard",
-      key: "settlement",
-      label: "结算",
-      identity: null,
-      readOnly: false,
-      members: [
-        {
-          kind: "decimal",
-          key: "credit",
-          label: "额度",
-          value: "",
-          required: false,
-          readOnly: false,
-          format: { minimumFractionDigits: 2, useGrouping: true, unit: "元" },
-        },
-        {
-          kind: "date",
-          key: "effectiveDate",
-          label: "生效日期",
-          value: "",
-          required: false,
-          readOnly: false,
-          format: { year: "numeric", month: "2-digit", day: "2-digit" },
-        },
-        {
-          kind: "datetime",
-          key: "updatedAt",
-          label: "更新时间",
-          value: "",
-          required: false,
-          readOnly: true,
-          format: { timeZone: "Asia/Shanghai", hour12: false },
-        },
-      ],
-      // 所属分组没有独立保存按钮，随客户保存。
-      operations: {},
-    },
-  ],
-  operations: { update: { disabled: false, run: saveCustomer } },
-} satisfies ObjectNode);
+export const customerDraft = reactive(
+  new ObjectNode({
+    businessType: "customer",
 
-/** AA 共用 ObjectNode；type 表达业务类型，不是独立的 VoucherNode 接口。 */
-export const aaDraft = reactive({
-  kind: "object",
-  printable: false,
-  family: "voucher",
-  businessType: "voucher.AA",
-  type: "AA",
-  key: "aa-draft",
-  label: "采购订单",
-  identity: null,
-  readOnly: false,
-  members: [
-    {
-      kind: "text",
-      key: "number",
-      label: "单号",
-      value: "",
-      required: false,
-      readOnly: true,
+    printable: false,
+
+    key: "customer-draft",
+    label: "客户",
+    identity: null,
+    readOnly: false,
+    members: [
+      new TextField({
+        key: "name",
+        label: "名称",
+        value: "",
+        required: true,
+        readOnly: false,
+      }),
+      // null 隐藏整个详情/编辑字段，仍能通过 key 用于列和打印。
+      new TextField({
+        key: "internalCode",
+        label: "内部编码",
+        value: "",
+        required: false,
+        readOnly: true,
+      }),
+      new ReferenceField({
+        key: "category",
+        label: "分类",
+        required: false,
+        readOnly: false,
+        multiple: false,
+        value: null,
+        options: [
+          { id: "standard", name: "普通", selectable: true },
+          { id: "retired", name: "停用", selectable: false },
+        ],
+      }),
+      new TreeReferenceField({
+        key: "groups",
+        label: "分组",
+        required: false,
+        readOnly: false,
+        multiple: true,
+        value: [],
+        options: [],
+        load: { disabled: false, run: loadGroups },
+      }),
+      new ObjectNode({
+        printable: false,
+
+        key: "settlement",
+        label: "结算",
+        identity: null,
+        readOnly: false,
+        members: [
+          new DecimalField({
+            key: "credit",
+            label: "额度",
+            value: "",
+            required: false,
+            readOnly: false,
+            format: { minimumFractionDigits: 2, useGrouping: true, unit: "元" },
+          }),
+          new DateField({
+            key: "effectiveDate",
+            label: "生效日期",
+            value: "",
+            required: false,
+            readOnly: false,
+            format: { year: "numeric", month: "2-digit", day: "2-digit" },
+          }),
+          new DateTimeField({
+            key: "updatedAt",
+            label: "更新时间",
+            value: "",
+            required: false,
+            readOnly: true,
+            format: { timeZone: "Asia/Shanghai", hour12: false },
+          }),
+        ],
+        // 所属分组没有独立保存按钮，随客户保存。
+        operations: {},
+      }),
+    ],
+    operations: { update: { disabled: false, run: saveCustomer } },
+  }) satisfies ObjectNode,
+);
+
+/** AA 以静态 VOU 类型声明单据。 */
+export const aaDraft = reactive(
+  new VOU({
+    printable: false,
+
+    businessType: "voucher.AA",
+    type: "AA",
+    number: "",
+    key: "aa-draft",
+    label: "采购订单",
+    identity: null,
+    readOnly: false,
+    members: [
+      new ObjectNode({
+        key: "header",
+        label: "表头",
+        voucherRole: "header",
+        identity: null,
+        readOnly: false,
+        printable: false,
+        members: [],
+        operations: {},
+      }),
+      new TextField({
+        key: "number",
+        label: "单号",
+        value: "",
+        required: false,
+        readOnly: true,
+      }),
+      new DateField({
+        key: "date",
+        label: "日期",
+        value: "",
+        required: true,
+        readOnly: false,
+        format: { year: "numeric", month: "2-digit", day: "2-digit" },
+      }),
+      new RecordsNode({
+        voucherRole: "details",
+        key: "lines",
+        label: "明细",
+        readOnly: false,
+        items: [],
+        selected: null,
+        // 本地增删行，不独立查询/提交；随 AA 的 update 一起保存。
+        operations: {
+          create: { disabled: false, run: addLine },
+          remove: { disabled: true, run: removeLine },
+        },
+      }),
+    ],
+    operations: {
+      update: { disabled: false, run: saveAA },
+      submit: { disabled: true, run: submitAA },
     },
-    {
-      kind: "date",
-      key: "date",
-      label: "日期",
-      value: "",
-      required: true,
-      readOnly: false,
-      format: { year: "numeric", month: "2-digit", day: "2-digit" },
-    },
-    {
-      kind: "records",
-      key: "lines",
-      label: "明细",
-      readOnly: false,
-      items: [],
-      selected: null,
-      // 本地增删行，不独立查询/提交；随 AA 的 update 一起保存。
-      operations: {
-        create: { disabled: false, run: addLine },
-        remove: { disabled: true, run: removeLine },
-      },
-    },
-  ],
-  operations: {
-    update: { disabled: false, run: saveAA },
-    submit: { disabled: true, run: submitAA },
-  },
-} satisfies ObjectNode);
+  }) satisfies VOU,
+);
 
 /** addLine 创建的子明细结构；不同新行要建立不同节点，不能共享本对象。 */
-export const aaLine = reactive({
-  kind: "object",
-  printable: false,
-  family: "standard",
-  key: "aa-line-local-1",
-  label: "明细行",
-  identity: null,
-  readOnly: false,
-  members: [
-    {
-      kind: "reference",
-      key: "product",
-      label: "产品",
-      required: true,
-      readOnly: false,
-      multiple: false,
-      value: null,
-      options: [],
-    },
-    {
-      kind: "decimal",
-      key: "quantity",
-      label: "数量",
-      value: "",
-      required: true,
-      readOnly: false,
-      format: { maximumFractionDigits: 3 },
-    },
-  ],
-  operations: {},
-} satisfies ObjectNode);
+export const aaLine = reactive(
+  new ObjectNode({
+    printable: false,
+
+    key: "aa-line-local-1",
+    label: "明细行",
+    identity: null,
+    readOnly: false,
+    members: [
+      new ReferenceField({
+        key: "product",
+        label: "产品",
+        required: true,
+        readOnly: false,
+        multiple: false,
+        value: null,
+        options: [],
+      }),
+      new DecimalField({
+        key: "quantity",
+        label: "数量",
+        value: "",
+        required: true,
+        readOnly: false,
+        format: { maximumFractionDigits: 3 },
+      }),
+    ],
+    operations: {},
+  }) satisfies ObjectNode,
+);
 
 /** AB 底层相同，但字段、业务回调及当前可用动作不同。 */
-export const abDraft = reactive({
-  kind: "object",
-  printable: false,
-  family: "voucher",
-  businessType: "voucher.AB",
-  type: "AB",
-  key: "ab-draft",
-  label: "采购收货",
-  identity: null,
-  readOnly: false,
-  members: [
-    {
-      kind: "text",
-      key: "number",
-      label: "单号",
-      value: "",
-      required: false,
-      readOnly: true,
+export const abDraft = reactive(
+  new VOU({
+    printable: false,
+
+    businessType: "voucher.AB",
+    type: "AB",
+    number: "",
+    key: "ab-draft",
+    label: "采购收货",
+    identity: null,
+    readOnly: false,
+    members: [
+      new ObjectNode({
+        key: "header",
+        label: "表头",
+        voucherRole: "header",
+        identity: null,
+        readOnly: false,
+        printable: false,
+        members: [],
+        operations: {},
+      }),
+      new TextField({
+        key: "number",
+        label: "单号",
+        value: "",
+        required: false,
+        readOnly: true,
+      }),
+      new TreeReferenceField({
+        key: "warehouse",
+        label: "仓库",
+        required: true,
+        readOnly: false,
+        multiple: false,
+        value: null,
+        options: [
+          {
+            id: "region",
+            name: "区域",
+            selectable: false,
+            children: [
+              {
+                id: "warehouse",
+                name: "合成仓库",
+                selectable: true,
+                children: [],
+              },
+            ],
+          },
+        ],
+      }),
+    ],
+    operations: {
+      update: { disabled: false, run: saveAB },
+      approve: { disabled: true, run: approveAB },
     },
-    {
-      kind: "treeReference",
-      key: "warehouse",
-      label: "仓库",
-      required: true,
-      readOnly: false,
-      multiple: false,
-      value: null,
-      options: [
-        {
-          id: "region",
-          label: "区域",
-          selectable: false,
-          children: [
-            {
-              id: "warehouse",
-              label: "合成仓库",
-              selectable: true,
-              children: [],
-            },
-          ],
-        },
-      ],
-    },
-  ],
-  operations: {
-    update: { disabled: false, run: saveAB },
-    approve: { disabled: true, run: approveAB },
-  },
-} satisfies ObjectNode);
+  }) satisfies VOU,
+);
 
 /** 单条客户模板：强类型 JSON，绑定成员 key；不包含回调或表达式。 */
 const itemPrintTemple = {
@@ -349,476 +373,463 @@ const printTemple = {
   ],
 } satisfies PrintTemplate;
 
-const customers = reactive<ListCollection>({
-  key: "customers",
-  label: "客户",
-  columns: [
-    { key: "name", label: "名称" },
-    { key: "internalCode", label: "内部编码" },
-  ],
-  conditions: {
-    kind: "object",
-    printable: false,
-    family: "standard",
-    key: "customer-conditions",
-    label: "查询条件",
-    identity: null,
-    readOnly: false,
-    members: [
-      {
-        kind: "text",
-        key: "keyword",
-        label: "关键词",
-        value: "",
-        required: false,
-        readOnly: false,
-      },
+const customers = reactive<ListCollection>(
+  new ListCollection({
+    key: "customers",
+    label: "客户",
+    columns: [
+      { key: "name", label: "名称" },
+      { key: "internalCode", label: "内部编码" },
     ],
-    operations: {},
-  },
-  // 登录前 items/draft 均为空；列名直接来自 columns，无需 element。
-  items: [],
-  selected: null,
-  draft: null,
-  page: 1,
-  pageSize: 20,
-  total: 0,
-  load: queryCustomers,
-  operations: {
-    create: { disabled: false, run: createCustomer },
-  },
-  itemPrintTemple,
-  printTemple,
-});
+    conditions: new ObjectNode({
+      printable: false,
 
-const aa = reactive<ListCollection>({
-  key: "AA",
-  label: "AA 采购订单",
-  columns: [
-    { key: "number", label: "单号" },
-    { key: "date", label: "日期" },
-  ],
-  conditions: {
-    kind: "object",
-    printable: false,
-    family: "standard",
-    key: "aa-conditions",
-    label: "查询条件",
-    identity: null,
-    readOnly: false,
-    members: [],
-    operations: {},
-  },
-  items: [],
-  selected: null,
-  draft: null,
-  page: 1,
-  pageSize: 20,
-  total: 0,
-  load: queryAA,
-  operations: {
-    create: { disabled: false, run: createAA },
-  },
-});
-const ab = reactive<ListCollection>({
-  key: "AB",
-  label: "AB 采购收货",
-  columns: [
-    { key: "number", label: "单号" },
-    { key: "warehouse", label: "仓库" },
-  ],
-  conditions: {
-    kind: "object",
-    printable: false,
-    family: "standard",
-    key: "ab-conditions",
-    label: "查询条件",
-    identity: null,
-    readOnly: false,
-    members: [],
-    operations: {},
-  },
-  items: [],
-  selected: null,
-  draft: null,
-  page: 1,
-  pageSize: 20,
-  total: 0,
-  load: queryAB,
-  operations: {
-    create: { disabled: false, run: createAB },
-  },
-});
+      key: "customer-conditions",
+      label: "查询条件",
+      identity: null,
+      readOnly: false,
+      members: [
+        new TextField({
+          key: "keyword",
+          label: "关键词",
+          value: "",
+          required: false,
+          readOnly: false,
+        }),
+      ],
+      operations: {},
+    }),
+    // 登录前 items/draft 均为空；列名直接来自 columns，无需 element。
+    items: [],
+    selected: null,
+    draft: null,
+    page: 1,
+    pageSize: 20,
+    total: 0,
+    load: queryCustomers,
+    operations: {
+      create: { disabled: false, run: createCustomer },
+    },
+    itemPrintTemple,
+    printTemple,
+  }),
+);
 
-const workbench = reactive<Workbench>({
-  key: "home",
-  label: "工作台",
-  load: loadWorkbench,
-  information: {
-    kind: "records",
-    key: "information",
-    label: "重要信息",
-    readOnly: true,
+const aa = reactive<ListCollection>(
+  new ListCollection({
+    key: "AA",
+    label: "AA 采购订单",
+    columns: [
+      { key: "number", label: "单号" },
+      { key: "date", label: "日期" },
+    ],
+    conditions: new ObjectNode({
+      printable: false,
+
+      key: "aa-conditions",
+      label: "查询条件",
+      identity: null,
+      readOnly: false,
+      members: [],
+      operations: {},
+    }),
     items: [],
     selected: null,
-    operations: {},
-  },
-  vouchers: {
-    kind: "records",
-    key: "vouchers",
-    label: "单据",
-    readOnly: true,
+    draft: null,
+    page: 1,
+    pageSize: 20,
+    total: 0,
+    load: queryAA,
+    operations: {
+      create: { disabled: false, run: createAA },
+    },
+  }),
+);
+const ab = reactive<ListCollection>(
+  new ListCollection({
+    key: "AB",
+    label: "AB 采购收货",
+    columns: [
+      { key: "number", label: "单号" },
+      { key: "warehouse", label: "仓库" },
+    ],
+    conditions: new ObjectNode({
+      printable: false,
+
+      key: "ab-conditions",
+      label: "查询条件",
+      identity: null,
+      readOnly: false,
+      members: [],
+      operations: {},
+    }),
     items: [],
     selected: null,
-    operations: {},
-  },
-  reports: {
-    kind: "records",
-    key: "reports",
-    label: "报表",
-    readOnly: true,
-    items: [],
-    selected: null,
-    operations: {},
-  },
-  masters: {
-    kind: "records",
-    key: "masters",
-    label: "资料",
-    readOnly: true,
-    items: [],
-    selected: null,
-    operations: {},
-  },
-});
+    draft: null,
+    page: 1,
+    pageSize: 20,
+    total: 0,
+    load: queryAB,
+    operations: {
+      create: { disabled: false, run: createAB },
+    },
+  }),
+);
+
+const workbench = reactive<Workbench>(
+  new Workbench({
+    key: "home",
+    label: "工作台",
+    load: loadWorkbench,
+    information: new RecordsNode({
+      key: "information",
+      label: "重要信息",
+      readOnly: true,
+      items: [],
+      selected: null,
+      operations: {},
+    }),
+    vouchers: new RecordsNode({
+      key: "vouchers",
+      label: "单据",
+      readOnly: true,
+      items: [],
+      selected: null,
+      operations: {},
+    }),
+    reports: new RecordsNode({
+      key: "reports",
+      label: "报表",
+      readOnly: true,
+      items: [],
+      selected: null,
+      operations: {},
+    }),
+    masters: new RecordsNode({
+      key: "masters",
+      label: "资料",
+      readOnly: true,
+      items: [],
+      selected: null,
+      operations: {},
+    }),
+  }),
+);
 
 /** 工作台行只呈现快捷记录。 */
-export const voucherShortcut = {
-  kind: "object",
+export const voucherShortcut = new ObjectNode({
   printable: false,
-  family: "standard",
+
   key: "shortcut-aa",
   label: "采购订单",
   identity: "synthetic:shortcut:AA",
   readOnly: true,
   members: [
-    {
-      kind: "text",
+    new TextField({
       key: "text",
       label: "名称",
       value: "采购订单",
       required: false,
       readOnly: true,
-    },
+    }),
   ],
   load: loadAA,
   operations: {},
-} satisfies ObjectNode;
+}) satisfies ObjectNode;
 
 /** 合成独立目录：每个集合有自己的查询回调、条件、分页和记录保存回调。 */
-const accountSettings = reactive<ListCollection>({
-  key: "accountSettings",
-  label: "账款设置",
-  columns: [{ key: "name", label: "名称" }],
-  conditions: {
-    kind: "object",
-    family: "standard",
-    key: "accountSettings-conditions",
-    label: "查询条件",
-    identity: null,
-    printable: false,
-    readOnly: false,
-    members: [],
+const accountSettings = reactive<ListCollection>(
+  new ListCollection({
+    key: "accountSettings",
+    label: "账款设置",
+    columns: [{ key: "name", label: "名称" }],
+    conditions: new ObjectNode({
+      key: "accountSettings-conditions",
+      label: "查询条件",
+      identity: null,
+      printable: false,
+      readOnly: false,
+      members: [],
+      operations: {},
+    }),
+    items: [],
+    selected: null,
+    draft: null,
+    page: 1,
+    pageSize: 20,
+    total: 0,
+    load: queryAccountSettings,
     operations: {},
-  },
-  items: [],
-  selected: null,
-  draft: null,
-  page: 1,
-  pageSize: 20,
-  total: 0,
-  load: queryAccountSettings,
-  operations: {},
-});
-const contacts = reactive<ListCollection>({
-  key: "contacts",
-  label: "联系人",
-  columns: [{ key: "name", label: "名称" }],
-  conditions: {
-    kind: "object",
-    family: "standard",
-    key: "contacts-conditions",
-    label: "查询条件",
-    identity: null,
-    printable: false,
-    readOnly: false,
-    members: [],
+  }),
+);
+const contacts = reactive<ListCollection>(
+  new ListCollection({
+    key: "contacts",
+    label: "联系人",
+    columns: [{ key: "name", label: "名称" }],
+    conditions: new ObjectNode({
+      key: "contacts-conditions",
+      label: "查询条件",
+      identity: null,
+      printable: false,
+      readOnly: false,
+      members: [],
+      operations: {},
+    }),
+    items: [],
+    selected: null,
+    draft: null,
+    page: 1,
+    pageSize: 20,
+    total: 0,
+    load: queryContacts,
     operations: {},
-  },
-  items: [],
-  selected: null,
-  draft: null,
-  page: 1,
-  pageSize: 20,
-  total: 0,
-  load: queryContacts,
-  operations: {},
-});
-const categories = reactive<ListCollection>({
-  key: "categories",
-  label: "分类",
-  columns: [{ key: "name", label: "名称" }],
-  conditions: {
-    kind: "object",
-    family: "standard",
-    key: "categories-conditions",
-    label: "查询条件",
-    identity: null,
-    printable: false,
-    readOnly: false,
-    members: [],
+  }),
+);
+const categories = reactive<ListCollection>(
+  new ListCollection({
+    key: "categories",
+    label: "分类",
+    columns: [{ key: "name", label: "名称" }],
+    conditions: new ObjectNode({
+      key: "categories-conditions",
+      label: "查询条件",
+      identity: null,
+      printable: false,
+      readOnly: false,
+      members: [],
+      operations: {},
+    }),
+    items: [],
+    selected: null,
+    draft: null,
+    page: 1,
+    pageSize: 20,
+    total: 0,
+    load: queryCategories,
     operations: {},
-  },
-  items: [],
-  selected: null,
-  draft: null,
-  page: 1,
-  pageSize: 20,
-  total: 0,
-  load: queryCategories,
-  operations: {},
-});
-const customerGroups = reactive<ListCollection>({
-  key: "customerGroups",
-  label: "分组",
-  columns: [{ key: "name", label: "名称" }],
-  conditions: {
-    kind: "object",
-    family: "standard",
-    key: "customerGroups-conditions",
-    label: "查询条件",
-    identity: null,
-    printable: false,
-    readOnly: false,
-    members: [],
+  }),
+);
+const customerGroups = reactive<ListCollection>(
+  new ListCollection({
+    key: "customerGroups",
+    label: "分组",
+    columns: [{ key: "name", label: "名称" }],
+    conditions: new ObjectNode({
+      key: "customerGroups-conditions",
+      label: "查询条件",
+      identity: null,
+      printable: false,
+      readOnly: false,
+      members: [],
+      operations: {},
+    }),
+    items: [],
+    selected: null,
+    draft: null,
+    page: 1,
+    pageSize: 20,
+    total: 0,
+    load: queryCustomerGroups,
     operations: {},
-  },
-  items: [],
-  selected: null,
-  draft: null,
-  page: 1,
-  pageSize: 20,
-  total: 0,
-  load: queryCustomerGroups,
-  operations: {},
-});
-const attributeDefinitions = reactive<ListCollection>({
-  key: "attributeDefinitions",
-  label: "属性定义",
-  columns: [{ key: "name", label: "名称" }],
-  conditions: {
-    kind: "object",
-    family: "standard",
-    key: "attributeDefinitions-conditions",
-    label: "查询条件",
-    identity: null,
-    printable: false,
-    readOnly: false,
-    members: [],
+  }),
+);
+const attributeDefinitions = reactive<ListCollection>(
+  new ListCollection({
+    key: "attributeDefinitions",
+    label: "属性定义",
+    columns: [{ key: "name", label: "名称" }],
+    conditions: new ObjectNode({
+      key: "attributeDefinitions-conditions",
+      label: "查询条件",
+      identity: null,
+      printable: false,
+      readOnly: false,
+      members: [],
+      operations: {},
+    }),
+    items: [],
+    selected: null,
+    draft: null,
+    page: 1,
+    pageSize: 20,
+    total: 0,
+    load: queryAttributeDefinitions,
     operations: {},
-  },
-  items: [],
-  selected: null,
-  draft: null,
-  page: 1,
-  pageSize: 20,
-  total: 0,
-  load: queryAttributeDefinitions,
-  operations: {},
-});
-const relatedDictionaries = reactive<ListCollection>({
-  key: "relatedDictionaries",
-  label: "相关字典",
-  columns: [{ key: "name", label: "名称" }],
-  conditions: {
-    kind: "object",
-    family: "standard",
-    key: "relatedDictionaries-conditions",
-    label: "查询条件",
-    identity: null,
-    printable: false,
-    readOnly: false,
-    members: [],
+  }),
+);
+const relatedDictionaries = reactive<ListCollection>(
+  new ListCollection({
+    key: "relatedDictionaries",
+    label: "相关字典",
+    columns: [{ key: "name", label: "名称" }],
+    conditions: new ObjectNode({
+      key: "relatedDictionaries-conditions",
+      label: "查询条件",
+      identity: null,
+      printable: false,
+      readOnly: false,
+      members: [],
+      operations: {},
+    }),
+    items: [],
+    selected: null,
+    draft: null,
+    page: 1,
+    pageSize: 20,
+    total: 0,
+    load: queryRelatedDictionaries,
     operations: {},
-  },
-  items: [],
-  selected: null,
-  draft: null,
-  page: 1,
-  pageSize: 20,
-  total: 0,
-  load: queryRelatedDictionaries,
-  operations: {},
-});
+  }),
+);
 /** 领域不是 ObjectNode，没有整体 query/update，也不授予集合权限。 */
-export const customerDomain = reactive({
-  kind: "domain",
-  key: "customerDomain",
-  label: "客户",
-  members: [
-    customers,
-    accountSettings,
-    contacts,
-    categories,
-    customerGroups,
-    attributeDefinitions,
-    relatedDictionaries,
-  ],
-} satisfies DomainGroup);
+export const customerDomain = reactive(
+  new DomainGroup({
+    key: "customerDomain",
+    label: "客户",
+    members: [
+      customers,
+      accountSettings,
+      contacts,
+      categories,
+      customerGroups,
+      attributeDefinitions,
+      relatedDictionaries,
+    ],
+  }) satisfies DomainGroup,
+);
 
 /** 登录前整体传入，登录/登出/再次登录只更新同一响应式对象。 */
-export const model: BusinessModel = reactive({
-  kind: "application",
-  label: "OIT 合成示例",
-  brand: { productName: "OIT 示例", companyName: "" },
-  theme: {
-    value: { preset: "md3", mode: "light" },
-    change(value) {
-      model.theme!.value = value;
-    },
-  },
-  authentication: {
-    form: {
-      kind: "object",
-      printable: false,
-      family: "standard",
-      key: "signin",
-      label: "登录",
-      identity: null,
-      readOnly: false,
-      members: [
-        {
-          kind: "reference",
-          key: "ledger",
-          label: "账套",
-          required: true,
-          readOnly: false,
-          multiple: false,
-          value: null,
-          options: [{ id: "synthetic", label: "合成账套", selectable: true }],
-        },
-        {
-          kind: "text",
-          key: "identifier",
-          label: "账号",
-          required: true,
-          readOnly: false,
-          value: "",
-        },
-        {
-          kind: "password",
-          key: "password",
-          label: "密码",
-          required: true,
-          readOnly: false,
-          value: "",
-        },
-      ],
-      operations: {},
-    },
-    operations: {
-      signIn: { disabled: false, run: signIn },
-    },
-  },
-  session: { state: "anonymous", owner: null },
-  work: {
-    members: [
-      {
-        kind: "category",
-        key: "masters",
-        label: "基础资料",
-        members: [customerDomain],
+export const model: BusinessModel = reactive(
+  new BusinessModel({
+    label: "OIT 合成示例",
+    brand: { productName: "OIT 示例", companyName: "" },
+    theme: {
+      value: { preset: "md3", mode: "light" },
+      change(value) {
+        model.theme!.value = value;
       },
-      {
-        kind: "category",
-        key: "vouchers",
-        label: "单据",
-        members: [
-          {
-            kind: "section",
-            key: "A",
-            label: "采购",
-            members: [
-              {
-                kind: "domain",
-                key: "AA",
-                label: aa.label,
-                icon: "voucher",
-                members: [aa],
-              },
-              {
-                kind: "domain",
-                key: "AB",
-                label: ab.label,
-                icon: "voucher",
-                members: [ab],
-              },
-            ],
-          },
-        ],
-      },
-    ],
-    workbench,
-    account: {
-      label: "",
-      profile: {
-        kind: "object",
+    },
+    authentication: {
+      form: new ObjectNode({
         printable: false,
-        family: "standard",
-        key: "profile",
-        label: "个人资料",
-        identity: null,
-        readOnly: true,
-        members: [
-          {
-            kind: "text",
-            key: "displayName",
-            label: "姓名",
-            value: "",
-            required: false,
-            readOnly: true,
-          },
-        ],
-        operations: {},
-      },
-      password: {
-        kind: "object",
-        printable: false,
-        family: "standard",
-        key: "password",
-        label: "修改密码",
+
+        key: "signin",
+        label: "登录",
         identity: null,
         readOnly: false,
         members: [
-          {
-            kind: "password",
-            key: "newPassword",
-            label: "新密码",
-            value: "",
+          new ReferenceField({
+            key: "ledger",
+            label: "账套",
             required: true,
             readOnly: false,
-          },
+            multiple: false,
+            value: null,
+            options: [{ id: "synthetic", name: "合成账套", selectable: true }],
+          }),
+          new TextField({
+            key: "identifier",
+            label: "账号",
+            required: true,
+            readOnly: false,
+            value: "",
+          }),
+          new PasswordField({
+            key: "password",
+            label: "密码",
+            required: true,
+            readOnly: false,
+            value: "",
+          }),
         ],
         operations: {},
-      },
+      }),
       operations: {
-        changePassword: { disabled: false, run: changePassword },
-        signOut: { disabled: false, run: signOut },
+        signIn: { disabled: false, run: signIn },
       },
     },
-  },
-  messages: [],
-} satisfies BusinessModel);
+    session: { state: "anonymous", owner: null },
+    work: {
+      members: [
+        new Category({
+          key: "masters",
+          label: "基础资料",
+          members: [customerDomain],
+        }),
+        new Category({
+          key: "vouchers",
+          label: "单据",
+          members: [
+            new DomainSection({
+              key: "A",
+              label: "采购",
+              members: [
+                new DomainGroup({
+                  key: "AA",
+                  label: aa.label,
+                  icon: "voucher",
+                  members: [aa],
+                }),
+                new DomainGroup({
+                  key: "AB",
+                  label: ab.label,
+                  icon: "voucher",
+                  members: [ab],
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+      workbench,
+      account: {
+        label: "",
+        profile: new ObjectNode({
+          printable: false,
+
+          key: "profile",
+          label: "个人资料",
+          identity: null,
+          readOnly: true,
+          members: [
+            new TextField({
+              key: "displayName",
+              label: "姓名",
+              value: "",
+              required: false,
+              readOnly: true,
+            }),
+          ],
+          operations: {},
+        }),
+        password: new ObjectNode({
+          printable: false,
+
+          key: "password",
+          label: "修改密码",
+          identity: null,
+          readOnly: false,
+          members: [
+            new PasswordField({
+              key: "newPassword",
+              label: "新密码",
+              value: "",
+              required: true,
+              readOnly: false,
+            }),
+          ],
+          operations: {},
+        }),
+        operations: {
+          changePassword: { disabled: false, run: changePassword },
+          signOut: { disabled: false, run: signOut },
+        },
+      },
+    },
+    messages: [],
+  }) satisfies BusinessModel,
+);
 
 // signIn 检查请求有效性，更新节点和操作后再写入 model.session。
 // create 回调为每次新增直接构造独立记录；上述 draft/line 仅展示源码结构，不复用为多条记录。

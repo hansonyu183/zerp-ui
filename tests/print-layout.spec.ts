@@ -1,6 +1,6 @@
+import { ListCollection, ObjectNode, type PrintTemplate } from "../src/model";
 import { afterEach, expect, it, vi } from "vitest";
 import { layoutPrintTemplate } from "../src/components/printing/print-layout";
-import type { ListCollection, PrintTemplate } from "../src/model";
 const template: PrintTemplate = {
   label: "测试",
   page: { width: 80, height: 80, margin: 5 },
@@ -16,13 +16,11 @@ const template: PrintTemplate = {
     },
   ],
 };
-const source: ListCollection = {
+const source: ListCollection = new ListCollection({
   key: "rows",
   label: "测试",
   columns: [],
-  conditions: {
-    kind: "object",
-    family: "standard",
+  conditions: new ObjectNode({
     key: "conditions",
     label: "编号",
     identity: null,
@@ -30,7 +28,7 @@ const source: ListCollection = {
     readOnly: false,
     members: [],
     operations: {},
-  },
+  }),
   items: [],
   selected: null,
   draft: null,
@@ -38,7 +36,7 @@ const source: ListCollection = {
   pageSize: 20,
   total: 0,
   operations: {},
-};
+});
 afterEach(() => {
   vi.restoreAllMocks();
 });

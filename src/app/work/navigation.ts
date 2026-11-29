@@ -1,3 +1,4 @@
+import { nodeType } from "../../model/node-type";
 // 定义侧栏和工具栏的呈现数据，并按模型顺序组织导航分区。
 import { computed, toRaw } from "vue";
 import type {
@@ -89,7 +90,7 @@ export function useWorkNavigation(workbench: () => Workbench | undefined) {
   }
   const groups = computed(() =>
     workGroups.value.flatMap(({ member, domains }) => {
-      if (!("kind" in member)) return [];
+      if (member[nodeType] === "collection") return [];
       const entries = domains.flatMap(({ domain, path, section }) =>
         domainEntry(domain, path, section?.label),
       );
@@ -108,7 +109,7 @@ export function useWorkNavigation(workbench: () => Workbench | undefined) {
       ({ member, entries }) => ({
         key: member.key,
         caption: member.label,
-        ungrouped: member.kind === "domain",
+        ungrouped: member[nodeType] === "domain",
         items: entries.map(({ domain, target, key, section }) => ({
           key,
           section,

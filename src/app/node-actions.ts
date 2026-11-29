@@ -1,3 +1,4 @@
+import { nodeType } from "../model/node-type";
 // 动态按钮按模型顺序枚举操作，执行时按名称复核当前回调。
 import type {
   ObjectNode,
@@ -18,7 +19,7 @@ export function runOperation(
   if (!operation || operation.disabled) return;
 
   const input =
-    "kind" in node && (node.kind === "object" || node.kind === "records")
+    node[nodeType] === "object" || node[nodeType] === "records"
       ? node
       : undefined;
   const identity = "identity" in node ? node.identity : node.key;

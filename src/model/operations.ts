@@ -1,3 +1,4 @@
+import { nodeType } from "./node-type";
 // 按固定业务能力的声明顺序解析操作，同名项以最后一个定义为准。
 import type {
   ListCollection,
@@ -33,7 +34,7 @@ export function nodeOperations(
   ownOnly = false,
 ): Operations {
   const own = ownOperations(node);
-  return !ownOnly && "kind" in node && node.kind === "object"
+  return !ownOnly && node[nodeType] === "object"
     ? Object.assign({}, ...capabilityOperations(node), own)
     : (own ?? {});
 }
@@ -46,7 +47,7 @@ export function nodeOperation(
   const own = ownOperations(node);
   const operation = own?.[action];
   if (own && Object.hasOwn(own, action)) return operation;
-  if (ownOnly || !("kind" in node) || node.kind !== "object") return;
+  if (ownOnly || node[nodeType] !== "object") return;
   // 与枚举一致，后声明的能力覆盖前面的同名操作。
   const groups = capabilityOperations(node);
   for (let i = groups.length - 1; i >= 0; i--) {

@@ -1,12 +1,8 @@
-import type {
-  ObjectNode,
-  Operation,
-  OutputNode,
-  InteractionNode,
-} from "@zerp/ui/model";
+import { ObjectNode } from "@zerp/ui/model";
+import type { Operation, OutputNode, InteractionNode } from "@zerp/ui/model";
 declare const object: ObjectNode;
 declare const operation: Operation;
-const capabilities = {
+const capabilities = new ObjectNode({
   ...object,
   workflow: { operations: { start: operation, advance: operation } },
   batch: { operations: { executeBatch: operation } },
@@ -14,7 +10,7 @@ const capabilities = {
   document: { operations: { submit: operation } },
   output: { operations: { preview: operation } },
   report: { operations: { calculate: operation } },
-} satisfies ObjectNode;
+});
 // prettier-ignore
 // @ts-expect-error Workflow facets cannot accept arbitrary commands.
 const commands = { ...object, workflow: { operations: { arbitrary: operation } }, } satisfies ObjectNode;

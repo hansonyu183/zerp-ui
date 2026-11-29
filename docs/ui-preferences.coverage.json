@@ -117,9 +117,9 @@
     },
     "package-owned-detail-members": {
       "file": "scripts/ui-preferences-smoke.mjs",
-      "anchor": "owned-detail-table-and-cards-use-the-same-member-order-and-labels",
+      "anchor": "owned-detail-table-and-row-editor-use-the-same-member-labels",
       "surface": "tgz/browser",
-      "assertion": "独立安装消费者在 1440/390px 的明细标题及顺序一致"
+      "assertion": "独立安装的桌面明细表和手机行编辑器验证共同成员标签及引用可访问性"
     },
     "unit-overlay": {
       "file": "tests/list-preferences.spec.ts",
@@ -348,6 +348,54 @@
       "anchor": "dispatches app URLs to page navigation or existing record windows",
       "surface": "source/public-entry",
       "assertion": "公开 App 以 /app 地址切页或打开外页记录窗口，校验权限、参数、页面地址和未保存确认"
+    },
+    "unit-voucher-undo": {
+      "file": "tests/editor-direct.spec.ts",
+      "anchor": "runs available voucher undo from a read-only record",
+      "surface": "公开源码入口",
+      "assertion": "只读记录窗口调用消费者的撤销回调，执行中防重，资格取消后移除入口"
+    },
+    "package-typed-fields": {
+      "file": "scripts/direct-model-smoke.mjs",
+      "anchor": "zerp-candidate-heading",
+      "surface": "独立安装浏览器",
+      "assertion": "验证合成单据金额及固定选项、多列、级联、远程检索、关联打开"
+    },
+    "package-voucher-dates": {
+      "surface": "独立安装浏览器",
+      "file": "scripts/direct-model-smoke.mjs",
+      "anchor": "2026-11-20T13:25:30",
+      "assertion": "合成单据明细可打开日历、选取日期并编辑日期时间"
+    },
+    "unit-vou-window": {
+      "file": "tests/voucher-window.spec.ts",
+      "anchor": "uses business group labels, edits and removes owned rows",
+      "surface": "source/public-entry",
+      "assertion": "业务分组改名不重置输入、从属明细随主行移除、最小化和下级窗口保留原编辑对象"
+    },
+    "package-vou-window": {
+      "file": "scripts/voucher-window-smoke.mjs",
+      "anchor": "shared-voucher-window",
+      "surface": "installed-tgz/public-entry",
+      "assertion": "窄屏 VOU 的标题栏单排、合计、紧凑日期、最小化与下级窗口使用公开入口验收"
+    },
+    "package-object-window": {
+      "file": "scripts/record-window-smoke.mjs",
+      "anchor": "shared-object-record-window-and-status-popup",
+      "surface": "installed-tgz/public-entry",
+      "assertion": "普通对象复用窗口、核对两栏间视口和正文滚动、拖动、状态栏弹出恢复、未保存关闭确认、焦点恢复与桌面明细"
+    },
+    "unit-display-label": {
+      "file": "tests/static-fields.spec.ts",
+      "anchor": "displays a reactive LabelField as plain text without making a record dirty",
+      "surface": "source/public-entry",
+      "assertion": "对象编辑中 LabelField 只呈现纯文本，消费者更新即时显示，权限隐藏且展示值变化不触发未保存提醒"
+    },
+    "unit-business-constructors": {
+      "file": "tests/public-api.spec.ts",
+      "anchor": "exports business constructors without a public kind on their instances",
+      "surface": "source/public-entry",
+      "assertion": "公开模型入口导出构造器，读取字段实例时无需业务方声明 kind"
     }
   },
   "clauses": [
@@ -430,9 +478,13 @@
     },
     {
       "id": "UI-SHELL-01",
-      "checks": ["package-layout", "package-application-alignment"],
-      "remaining": "只测编辑弹层和顶栏；滚动、菜单、抽屉遮罩、消息及其他弹层边界待补。",
-      "requirementSha256": "8512160cfa5df367ad12b6af33e50b40fe971fba38b23a8269451ef29b5d86cf"
+      "checks": [
+        "package-layout",
+        "package-application-alignment",
+        "package-object-window"
+      ],
+      "remaining": "合成对象窗口验证固定顶底栏与短视口。真实设备的软键盘及宿主嵌入组合另行验收。",
+      "requirementSha256": "c7c4288ff66fa74de42bc9e0bcdf1e105b6a8cb2a81f9bd1e57049527e256cd3"
     },
     {
       "id": "UI-SHELL-02",
@@ -506,10 +558,11 @@
       "checks": [
         "package-layout",
         "unit-actions",
-        "package-application-alignment"
+        "package-application-alignment",
+        "package-object-window"
       ],
-      "remaining": "覆盖代表性卡片字段、细边框样式及无横向溢出。各主题表面色、合计、完整身份、选择及适用明细尚未全部验证。",
-      "requirementSha256": "94f9fecbf2cc816c1015c3dedb17675ed08775678b466d22cb8ec1e757eb268b"
+      "remaining": "合成模型覆盖列表卡片、普通对象逐行操作和桌面明细表。各主题表面色、全部权限及设备组合未穷举。",
+      "requirementSha256": "cb49253c22a527b4a569c1c518e41e9abb29e5f0ea61f598355434673bd6328f"
     },
     {
       "id": "UI-MOBILE-02",
@@ -522,6 +575,12 @@
       "checks": [],
       "remaining": "首行左右对齐/缺省稳定、全选文字/数量/半选/禁用尚无直接宿主定向证据。",
       "requirementSha256": "48106a6f48091c3eb6b27f9986e75278979dbeb6f0fd453170dcd39aef607252"
+    },
+    {
+      "id": "UI-MOBILE-04",
+      "checks": ["unit-vou-window", "package-vou-window"],
+      "remaining": "公开 App 的合成 VOU 验证移动窗口、业务区块标签、所属明细及窗口状态。真实业务字段与权限组合另行验收。",
+      "requirementSha256": "589bceec6f3c3afda54a8e9f4ebf24661b7e977b177dd11821ccc11584ac371f"
     },
     {
       "id": "UI-ACTION-01",
@@ -558,10 +617,22 @@
       "requirementSha256": "f41d305efc8bc032a5fcc85f969c359f4f9ab142ff7609104d4d6a39e42d0a24"
     },
     {
+      "id": "UI-ACTION-05",
+      "checks": ["unit-voucher-undo", "unit-vou-window", "package-vou-window"],
+      "remaining": "合成 VOU 验证上下级窗口、恢复与关闭、撤销及标题图标单排。真实单据流程和权限组合另行验收。",
+      "requirementSha256": "29510702bf7eb400c37693ba43006947ddb172e7766a0cf9e61b6edaa2f86386"
+    },
+    {
       "id": "UI-FORM-01",
-      "checks": ["unit-model", "unit-review", "package-mobile-readonly-values"],
+      "checks": [
+        "unit-model",
+        "unit-review",
+        "package-mobile-readonly-values",
+        "unit-display-label",
+        "package-vou-window"
+      ],
       "remaining": "直接编辑、复杂结构和手机只读长值有代表用例；查看、新增与编辑的完整字段顺序组合未穷举。",
-      "requirementSha256": "1caae29909cf8e53fc0b51a062a8afc5f0e498ef71dae45952da126a2f9248f2"
+      "requirementSha256": "4aeec28a516fa1e4619ca860892f2211398cdc38f99d783c8f658ef0c4354def"
     },
     {
       "id": "UI-FORM-02",
@@ -569,10 +640,11 @@
         "unit-overlay",
         "package-layout",
         "package-application-alignment",
-        "package-mobile-detail-close"
+        "package-mobile-detail-close",
+        "package-object-window"
       ],
       "remaining": "手机长详情的焦点、筛选、页码及非零滚动有代表用例。弹层标题分隔线及其主题响应尚无独立断言，所有新增及复杂弹层路径未穷举。",
-      "requirementSha256": "0443a3bddea821c9bc3e7e4352fe1d252af32848f436ce994a653333dea68237"
+      "requirementSha256": "789f0b6ab88822c80abc9557d06beff29006c9b55efc1154d01c43ff286b0bae"
     },
     {
       "id": "UI-FORM-03",
@@ -582,10 +654,11 @@
         "package-auth-alignment",
         "package-field-alignment",
         "package-application-alignment",
-        "package-mobile-readonly-values"
+        "package-mobile-readonly-values",
+        "package-object-window"
       ],
       "remaining": "覆盖固定登录字段顺序、认证品牌、同列输入、代表性编辑弹层标题与正文的对齐，以及合成业务导航、账户和工作台的代表性桌面手机布局。真实消费者和全部字段、尺寸及隐藏状态组合未穷举。",
-      "requirementSha256": "37c66ed16cb071d66a451e91ed48a42a657c26b2795c44462c3b52a166bcf8c3"
+      "requirementSha256": "5b579f32939865da30b993dcad9acf5439fc56cfb5a48c3cff8827a17f264d5b"
     },
     {
       "id": "UI-FORM-04",
@@ -594,10 +667,11 @@
         "package-layout",
         "unit-review",
         "unit-domain-tabs",
-        "package-domain-tabs"
+        "package-domain-tabs",
+        "package-object-window"
       ],
       "remaining": "领域Tab顺序、显式查询、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。",
-      "requirementSha256": "c089ab7546178d49bc07c721f974e6e0a16335662b17079db7d0302d4989f628"
+      "requirementSha256": "ccfe72e42acc1138b41c6a2044d325c650149a88e9e06ba79fb386bad060b3b8"
     },
     {
       "id": "UI-FORM-05",
@@ -608,9 +682,10 @@
         "unit-ordered-navigation",
         "unit-owned-detail-members",
         "package-owned-detail-members",
-        "unit-readable-columns"
+        "unit-readable-columns",
+        "package-object-window"
       ],
-      "remaining": "逐行权限差异、空值和零值、空态及结构错误反馈有公开源码入口断言。独立安装的桌面及手机检查覆盖标题和顺序，真实消费者及其它字段组合另验收。",
+      "remaining": "逐行权限差异、空值和零值、空态及结构错误反馈有公开源码入口断言。独立安装覆盖桌面列、手机编辑字段和归属操作，真实消费者及其它字段组合另验收。",
       "requirementSha256": "af4cb5ae57435553faf89ec728a591d664b4e6743b0de302f3899cd770c72331"
     },
     {
@@ -623,7 +698,8 @@
         "package-full",
         "unit-domain",
         "unit-domain-tabs",
-        "package-domain-tabs"
+        "package-domain-tabs",
+        "package-object-window"
       ],
       "remaining": "领域Tab顺序、按需读取、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。",
       "requirementSha256": "a2a972b4d128676887369b0ac5fa96b6e46ced334f89508a05f504b9c63f0fe6"
@@ -653,9 +729,32 @@
     },
     {
       "id": "UI-FORM-10",
-      "checks": ["unit-workspace-windows"],
-      "remaining": "合成场景覆盖工作台保留页面和 URL、同类切换重读、异类窗口激活、快照比较与保存。真实消费者的保存、权限和会话联动另验收。",
-      "requirementSha256": "04a4a1ac46cac2cf90c18e61e48b102ec72b9a435ceb8c87055b564dd2b22041"
+      "checks": [
+        "unit-workspace-windows",
+        "unit-vou-window",
+        "package-vou-window",
+        "package-object-window"
+      ],
+      "remaining": "公开 App 验证状态栏收起与恢复、关闭确认、上下级窗口和手机切换。真实消费者的权限与会话联动另行验收。",
+      "requirementSha256": "7d25b0b0c5c20d86b42fcb5e376337c55a85b54317789f0ef8e2f675ccda0aff"
+    },
+    {
+      "id": "UI-FORM-11",
+      "checks": ["package-voucher-dates", "package-vou-window"],
+      "remaining": "合成 VOU 验证日期选择和手机 YYYYMMDD 显示。当前紧凑日期显示限于手机记录窗口，窗口外及桌面记录窗口的统一显示待补齐。真实消费者字段格式及设备日历另行验收。",
+      "requirementSha256": "18e50efea5e1f33fa098e1dfd6fb5ece9918355fbd6f30d0eeb44826fc756359"
+    },
+    {
+      "id": "UI-FORM-12",
+      "checks": ["package-typed-fields"],
+      "remaining": "合成模型验证人民币和美元金额及精确值。其他币种、浏览器语言和真实业务写回另验。",
+      "requirementSha256": "67914c165aaf406b949b1c949dffcc79be574696fb7f997cd53092d3ceca7be0"
+    },
+    {
+      "id": "UI-FORM-13",
+      "checks": ["package-vou-window"],
+      "remaining": "公开 App 以合成模型验证按单位提供的数量合计。真实业务汇总结果另行验收。",
+      "requirementSha256": "7a42351354366567b591c3c12ab09b03be83606a93c8f4e593318ded07a346fa"
     },
     {
       "id": "UI-NAV-01",
@@ -696,8 +795,8 @@
     {
       "id": "UI-NAV-05",
       "checks": ["package-full"],
-      "remaining": "新普通引用按需完整目录及本地分页/过滤有包场景；树形和多选另由字段测试覆盖，真实消费者的目录有效性及作用域联动另验。",
-      "requirementSha256": "bc00870046743b40a0ce4d51b6ee7bbabdce55bcfa71f537ad0909fdb5f43596"
+      "remaining": "新普通引用按需完整目录及本地分页/过滤有包场景；树形和多选另由字段测试覆盖，真实消费者的目录有效性及作用域联动另验。同一选值在真实消费者各入口的业务名称及字段类型另核对。",
+      "requirementSha256": "b661b9bb419dbfc371a8bb77412319a1c2ca95c857aa544a2c113b00c0bc8241"
     },
     {
       "id": "UI-NAV-06",
@@ -711,6 +810,24 @@
       ],
       "remaining": "源码公开入口覆盖首次读取、返回已访问集合、手动刷新及记录窗口重复读取。真实消费者的模型构造和启动请求另核对。",
       "requirementSha256": "c4c139e7f12a72a047249d4806bd67ac9f3e38ce9937a6b6f463a4016991f684"
+    },
+    {
+      "id": "UI-NAV-07",
+      "checks": ["package-typed-fields"],
+      "remaining": "合成单据验证候选列顺序、按规格搜索和回显。真实目录、更多列和真实业务保存另验。",
+      "requirementSha256": "6fd4ea282466018b1a0ee47f1606084073b00aeed2fe6313536b55df56cf5221"
+    },
+    {
+      "id": "UI-NAV-08",
+      "checks": ["package-typed-fields"],
+      "remaining": "合成单据验证固定选项、级联和远程分页检索。真实服务端查询权限及业务上下文另验。",
+      "requirementSha256": "9d42105af07aa4e5d952641b3afe2aa56ef72d2ca3809cb34af16cfa74b2ab33"
+    },
+    {
+      "id": "UI-NAV-09",
+      "checks": ["package-typed-fields"],
+      "remaining": "合成单据验证打开入口和记录窗口。真实业务权限及跨会话目标另验。",
+      "requirementSha256": "0225af24deec31fba2fe541a0896b77608ddf311f702c2b2529c41f0d571437a"
     },
     {
       "id": "UI-WORK-01",
@@ -786,9 +903,9 @@
     },
     {
       "id": "UI-BOUND-03",
-      "checks": [],
+      "checks": ["unit-business-constructors"],
       "remaining": "按消费者版本分别核对构造完整结构不依赖网络、响应不能改变结构及启动和实际业务路径。库的合成模型与包测试只覆盖库入口。",
-      "requirementSha256": "a320f450831339e77b4b5e04db342e309889eca1cf55289c606ff4504e399c8c"
+      "requirementSha256": "245e24dd1bae399d62b882b709b03df0815f5159f89283ec1edd22ed6eb51028"
     }
   ]
 }

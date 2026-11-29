@@ -1,4 +1,23 @@
-import type { FieldNode, DecimalFormat } from "../../model/business-model";
+import { nodeType } from "../../model/node-type";
+import type {
+  FieldNode,
+  DecimalFormat,
+  MoneyField,
+  ReferenceValue,
+} from "../../model/business-model";
+
+export const referenceLabel = (value: ReferenceValue) => value.name || value.id;
+
+export function currencySymbol(field: Pick<MoneyField, "currency" | "format">) {
+  const currency = field.currency?.toUpperCase() ?? "CNY";
+  if (currency === "CNY") return "";
+  return new Intl.NumberFormat(field.format?.locale, {
+    style: "currency",
+    currency,
+  })
+    .formatToParts(0)
+    .find((part) => part.type === "currency")!.value;
+}
 
 function decimal(value: string, format: DecimalFormat = {}): string {
   if (value === "") return "";
@@ -39,13 +58,29 @@ function decimal(value: string, format: DecimalFormat = {}): string {
   return `${match[1] === "-" ? minus : ""}${language.format(whole)}${fraction ? decimalMark + [...fraction].map((digit) => digits.format(Number(digit))).join("") : ""}${format.unit ? ` ${format.unit}` : ""}`;
 }
 
+export function formatVoucherAmount(value: string, currency?: string) {
+  const amount = decimal(
+    value.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, ""),
+    { useGrouping: true },
+  );
+  const symbol = currencySymbol({ currency });
+  return symbol ? symbol + " " + amount : amount;
+}
+
 /** Display only. Numeric business values never pass through Number or a locale parser. */
 export function formatField(field: FieldNode): string {
   try {
-    if (field.kind === "decimal") return decimal(field.value, field.format);
-    if (field.kind === "date" || field.kind === "datetime") {
+    if (field[nodeType] === "decimal")
+      return decimal(field.value, field.format);
+    if (field[nodeType] === "money") {
+      const amount = decimal(field.value, field.format);
+      if (!amount) return "";
+      const symbol = currencySymbol(field);
+      return symbol ? `${symbol} ${amount}` : amount;
+    }
+    if (field[nodeType] === "date" || field[nodeType] === "datetime") {
       if (!field.value) return "";
-      const isDate = field.kind === "date";
+      const isDate = field[nodeType] === "date";
       if (isDate && !/^\d{4}-\d{2}-\d{2}$/.test(field.value))
         throw Error("日期值无效");
       if (
@@ -77,14 +112,29 @@ export function formatField(field: FieldNode): string {
         ...(isDate ? { timeZone: "UTC" } : {}),
       }).format(date);
     }
-    if (field.kind === "secret" || field.kind === "password") return "••••••";
-    if (field.kind === "attachments")
+    if (field[nodeType] === "secret" || field[nodeType] === "password")
+      return "••••••";
+    if (field[nodeType] === "attachments")
       return field.value.map((file) => file.name).join("、");
-    if (field.kind === "reference" || field.kind === "treeReference")
+    if (
+      field[nodeType] === "recordLink" ||
+      field[nodeType] === "collectionLink"
+    )
+      return field.value ? referenceLabel(field.value) : "";
+    if (field[nodeType] === "cascadeReference")
+      return field.value.map(referenceLabel).join(" / ");
+    if (
+      field[nodeType] === "select" ||
+      field[nodeType] === "reference" ||
+      field[nodeType] === "treeReference" ||
+      field[nodeType] === "tableReference"
+    )
       return Array.isArray(field.value)
-        ? field.value.map((value) => value.label).join("、")
-        : (field.value?.label ?? "");
-    if (field.kind === "boolean") return field.value ? "是" : "否";
+        ? field.value.map(referenceLabel).join("、")
+        : field.value
+          ? referenceLabel(field.value)
+          : "";
+    if (field[nodeType] === "boolean") return field.value ? "是" : "否";
     return field.value == null ? "" : String(field.value);
   } catch (cause) {
     throw Error(

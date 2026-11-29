@@ -1,9 +1,14 @@
+import {
+  DomainGroup,
+  type ObjectNode,
+  RecordsNode,
+  Workbench,
+} from "../src/model";
 import { afterEach, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { watch } from "vue";
 import { click, input, render } from "./fixtures/static-host";
 import { field, fixture, object } from "./fixtures/static-model";
-import type { ObjectNode, RecordsNode } from "../src/model";
 
 let wrapper: Awaited<ReturnType<typeof render>> | undefined;
 afterEach(() => {
@@ -12,15 +17,15 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-const section = (key: string, items: ObjectNode[] = []): RecordsNode => ({
-  kind: "records",
-  key,
-  label: key,
-  items,
-  readOnly: true,
-  operations: {},
-  selected: null,
-});
+const section = (key: string, items: ObjectNode[] = []): RecordsNode =>
+  new RecordsNode({
+    key,
+    label: key,
+    items,
+    readOnly: true,
+    operations: {},
+    selected: null,
+  });
 
 function deferred() {
   let resolve!: () => void;
@@ -55,7 +60,7 @@ it("opens an AA window directly from the workbench and confirms switching dirty 
   const aa = shortcut("aa", "第一张单据");
   const next = shortcut("next", "第二张单据");
   const contact = shortcut("contact-link", "联系人入口");
-  model.work.workbench = {
+  model.work.workbench = new Workbench({
     key: "home",
     label: "工作台",
     information: section("信息"),
@@ -67,7 +72,7 @@ it("opens an AA window directly from the workbench and confirms switching dirty 
       [next, { collection: rows, record: second }],
       [contact, { collection: rows, record: other }],
     ]),
-  };
+  });
   wrapper = await render(model);
   const originalUrl = window.location.href;
   const openAA = (index: number) =>
@@ -125,8 +130,12 @@ it("opens an AA window directly from the workbench and confirms switching dirty 
     .get('.zerp-workbench [aria-label="资料"] button')
     .trigger("click");
   await flushPromises();
-  await click("记录");
-  await click("联系人详情");
+  await wrapper
+    .get('.zerp-record-surface[aria-label="记录"] .zerp-record-activate')
+    .trigger("click");
+  await wrapper
+    .get('.zerp-record-surface[aria-label="联系人详情"] .zerp-record-activate')
+    .trigger("click");
   expect(load).toHaveBeenCalledTimes(3);
   expect(loadOther).toHaveBeenCalledExactlyOnceWith("contact");
 });
@@ -146,7 +155,7 @@ it("serializes reads when a record is closed and reopened before its first read 
   const row = object("shortcut", "记录入口", [
     field("title", "名称", "记录入口"),
   ]);
-  model.work.workbench = {
+  model.work.workbench = new Workbench({
     key: "home",
     label: "工作台",
     information: section("信息"),
@@ -154,7 +163,7 @@ it("serializes reads when a record is closed and reopened before its first read 
     reports: section("报表"),
     masters: section("资料"),
     targets: new Map([[row, { collection: rows, record }]]),
-  };
+  });
   wrapper = await render(model);
   const open = () =>
     wrapper!.get('.zerp-workbench [aria-label="单据"] button').trigger("click");
@@ -231,6 +240,7 @@ it("updates only the nested object's comparison values after a nested save", asy
   wrapper = await render(model);
   await click("编辑");
   await input("名称").setValue("父字段已改");
+  await click("子对象");
   await input("子字段").setValue("子字段已改");
   const dialog = wrapper.get('[role="dialog"]');
   const childSave = dialog
@@ -253,6 +263,7 @@ it("updates only the nested object's comparison values after a nested save", asy
   expect(document.querySelector('[aria-label="切换记录？"]')).toBeNull();
 
   await editRecord(0);
+  await click("子对象");
   await input("子字段").setValue("子对象再次修改");
   const parentSave = wrapper
     .get('[role="dialog"] [aria-label="记录操作"]')
@@ -296,13 +307,16 @@ it("loads only the deep-linked collection and reuses it across page changes", as
   first.rows.load = loadFirst;
   second.rows.load = loadSecond;
   first.model.work.members = [
-    { kind: "domain", key: "left", label: "第一个领域", members: [first.rows] },
-    {
-      kind: "domain",
+    new DomainGroup({
+      key: "left",
+      label: "第一个领域",
+      members: [first.rows],
+    }),
+    new DomainGroup({
       key: "right",
       label: "第二个领域",
       members: [second.rows],
-    },
+    }),
   ];
   window.history.replaceState(null, "", "/app/right/rows");
   wrapper = await render(first.model);

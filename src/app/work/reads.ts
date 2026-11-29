@@ -1,3 +1,4 @@
+import { nodeType } from "../../model/node-type";
 // 管理工作区集合、工作台和记录的读取方式，集合和工作台按会话复用。
 import { computed, shallowReactive, shallowRef, toRaw } from "vue";
 import type {
@@ -26,11 +27,11 @@ export type QueryView =
 // Track only the live condition values. The token invalidates retry without
 // copying the query payload or writing a previous value back into the model.
 function trackConditions(node: Node) {
-  if (node.kind === "object") {
+  if (node[nodeType] === "object") {
     node.members.forEach(trackConditions);
-  } else if (node.kind === "records") {
+  } else if (node[nodeType] === "records") {
     node.items.forEach(trackConditions);
-  } else if (node.kind !== "output") {
+  } else if (node[nodeType] !== "output") {
     const value = node.value;
     if (Array.isArray(value)) {
       for (const entry of value) {

@@ -57,7 +57,7 @@ function preset(value: ThemeChoice["preset"]) {
 </script>
 
 <template>
-  <VAppBar name="app-bar" :order="0" :height="appBarHeight">
+  <VAppBar absolute name="app-bar" :order="0" :height="appBarHeight">
     <div class="zerp-shell-toolbar">
       <VBtn
         :id="toggleId"

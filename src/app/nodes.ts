@@ -1,3 +1,4 @@
+import { nodeType } from "../model/node-type";
 // 从静态模型索引节点归属，并根据节点可读性、只读状态和操作资格决定可呈现内容。
 import { computed, toRaw, type InjectionKey, type Ref } from "vue";
 import type {
@@ -12,9 +13,11 @@ import { collectionEntries, workbenchSections } from "./work/structure";
 import { applicationReady, currentModel, sessionState } from "./session";
 
 export const formLocked: InjectionKey<Readonly<Ref<boolean>>> = Symbol();
+export const compactRecordFields: InjectionKey<Readonly<Ref<boolean>>> =
+  Symbol();
 
 export function isCollection(node: NodeOrCollection): node is ListCollection {
-  return "conditions" in node;
+  return node[nodeType] === "collection";
 }
 function indexNodes() {
   const paths = new Map<object, NodeOrCollection[]>();
@@ -27,11 +30,12 @@ function indexNodes() {
     const key = toRaw(node);
     if (paths.has(key)) return;
     paths.set(key, parents);
-    if (node.kind === "object")
+    if (node[nodeType] === "object")
       for (const child of node.members) walk(child, [...parents, node]);
-    else if (node.kind === "records")
+    else if (node[nodeType] === "records")
       for (const item of node.items) walk(item, [...parents, node]);
-    else if (node.kind === "interactions")
+    else if (node[nodeType] === "recordLink") collect(node.target);
+    else if (node[nodeType] === "interactions")
       for (const item of node.items) {
         if ("target" in item) collect(item.target);
         if (item.kind === "menu" || item.kind === "tree")
@@ -175,7 +179,7 @@ export function editable(node: NodeOrCollection) {
 export function independent(node: NodeOrCollection) {
   return (
     ancestors(node).length === 0 ||
-    (!isCollection(node) && node.kind === "object" && editable(node))
+    (node[nodeType] === "object" && editable(node))
   );
 }
 

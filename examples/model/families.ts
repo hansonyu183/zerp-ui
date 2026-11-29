@@ -1,59 +1,66 @@
-import { reactive } from "vue";
-import type {
-  Node,
-  ListCollection,
+import {
+  DecimalField,
   InteractionNode,
+  ListCollection,
+  type Node,
   ObjectNode,
-  Owner,
   OutputNode,
+  type Owner,
+  RecordsNode,
+  TextField,
 } from "@zerp/ui/model";
+import { reactive } from "vue";
 const trace = (name: string) => console.log(`synthetic-call:${name}`);
 const operation = (run: () => void | Promise<void>) => ({
   disabled: false,
   run,
 });
 const text = (key: string, label: string, value: string, readOnly = false) =>
-  reactive({
-    kind: "text" as const,
-    key,
-    label,
-    value,
-    readOnly,
-    required: false,
-  });
+  reactive(
+    new TextField({
+      key,
+      label,
+      value,
+      readOnly,
+      required: false,
+    }),
+  );
 const object = (key: string, label: string, members: Node[]): ObjectNode =>
-  reactive({
-    kind: "object",
-    businessType: key,
-    printable: false,
-    family: "standard",
-    key,
-    label,
-    identity: key,
-    readOnly: false,
-    members,
-    operations: {},
-  });
+  reactive(
+    new ObjectNode({
+      businessType: key,
+      printable: false,
+
+      key,
+      label,
+      identity: key,
+      readOnly: false,
+      members,
+      operations: {},
+    }),
+  );
 const collection = (
   key: string,
   label: string,
   row: ObjectNode,
 ): ListCollection =>
-  reactive({
-    key,
-    label,
-    columns: [
-      { key: row.members[0]!.key, label: row.members[0]!.label ?? "名称" },
-    ],
-    conditions: object(`${key}-conditions`, "查询条件", []),
-    items: [row],
-    selected: null,
-    draft: null,
-    page: 1,
-    pageSize: 20,
-    total: 1,
-    operations: {},
-  });
+  reactive(
+    new ListCollection({
+      key,
+      label,
+      columns: [
+        { key: row.members[0]!.key, label: row.members[0]!.label ?? "名称" },
+      ],
+      conditions: object(`${key}-conditions`, "查询条件", []),
+      items: [row],
+      selected: null,
+      draft: null,
+      page: 1,
+      pageSize: 20,
+      total: 1,
+      operations: {},
+    }),
+  );
 const documentStatus = text("status", "资料状态", "草稿", true);
 export const documentRecord = object("document", "资料", [
   text("title", "资料标题", "候选资料"),
@@ -89,15 +96,14 @@ workflowRecord.workflow = {
 export const workflows = collection("workflows", "流程办理", workflowRecord);
 const batchResult = text("result", "项结果", "待执行", true);
 export const batchRecord = object("batch", "批次", [
-  {
-    kind: "records",
+  new RecordsNode({
     key: "entries",
     label: "批次项",
     readOnly: true,
     items: [object("entry", "批次项", [batchResult])],
     selected: null,
     operations: {},
-  },
+  }),
 ]);
 batchRecord.batch = {
   operations: {
@@ -129,14 +135,15 @@ export const processing = collection(
   "业务处理",
   processingRecord,
 );
-const questions: InteractionNode = reactive({
-  kind: "interactions",
-  key: "questions",
-  label: "查询问题",
-  readOnly: false,
-  value: {},
-  items: [{ kind: "input", id: "factor", label: "计算系数" }],
-});
+const questions: InteractionNode = reactive(
+  new InteractionNode({
+    key: "questions",
+    label: "查询问题",
+    readOnly: false,
+    value: {},
+    items: [{ kind: "input", id: "factor", label: "计算系数" }],
+  }),
+);
 const quantity = text("quantity", "查询数量", "2");
 const result = text("result", "查询合计", "0.00", true);
 export const reportRecord = object("report", "业务查询", [
@@ -246,137 +253,138 @@ const firstSaleName = text("name", "销售名称", "合成销售");
 const sales = [
   object("sale-1", "销售记录", [
     firstSaleName,
-    {
-      kind: "decimal",
+    new DecimalField({
       key: "amount",
       label: "销售金额",
       required: false,
       readOnly: true,
       value: "12345678901234567890.10",
-    },
+    }),
   ]),
   ...Array.from({ length: 29 }, (_, index) =>
     object(`sale-${index + 2}`, "销售记录", [
       text("name", "销售名称", `合成销售${index + 2}`),
-      {
-        kind: "decimal",
+      new DecimalField({
         key: "amount",
         label: "销售金额",
         required: false,
         readOnly: true,
         value: "0.00",
-      },
+      }),
     ]),
   ),
 ];
-export const structuredReport: ListCollection = reactive({
-  ...collection("structured", "结构化报表", sales[0]!),
-  items: sales,
-  columns: [
-    { key: "name", label: "销售名称" },
-    { key: "amount", label: "销售金额" },
-  ],
-  pageSize: 30,
-  total: 60,
-  report: {
-    summary: {
-      caption: "销售总计",
-      values: { amount: "12345678901234567890.10", missing: "无效列合计" },
-    },
-    presentation: {
-      rows: [
-        {
-          rowId: "sale-1",
-          appearance: { bold: true },
-          cells: {
-            amount: { align: "right" },
-            missing: { foreground: "invalid" },
-          },
-        },
-        { rowId: "missing", appearance: { foreground: "invalid" } },
-      ],
-      groups: [
-        {
-          id: "group-1",
-          label: "业务分组",
-          level: 0,
-          firstKey: "sale-1",
-          lastKey: "sale-1",
-          continuedBefore: false,
-          continuedAfter: false,
-          summary: {
-            caption: "分组小计",
-            values: { amount: "12345678901234567890.10" },
-          },
-        },
-        {
-          id: "outside-page",
-          label: "无效报表分组",
-          level: 0,
-          firstKey: "missing",
-          lastKey: "sale-1",
-          continuedBefore: false,
-          continuedAfter: false,
-          summary: { caption: "无效分组小计", values: { amount: "999" } },
-        },
-        {
-          id: "missing-parent",
-          label: "无效报表子组",
-          level: 2,
-          firstKey: "sale-1",
-          lastKey: "sale-1",
-          continuedBefore: false,
-          continuedAfter: false,
-          summary: { caption: "无效子组小计", values: { amount: "999" } },
-        },
-      ],
-    },
-    cells: [
-      {
-        row: sales[0]!,
-        field: "amount",
-        kind: "record",
-        label: "打开合成凭证",
-        target: { collection: details, record: detailRecord },
-        disabled: false,
-      },
-      {
-        row: sales.at(-1)!,
-        field: "name",
-        kind: "record",
-        label: "打开底部凭证",
-        target: { collection: details, record: detailRecord },
-        disabled: false,
-      },
+export const structuredReport: ListCollection = reactive(
+  new ListCollection({
+    ...collection("structured", "结构化报表", sales[0]!),
+    items: sales,
+    columns: [
+      { key: "name", label: "销售名称" },
+      { key: "amount", label: "销售金额" },
     ],
-  },
-});
+    pageSize: 30,
+    total: 60,
+    report: {
+      summary: {
+        caption: "销售总计",
+        values: { amount: "12345678901234567890.10", missing: "无效列合计" },
+      },
+      presentation: {
+        rows: [
+          {
+            rowId: "sale-1",
+            appearance: { bold: true },
+            cells: {
+              amount: { align: "right" },
+              missing: { foreground: "invalid" },
+            },
+          },
+          { rowId: "missing", appearance: { foreground: "invalid" } },
+        ],
+        groups: [
+          {
+            id: "group-1",
+            label: "业务分组",
+            level: 0,
+            firstKey: "sale-1",
+            lastKey: "sale-1",
+            continuedBefore: false,
+            continuedAfter: false,
+            summary: {
+              caption: "分组小计",
+              values: { amount: "12345678901234567890.10" },
+            },
+          },
+          {
+            id: "outside-page",
+            label: "无效报表分组",
+            level: 0,
+            firstKey: "missing",
+            lastKey: "sale-1",
+            continuedBefore: false,
+            continuedAfter: false,
+            summary: { caption: "无效分组小计", values: { amount: "999" } },
+          },
+          {
+            id: "missing-parent",
+            label: "无效报表子组",
+            level: 2,
+            firstKey: "sale-1",
+            lastKey: "sale-1",
+            continuedBefore: false,
+            continuedAfter: false,
+            summary: { caption: "无效子组小计", values: { amount: "999" } },
+          },
+        ],
+      },
+      cells: [
+        {
+          row: sales[0]!,
+          field: "amount",
+          kind: "record",
+          label: "打开合成凭证",
+          target: { collection: details, record: detailRecord },
+          disabled: false,
+        },
+        {
+          row: sales.at(-1)!,
+          field: "name",
+          kind: "record",
+          label: "打开底部凭证",
+          target: { collection: details, record: detailRecord },
+          disabled: false,
+        },
+      ],
+    },
+  }),
+);
 structuredReport.conditions.members = [text("period", "查询期间", "2026-11")];
 structuredReport.operations.query = operation(async () => {
   trace("structured.query");
 });
 const outputResult = text("result", "打印结果", "未确认", true);
-const sheet: OutputNode = reactive({
-  kind: "output",
-  key: "sheet",
-  label: "打印内容",
-  readOnly: false,
-  value: null,
-  operations: {
-    print: operation(async () => {
-      trace("output.print");
-      outputResult.value = "等待打印确认";
-    }),
-    confirmPrinted: operation(async () => {
-      trace("output.confirmPrinted");
-      outputResult.value = "已确认打印";
-    }),
-    confirmNotPrinted: operation(async () => {
-      trace("output.confirmNotPrinted");
-      outputResult.value = "已确认未打印";
-    }),
-  },
-});
+const sheet: OutputNode = reactive(
+  new OutputNode({
+    key: "sheet",
+    label: "打印内容",
+    readOnly: false,
+    value: null,
+    operations: {
+      print: operation(async () => {
+        trace("output.print");
+        outputResult.value = "等待打印确认";
+      }),
+      confirmPrinted: operation(async () => {
+        trace("output.confirmPrinted");
+        outputResult.value = "已确认打印";
+      }),
+      confirmNotPrinted: operation(async () => {
+        trace("output.confirmNotPrinted");
+        outputResult.value = "已确认未打印";
+      }),
+    },
+  }),
+);
 export const outputRecord = object("output", "打印办理", [outputResult, sheet]);
 outputRecord.output = {
   operations: {

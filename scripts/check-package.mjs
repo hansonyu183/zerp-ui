@@ -14,11 +14,13 @@ import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
-import { chromium } from "@playwright/test";
+import { chromium, webkit } from "@playwright/test";
 import { applicationAlignmentSmoke } from "./application-alignment-smoke.mjs";
 import { authAlignmentSmoke } from "./auth-alignment-smoke.mjs";
 import { directModelSmoke } from "./direct-model-smoke.mjs";
 import { uiPreferencesSmoke } from "./ui-preferences-smoke.mjs";
+import { recordWindowSmoke } from "./record-window-smoke.mjs";
+import { voucherWindowSmoke } from "./voucher-window-smoke.mjs";
 import { templatePrintSmoke } from "./template-print-smoke.mjs";
 async function modelSmoke(page) {
   const model = await directModelSmoke(page);
@@ -43,21 +45,39 @@ const printScenario = {
   smoke: templatePrintSmoke,
   check: "template print preview and Chromium PDF output",
 };
-const scenario = process.argv.includes("--print-template")
-  ? printScenario
-  : process.argv.includes("--ui-preferences")
+const recordWindowScenario = {
+  name: "record-window",
+  async smoke(page) {
+    return [
+      ...(await recordWindowSmoke(page)),
+      ...(await voucherWindowSmoke(page)),
+    ];
+  },
+  check: "shared object, owned detail and VOU windows",
+};
+const scenario = process.argv.includes("--record-window")
+  ? recordWindowScenario
+  : process.argv.includes("--voucher")
     ? {
-        name: "ui-preferences",
-        smoke: uiPreferencesSmoke,
-        check: "UI preferences interactions and layout",
+        name: "voucher",
+        smoke: voucherWindowSmoke,
+        check: "shared VOU window and child creation",
       }
-    : process.argv.includes("--auth-alignment")
-      ? {
-          name: "auth-alignment",
-          smoke: authAlignmentSmoke,
-          check: "authentication layout and actions",
-        }
-      : modelScenario;
+    : process.argv.includes("--print-template")
+      ? printScenario
+      : process.argv.includes("--ui-preferences")
+        ? {
+            name: "ui-preferences",
+            smoke: uiPreferencesSmoke,
+            check: "UI preferences interactions and layout",
+          }
+        : process.argv.includes("--auth-alignment")
+          ? {
+              name: "auth-alignment",
+              smoke: authAlignmentSmoke,
+              check: "authentication layout and actions",
+            }
+          : modelScenario;
 
 function outputPath(flag) {
   const index = process.argv.indexOf(flag);
@@ -69,7 +89,7 @@ function outputPath(flag) {
 const releaseEvidenceDir = outputPath("--release-evidence-dir");
 const evidencePath = outputPath("--evidence");
 const scenarios = releaseEvidenceDir
-  ? [modelScenario, printScenario]
+  ? [modelScenario, printScenario, recordWindowScenario]
   : [scenario];
 const exampleName = "model";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -216,7 +236,7 @@ run(
   [
     "--input-type=module",
     "--eval",
-    "import assert from 'node:assert/strict'; import * as model from '@zerp/ui/model'; assert.deepEqual(Object.keys(model), []);",
+    "import assert from 'node:assert/strict'; import * as model from '@zerp/ui/model'; assert.ok(Object.values(model).every((constructor) => typeof constructor === 'function')); const label = new model.LabelField({ key: 'number', label: '单号', value: 'AA01' }); assert.ok(!('kind' in label)); assert.equal(label.value, 'AA01');",
   ],
   consumer,
 );
@@ -306,7 +326,9 @@ try {
     configFile: join(exampleRoot, "vite.config.ts"),
     preview: { host: "127.0.0.1", port: 0, strictPort: false },
   });
-  browser = await chromium.launch({
+  browser = await (
+    process.argv.includes("--webkit") ? webkit : chromium
+  ).launch({
     headless: true,
     downloadsPath: join(dir, "downloads"),
   });

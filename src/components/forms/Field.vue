@@ -1,18 +1,26 @@
 <script setup lang="ts">
-import { formLocked, readable as nodeReadable } from "../../app/nodes";
+import { nodeType } from "../../model/node-type";
+import {
+  compactRecordFields,
+  formLocked,
+  readable as nodeReadable,
+} from "../../app/nodes";
 import { computed, inject } from "vue";
 import {
   VCheckbox,
+  VDateInput,
   VFileInput,
   VTextField,
   VTextarea,
   VSelect,
 } from "vuetify/components";
-import { useDisplay } from "vuetify";
+import { useDate, useDisplay } from "vuetify";
 import type { FieldNode, ReferenceValue } from "../../model/business-model";
 import type { ReferenceAdapter } from "./reference-directory";
+import LabelField from "./LabelField.vue";
 import ReferencePicker from "./ReferencePicker.vue";
-import { formatField } from "./model-format";
+import CascadePicker from "./CascadePicker.vue";
+import { currencySymbol, formatField, referenceLabel } from "./model-format";
 import Feedback from "../feedback/Feedback.vue";
 import FeedbackRegion from "../feedback/FeedbackRegion.vue";
 const props = defineProps<{
@@ -22,27 +30,67 @@ const props = defineProps<{
   publicAuth?: boolean;
 }>();
 const locked = inject(formLocked, undefined);
+const compactRecord = inject(compactRecordFields, undefined);
 const readOnly = computed(() => props.readOnly || props.node.readOnly);
 const disabled = computed(() => readOnly.value || locked?.value);
 const { xs } = useDisplay();
+const calendar = useDate();
+const dateValue = computed(() => {
+  if (props.node[nodeType] !== "date" || !props.node.value) return null;
+  const date = new Date(`${props.node.value}T00:00:00`);
+  return Number.isFinite(date.getTime()) ? date : null;
+});
+const localDateTime = computed(() => {
+  if (props.node[nodeType] !== "datetime" || !props.node.value) return "";
+  const date = new Date(props.node.value);
+  if (!Number.isFinite(date.getTime())) return "";
+  date.setUTCMinutes(date.getUTCMinutes() - date.getTimezoneOffset());
+  return date.toISOString().slice(0, -1);
+});
 const wrapReadOnlyText = computed(
   () =>
     xs.value &&
     readOnly.value &&
-    (props.node.kind === "text" || props.node.kind === "longText"),
+    (props.node[nodeType] === "text" || props.node[nodeType] === "longText"),
+);
+const labelField = computed(() =>
+  props.node[nodeType] === "label" ? props.node : null,
+);
+const selectField = computed(() =>
+  props.node[nodeType] === "select" ? props.node : null,
+);
+const cascadeField = computed(() =>
+  props.node[nodeType] === "cascadeReference" ? props.node : null,
+);
+const fileField = computed(() =>
+  props.node[nodeType] === "attachments" ? props.node : null,
+);
+const dateField = computed(() =>
+  props.node[nodeType] === "date" ? props.node : null,
 );
 const secret = computed(() =>
-  props.node.kind === "secret" ? props.node : null,
+  props.node[nodeType] === "secret" ? props.node : null,
 );
 const reference = computed(() =>
-  props.node.kind === "reference" || props.node.kind === "treeReference"
+  props.node[nodeType] === "reference" ||
+  props.node[nodeType] === "treeReference" ||
+  props.node[nodeType] === "tableReference"
     ? props.node
     : null,
 );
+const fixedOptions = computed<
+  readonly (ReferenceValue & { selectable?: boolean })[]
+>(() => selectField.value?.options ?? []);
 const display = computed(() => {
-  if (!readOnly.value) return {};
+  const node = props.node;
   try {
-    return { value: formatField(props.node) };
+    if (disabled.value && compactRecord?.value && node[nodeType] === "date") {
+      formatField(node);
+      return { value: node.value.replaceAll("-", "") };
+    }
+    if (disabled.value) return { value: formatField(node) };
+    if (node[nodeType] === "money") return { symbol: currencySymbol(node) };
+    return {};
   } catch (cause) {
     return {
       value: "",
@@ -80,35 +128,63 @@ const adapter = computed<ReferenceAdapter>(() => {
 function setValue(value: unknown) {
   if (disabled.value) return;
   const node = props.node;
-  if (node.kind === "boolean") node.value = Boolean(value);
-  else if (node.kind === "integer")
+  if (node[nodeType] === "boolean") node.value = Boolean(value);
+  else if (node[nodeType] === "datetime") {
+    if (!value) node.value = "";
+    else {
+      const date = new Date(String(value));
+      if (Number.isFinite(date.getTime())) node.value = date.toISOString();
+    }
+  } else if (node[nodeType] === "integer")
     node.value = value === "" || value == null ? null : Number(value);
-  else if (node.kind === "attachments")
+  else if (node[nodeType] === "attachments")
     node.value = Array.isArray(value)
       ? value
       : value instanceof File
         ? [value]
         : [];
-  else if (node.kind === "reference" || node.kind === "treeReference") {
+  else if (node[nodeType] === "cascadeReference")
+    node.value = value as ReferenceValue[];
+  else if (
+    node[nodeType] === "reference" ||
+    node[nodeType] === "treeReference" ||
+    node[nodeType] === "tableReference" ||
+    node[nodeType] === "select"
+  ) {
     if (node.multiple)
       node.value = Array.isArray(value)
         ? value.map((item: ReferenceValue) => ({
             id: item.id,
-            label: item.label,
+            name: item.name,
           }))
         : [];
     else {
       const item = Array.isArray(value)
         ? null
         : (value as ReferenceValue | null);
-      node.value = item ? { id: item.id, label: item.label } : null;
+      node.value = item ? { id: item.id, name: item.name } : null;
     }
-  } else if (node.kind !== "secret")
+  } else if (
+    node[nodeType] !== "secret" &&
+    node[nodeType] !== "recordLink" &&
+    node[nodeType] !== "collectionLink"
+  )
     node.value = value == null ? "" : String(value);
 }
+function setDate(value: unknown) {
+  if (value == null) setValue("");
+  else if (value instanceof Date && Number.isFinite(value.getTime()))
+    setValue(calendar.toISO(value).padStart(10, "0"));
+}
+const dateDisplay = computed(() =>
+  compactRecord?.value
+    ? (date: unknown) => calendar.toISO(date).replaceAll("-", "")
+    : undefined,
+);
 </script>
 <template>
-  <div v-if="secret">
+  <LabelField v-if="labelField" :field="labelField" />
+  <div v-else-if="secret">
     <VSelect
       density="compact"
       hide-details
@@ -137,7 +213,7 @@ function setValue(value: unknown) {
     />
   </div>
   <VCheckbox
-    v-else-if="node.kind === 'boolean'"
+    v-else-if="node[nodeType] === 'boolean'"
     density="compact"
     hide-details
     :label="node.label ?? undefined"
@@ -148,28 +224,55 @@ function setValue(value: unknown) {
   <ReferencePicker
     v-else-if="reference"
     :adapter="adapter"
-    :options="reference.options"
+    :options="reference.options ?? []"
+    :search-candidates="reference.search"
+    :columns="'columns' in reference ? reference.columns : undefined"
     :scope="scope"
     :label="node.label ?? ''"
     :model-value="reference.value"
+    :required="reference.required"
     :multiple="reference.multiple"
-    :tree="reference.kind === 'treeReference'"
+    :tree="reference[nodeType] === 'treeReference'"
     :disabled="disabled"
     :disabled-reason="loadDisabled ? '当前不能读取候选值。' : undefined"
     @update:model-value="setValue"
   />
+  <VSelect
+    v-else-if="selectField"
+    :label="node.label"
+    :aria-label="node.label"
+    :model-value="selectField.value"
+    :items="fixedOptions"
+    :item-title="referenceLabel"
+    item-value="id"
+    :item-props="(item) => ({ disabled: item.selectable === false })"
+    :multiple="selectField.multiple"
+    :disabled="disabled"
+    :required="selectField.required"
+    return-object
+    clearable
+    hide-details
+    density="compact"
+    @update:model-value="setValue"
+  />
+  <CascadePicker
+    v-else-if="cascadeField"
+    :node="cascadeField"
+    :disabled="disabled"
+    @select="setValue"
+  />
   <VFileInput
-    v-else-if="node.kind === 'attachments'"
+    v-else-if="fileField"
     density="compact"
     hide-details
     :label="node.label ?? undefined"
-    :model-value="node.value"
-    :multiple="node.multiple"
+    :model-value="fileField.value"
+    :multiple="fileField.multiple"
     :disabled="disabled"
     @update:model-value="setValue"
   />
   <VTextarea
-    v-else-if="node.kind === 'longText' || wrapReadOnlyText"
+    v-else-if="node[nodeType] === 'longText' || wrapReadOnlyText"
     :auto-grow="wrapReadOnlyText"
     :rows="wrapReadOnlyText ? 1 : undefined"
     :class="{ 'zerp-readonly-text': wrapReadOnlyText }"
@@ -181,6 +284,21 @@ function setValue(value: unknown) {
     :readonly="disabled"
     @update:model-value="setValue"
   />
+  <VDateInput
+    v-else-if="dateField && !disabled"
+    density="compact"
+    hide-details
+    prepend-icon=""
+    append-inner-icon="$calendar"
+    :input-format="compactRecord ? 'yyyyMMdd' : 'yyyy-MM-dd'"
+    :display-format="dateDisplay"
+    clearable
+    :label="node.label"
+    :aria-label="node.label"
+    :required="dateField.required"
+    :model-value="dateValue"
+    @update:model-value="setDate"
+  />
   <div v-else>
     <VTextField
       density="compact"
@@ -188,23 +306,32 @@ function setValue(value: unknown) {
       :label="node.label ?? undefined"
       :aria-label="node.label ?? undefined"
       :model-value="
-        disabled && ['date', 'datetime', 'decimal'].includes(node.kind)
+        disabled &&
+        ['date', 'datetime', 'decimal', 'money'].includes(node[nodeType])
           ? display.value
-          : node.value
+          : node[nodeType] === 'datetime'
+            ? localDateTime
+            : node.value
       "
       :type="
-        node.kind === 'password'
+        node[nodeType] === 'password'
           ? 'password'
           : disabled
             ? 'text'
-            : node.kind === 'date'
-              ? 'date'
-              : node.kind === 'integer'
+            : node[nodeType] === 'datetime'
+              ? 'datetime-local'
+              : node[nodeType] === 'integer'
                 ? 'number'
                 : 'text'
       "
-      :inputmode="node.kind === 'decimal' ? 'decimal' : undefined"
-      :required="node.required"
+      :inputmode="
+        node[nodeType] === 'decimal' || node[nodeType] === 'money'
+          ? 'decimal'
+          : undefined
+      "
+      :prefix="display.symbol"
+      :step="node[nodeType] === 'datetime' ? '0.001' : undefined"
+      :required="'required' in node && node.required"
       :readonly="disabled"
       @update:model-value="setValue"
     />

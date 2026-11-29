@@ -1,3 +1,9 @@
+import {
+  Category,
+  DomainGroup,
+  DomainSection,
+  ListCollection,
+} from "../src/model";
 import { afterEach, expect, it } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { reactive } from "vue";
@@ -18,7 +24,10 @@ it("uses array order for root links and domain tabs even with numeric keys", asy
   other.key = "1";
   other.label = "第二领域";
   f.model.work.members = [
-    { ...domainOf(f.rows, "第一领域"), members: [f.rows, second] },
+    new DomainGroup({
+      ...domainOf(f.rows, "第一领域"),
+      members: [f.rows, second],
+    }),
     domainOf(other),
   ];
   route(null);
@@ -36,8 +45,14 @@ it("uses array order for root links and domain tabs even with numeric keys", asy
 });
 it("resolves sidebar, collection tab and brand links against the router base", async () => {
   const { model, rows } = fixture();
-  const contacts = { ...fixture().rows, key: "contacts", label: "联系人" };
-  model.work.members = [{ ...domainOf(rows), members: [rows, contacts] }];
+  const contacts = new ListCollection({
+    ...fixture().rows,
+    key: "contacts",
+    label: "联系人",
+  });
+  model.work.members = [
+    new DomainGroup({ ...domainOf(rows), members: [rows, contacts] }),
+  ];
   const base = document.createElement("base");
   base.href = "/suite/";
   const previous = window.location.pathname;
@@ -63,27 +78,40 @@ it("resolves sidebar, collection tab and brand links against the router base", a
 });
 it("derives ordered domain links and folded sections, preserving page titles and real links", async () => {
   const f = fixture();
-  const second = { ...f.rows, key: "second", label: "AC 业务入口" };
-  const stopped = { ...f.rows, key: "history", label: "历史集合" };
+  const second = new ListCollection({
+    ...f.rows,
+    key: "second",
+    label: "AC 业务入口",
+  });
+  const stopped = new ListCollection({
+    ...f.rows,
+    key: "history",
+    label: "历史集合",
+  });
   f.model.work.members = [
-    { ...f.rows, key: "historyContext", label: "历史上下文" },
-    {
-      kind: "category",
+    new ListCollection({
+      ...f.rows,
+      key: "historyContext",
+      label: "历史上下文",
+    }),
+    new Category({
       key: "main",
       label: "单据",
       members: [
-        {
-          kind: "section",
+        new DomainSection({
           key: "a",
           label: "A 分类",
           members: [
-            { ...domainOf(stopped), hiddenFromNavigation: true },
+            new DomainGroup({
+              ...domainOf(stopped),
+              hiddenFromNavigation: true,
+            }),
             domainOf(f.rows, "AB 业务入口"),
             domainOf(second),
           ],
-        },
+        }),
       ],
-    },
+    }),
   ];
   route(null);
   wrapper = await render(f.model);
@@ -113,7 +141,11 @@ it("derives ordered domain links and folded sections, preserving page titles and
 });
 it("rechecks stale links against permissions and owner without remapping removed indexes", async () => {
   const f = fixture();
-  const second = { ...f.rows, key: "second", label: "第二集合" };
+  const second = new ListCollection({
+    ...f.rows,
+    key: "second",
+    label: "第二集合",
+  });
   f.model.work.members.push(domainOf(second));
   wrapper = await render(f.model);
   const oldLink = wrapper
@@ -131,34 +163,34 @@ it("rechecks stale links against permissions and owner without remapping removed
 });
 it("prunes unauthorized roots, empty sections and groups, and falls back through sections in declared order", async () => {
   const f = fixture();
-  const blocked = { ...f.rows, key: "blocked", label: "不可见集合" };
+  const blocked = new ListCollection({
+    ...f.rows,
+    key: "blocked",
+    label: "不可见集合",
+  });
   f.model.work.members = [
-    {
-      kind: "category",
+    new Category({
       key: "hidden",
       label: "空组",
       members: [domainOf(blocked)],
-    },
-    {
-      kind: "category",
+    }),
+    new Category({
       key: "visible",
       label: "有权组",
       members: [
-        { kind: "section", key: "empty", label: "空分类", members: [] },
-        {
-          kind: "section",
+        new DomainSection({ key: "empty", label: "空分类", members: [] }),
+        new DomainSection({
           key: "denied",
           label: "撤权分类",
           members: [domainOf(blocked)],
-        },
-        {
-          kind: "section",
+        }),
+        new DomainSection({
           key: "allowed",
           label: "获权分类",
           members: [domainOf(f.rows)],
-        },
+        }),
       ],
-    },
+    }),
   ];
   blocked.readable = false;
   route(null);
@@ -181,12 +213,13 @@ it("keeps domain collections independently authorized, queried and saved on requ
   other.rows.label = "联系人";
   const standalone = fixture().rows;
   standalone.key = "standalone";
-  const domain = reactive({
-    kind: "domain" as const,
-    key: "customers",
-    label: "客户领域",
-    members: [f.rows, other.rows],
-  });
+  const domain = reactive(
+    new DomainGroup({
+      key: "customers",
+      label: "客户领域",
+      members: [f.rows, other.rows],
+    }),
+  );
   f.model.work.members = [domain, standalone];
   other.rows.readable = false;
   standalone.readable = false;
@@ -235,12 +268,13 @@ it("keeps domain collections independently authorized, queried and saved on requ
 
 it("invalidates removed domain collections and their stale navigation links", async () => {
   const f = fixture();
-  const domain = reactive({
-    kind: "domain" as const,
-    key: "domain",
-    label: "领域",
-    members: [f.rows],
-  });
+  const domain = reactive(
+    new DomainGroup({
+      key: "domain",
+      label: "领域",
+      members: [f.rows],
+    }),
+  );
   f.model.work.members = [domain];
   wrapper = await render(f.model);
   const oldLink = wrapper.find("nav a");
@@ -258,12 +292,11 @@ it("uses Material domain tabs with real links and preserves each collection cont
   second.rows.key = "contacts";
   second.rows.label = "联系人";
   f.model.work.members = [
-    {
-      kind: "domain",
+    new DomainGroup({
       key: "customerDomain",
       label: "客户领域",
       members: [f.rows, second.rows],
-    },
+    }),
   ];
   wrapper = await render(f.model);
   const tabs = wrapper.get('[role="tablist"][aria-label="客户领域"]');

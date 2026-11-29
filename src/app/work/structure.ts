@@ -1,3 +1,4 @@
+import { nodeType } from "../../model/node-type";
 // 路由、侧栏、节点归属共用模型中的静态层级与顺序。
 import { computed } from "vue";
 import type {
@@ -18,12 +19,12 @@ type DomainEntry = {
 export const workGroups = computed(() =>
   (currentModel.value?.work.members ?? []).map((member) => {
     const domains: DomainEntry[] = [];
-    if ("kind" in member) {
-      if (member.kind === "domain")
+    if (member[nodeType] !== "collection") {
+      if (member[nodeType] === "domain")
         domains.push({ domain: member, path: [member.key] });
       else {
         for (const child of member.members) {
-          if (child.kind === "domain")
+          if (child[nodeType] === "domain")
             domains.push({ domain: child, path: [member.key, child.key] });
           else
             for (const domain of child.members)
@@ -44,7 +45,7 @@ export const collectionEntries = computed(() =>
     path: string[];
     domain?: DomainGroup;
   }>(({ member, domains }) => {
-    if (!("kind" in member))
+    if (member[nodeType] === "collection")
       return [{ collection: member, path: [member.key], domain: undefined }];
     return domains.flatMap(({ domain, path }) =>
       domain.members.map((collection) => ({

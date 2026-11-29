@@ -195,3 +195,30 @@ void [
   domainBlocks,
   BusinessApplication,
 ];
+
+import { DateField, LabelField, ObjectNode } from "@zerp/ui/model";
+const label = new LabelField({ key: "number", label: "单号", value: "AA01" });
+const dateInput = {
+  key: "date",
+  label: "日期",
+  value: "2026-11-29",
+  readOnly: false,
+  required: false,
+};
+const date = new DateField(dateInput);
+new ObjectNode({
+  key: "header",
+  label: "表头",
+  identity: null,
+  printable: false,
+  readOnly: false,
+  members: [label, date],
+  operations: {},
+});
+// @ts-expect-error Business nodes are instances constructed by the UI library.
+const unconstructedDate: DateField = dateInput;
+// @ts-expect-error The constructor owns the field category.
+new DateField({ ...dateInput, kind: "date" });
+// @ts-expect-error Instances have no public kind property.
+void label.kind;
+void unconstructedDate;

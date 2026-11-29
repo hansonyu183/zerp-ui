@@ -2,7 +2,7 @@
 
 由 `docs/ui-preferences.coverage.json` 与原规范生成；修改清单后运行 `pnpm check:ui-preferences:inventory --write`。本文件不维护第二套规范或正式实施状态，工单见 [#159](https://github.com/hansonyu183/zerp-ui/issues/159)。
 
-共 57 条：42 条有自动断言映射（均为部分覆盖），15 条尚无自动断言。映射存在不代表本次执行通过，也不代表整条符合；执行结果以本次命令退出码、Vitest 报告及 tgz evidence.json 为准。
+共 65 条：51 条有自动断言映射（均为部分覆盖），14 条尚无自动断言。映射存在不代表本次执行通过，也不代表整条符合；执行结果以本次命令退出码、Vitest 报告及 tgz evidence.json 为准。
 
 验证策略：流程条款由任务审查；消费者专属条款由真实消费者验收；文案及常规 UI 语义审查由 Agent 按现有要求判断，不逐项询问用户；仅业务含义不明或需改变已确认要求时，在完成其余开发后按 UI-GOV-06 留一份交付清单。本库检查使用合成模型，不是实际 OIT/ZERP API/E2E。定向检查不是数学证明或全状态穷举。
 
@@ -24,7 +24,7 @@
 | UI-THEME-04 | [unit-buttons](#unit-buttons)、[package-theme](#package-theme)、[package-auth-alignment](#package-auth-alignment) | 覆盖公开业务按钮层级、代表性主题响应及登录按钮宽度；各认证状态、业务族和弹层的按钮呈现尚未逐路径穷举。 |
 | UI-THEME-05 | [package-layout](#package-layout) | 覆盖表格12px及手机编辑输入16px；正文、菜单、导航、反馈及认证品牌字号与其他标题尚未逐类验证。 |
 | UI-THEME-06 | [package-layout](#package-layout)、[package-auth-alignment](#package-auth-alignment)、[package-mobile-detail-close](#package-mobile-detail-close)、[package-related-navigation](#package-related-navigation) | 覆盖代表性桌面动作、48px 顶栏、手机登录触控、认证与业务内容区留白、390px 客户工具栏同排、详情关闭和关联链接。登录卡片阴影、不同字段数量及窄屏换行情形另核对。 |
-| UI-SHELL-01 | [package-layout](#package-layout)、[package-application-alignment](#package-application-alignment) | 只测编辑弹层和顶栏；滚动、菜单、抽屉遮罩、消息及其他弹层边界待补。 |
+| UI-SHELL-01 | [package-layout](#package-layout)、[package-application-alignment](#package-application-alignment)、[package-object-window](#package-object-window) | 合成对象窗口验证固定顶底栏与短视口。真实设备的软键盘及宿主嵌入组合另行验收。 |
 | UI-SHELL-02 | [unit-home-link](#unit-home-link) | 品牌区首页链接及库内导航有断言。顶栏完整子项顺序与品牌内容尚未逐项检查。 |
 | UI-SHELL-03 | [unit-shell](#unit-shell)、[package-application-alignment](#package-application-alignment) | 慢页面读取期间账户菜单可达有断言，独立安装场景覆盖账户菜单及账户设置页面边界。窄屏文字收起尚未定向检查。 |
 | UI-SHELL-04 | [package-related-navigation](#package-related-navigation) | 核对代表性关联目的集合的可见标题；所有导航目标和业务名称重复仍需按路径审查。 |
@@ -34,29 +34,37 @@
 | UI-DESKTOP-01 | [package-layout](#package-layout) | 仅代表表格存在/字号；字段完整性与超宽策略未穷举，尽量避免横滚处理方式由 Agent 按现有要求判断，见Q3。 |
 | UI-DESKTOP-02 | [unit-actions](#unit-actions)、[package-layout](#package-layout) | 第二操作列有断言；排序必须在相关表头且不占筛选栏尚无定向证据。 |
 | UI-DESKTOP-03 | [package-reference-feedback](#package-reference-feedback) | 表格内编辑简洁模式及字段校验前后行高尚无公开浏览器断言。 |
-| UI-MOBILE-01 | [package-layout](#package-layout)、[unit-actions](#unit-actions)、[package-application-alignment](#package-application-alignment) | 覆盖代表性卡片字段、细边框样式及无横向溢出。各主题表面色、合计、完整身份、选择及适用明细尚未全部验证。 |
+| UI-MOBILE-01 | [package-layout](#package-layout)、[unit-actions](#unit-actions)、[package-application-alignment](#package-application-alignment)、[package-object-window](#package-object-window) | 合成模型覆盖列表卡片、普通对象逐行操作和桌面明细表。各主题表面色、全部权限及设备组合未穷举。 |
 | UI-MOBILE-02 | 无自动断言 | 流式短字段同排、长值换行、名称和值同行尚无几何断言；样本由 Agent 按现有要求选择，见Q3。 |
 | UI-MOBILE-03 | 无自动断言 | 首行左右对齐/缺省稳定、全选文字/数量/半选/禁用尚无直接宿主定向证据。 |
+| UI-MOBILE-04 | [unit-vou-window](#unit-vou-window)、[package-vou-window](#package-vou-window) | 公开 App 的合成 VOU 验证移动窗口、业务区块标签、所属明细及窗口状态。真实业务字段与权限组合另行验收。 |
 | UI-ACTION-01 | [unit-actions](#unit-actions)、[unit-mobile-action-overflow](#unit-mobile-action-overflow) | 操作可用性、手机详情主操作与更多入口有代表性证据；图标语义及各类宽度和流程组合未穷举。 |
 | UI-ACTION-02 | [unit-actions](#unit-actions)、[package-layout](#package-layout) | 手机短文字已验，桌面图标及hover/focus hint尚未完整验证。 |
 | UI-ACTION-03 | [unit-actions](#unit-actions)、[unit-review](#unit-review)、[package-readonly-reference-feedback](#package-readonly-reference-feedback)、[package-save-qualification](#package-save-qualification)、[package-auth-alignment](#package-auth-alignment)、[unit-auth-session-actions](#unit-auth-session-actions)、[unit-available-operations](#unit-available-operations)、[unit-operation-pending](#unit-operation-pending)、[unit-reference-sync-load](#unit-reference-sync-load) | 覆盖代表性撤权、禁用、查询及保存的运行中互斥、按回调返回值呈现忙碌、匿名登录操作。互斥覆盖未穷举全部后端回调。 |
 | UI-ACTION-04 | 无自动断言 | 新增各入口、标题与成功提示的一致性，以及其他动作文案尚无统一断言。 |
-| UI-FORM-01 | [unit-model](#unit-model)、[unit-review](#unit-review)、[package-mobile-readonly-values](#package-mobile-readonly-values) | 直接编辑、复杂结构和手机只读长值有代表用例；查看、新增与编辑的完整字段顺序组合未穷举。 |
-| UI-FORM-02 | [unit-overlay](#unit-overlay)、[package-layout](#package-layout)、[package-application-alignment](#package-application-alignment)、[package-mobile-detail-close](#package-mobile-detail-close) | 手机长详情的焦点、筛选、页码及非零滚动有代表用例。弹层标题分隔线及其主题响应尚无独立断言，所有新增及复杂弹层路径未穷举。 |
-| UI-FORM-03 | [unit-login-fields](#unit-login-fields)、[package-layout](#package-layout)、[package-auth-alignment](#package-auth-alignment)、[package-field-alignment](#package-field-alignment)、[package-application-alignment](#package-application-alignment)、[package-mobile-readonly-values](#package-mobile-readonly-values) | 覆盖固定登录字段顺序、认证品牌、同列输入、代表性编辑弹层标题与正文的对齐，以及合成业务导航、账户和工作台的代表性桌面手机布局。真实消费者和全部字段、尺寸及隐藏状态组合未穷举。 |
-| UI-FORM-04 | [unit-tabs](#unit-tabs)、[package-layout](#package-layout)、[unit-review](#unit-review)、[unit-domain-tabs](#unit-domain-tabs)、[package-domain-tabs](#package-domain-tabs) | 领域Tab顺序、显式查询、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。 |
-| UI-FORM-05 | [unit-tabs](#unit-tabs)、[unit-review](#unit-review)、[unit-reactivity](#unit-reactivity)、[unit-ordered-navigation](#unit-ordered-navigation)、[unit-owned-detail-members](#unit-owned-detail-members)、[package-owned-detail-members](#package-owned-detail-members)、[unit-readable-columns](#unit-readable-columns) | 逐行权限差异、空值和零值、空态及结构错误反馈有公开源码入口断言。独立安装的桌面及手机检查覆盖标题和顺序，真实消费者及其它字段组合另验收。 |
-| UI-FORM-06 | [unit-model](#unit-model)、[unit-tabs](#unit-tabs)、[unit-review](#unit-review)、[package-tab-input](#package-tab-input)、[package-full](#package-full)、[unit-domain](#unit-domain)、[unit-domain-tabs](#unit-domain-tabs)、[package-domain-tabs](#package-domain-tabs) | 领域Tab顺序、按需读取、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。 |
+| UI-ACTION-05 | [unit-voucher-undo](#unit-voucher-undo)、[unit-vou-window](#unit-vou-window)、[package-vou-window](#package-vou-window) | 合成 VOU 验证上下级窗口、恢复与关闭、撤销及标题图标单排。真实单据流程和权限组合另行验收。 |
+| UI-FORM-01 | [unit-model](#unit-model)、[unit-review](#unit-review)、[package-mobile-readonly-values](#package-mobile-readonly-values)、[unit-display-label](#unit-display-label)、[package-vou-window](#package-vou-window) | 直接编辑、复杂结构和手机只读长值有代表用例；查看、新增与编辑的完整字段顺序组合未穷举。 |
+| UI-FORM-02 | [unit-overlay](#unit-overlay)、[package-layout](#package-layout)、[package-application-alignment](#package-application-alignment)、[package-mobile-detail-close](#package-mobile-detail-close)、[package-object-window](#package-object-window) | 手机长详情的焦点、筛选、页码及非零滚动有代表用例。弹层标题分隔线及其主题响应尚无独立断言，所有新增及复杂弹层路径未穷举。 |
+| UI-FORM-03 | [unit-login-fields](#unit-login-fields)、[package-layout](#package-layout)、[package-auth-alignment](#package-auth-alignment)、[package-field-alignment](#package-field-alignment)、[package-application-alignment](#package-application-alignment)、[package-mobile-readonly-values](#package-mobile-readonly-values)、[package-object-window](#package-object-window) | 覆盖固定登录字段顺序、认证品牌、同列输入、代表性编辑弹层标题与正文的对齐，以及合成业务导航、账户和工作台的代表性桌面手机布局。真实消费者和全部字段、尺寸及隐藏状态组合未穷举。 |
+| UI-FORM-04 | [unit-tabs](#unit-tabs)、[package-layout](#package-layout)、[unit-review](#unit-review)、[unit-domain-tabs](#unit-domain-tabs)、[package-domain-tabs](#package-domain-tabs)、[package-object-window](#package-object-window) | 领域Tab顺序、显式查询、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。 |
+| UI-FORM-05 | [unit-tabs](#unit-tabs)、[unit-review](#unit-review)、[unit-reactivity](#unit-reactivity)、[unit-ordered-navigation](#unit-ordered-navigation)、[unit-owned-detail-members](#unit-owned-detail-members)、[package-owned-detail-members](#package-owned-detail-members)、[unit-readable-columns](#unit-readable-columns)、[package-object-window](#package-object-window) | 逐行权限差异、空值和零值、空态及结构错误反馈有公开源码入口断言。独立安装覆盖桌面列、手机编辑字段和归属操作，真实消费者及其它字段组合另验收。 |
+| UI-FORM-06 | [unit-model](#unit-model)、[unit-tabs](#unit-tabs)、[unit-review](#unit-review)、[package-tab-input](#package-tab-input)、[package-full](#package-full)、[unit-domain](#unit-domain)、[unit-domain-tabs](#unit-domain-tabs)、[package-domain-tabs](#package-domain-tabs)、[package-object-window](#package-object-window) | 领域Tab顺序、按需读取、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。 |
 | UI-FORM-07 | [unit-reactivity](#unit-reactivity)、[unit-domain](#unit-domain)、[unit-domain-tabs](#unit-domain-tabs)、[package-domain-tabs](#package-domain-tabs) | 领域Tab顺序、按需读取、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。 |
 | UI-FORM-08 | [unit-model](#unit-model)、[unit-reactivity](#unit-reactivity)、[unit-overlay](#unit-overlay) | 普通输入和未知结果限制有代表性断言。记录窗口直接写入和确认切换由 UI-FORM-10 的公开入口用例覆盖。 |
 | UI-FORM-09 | [unit-record-loading](#unit-record-loading) | 永久断言覆盖合成编辑弹窗的读取和保存；真实消费者接入另验收。 |
-| UI-FORM-10 | [unit-workspace-windows](#unit-workspace-windows) | 合成场景覆盖工作台保留页面和 URL、同类切换重读、异类窗口激活、快照比较与保存。真实消费者的保存、权限和会话联动另验收。 |
+| UI-FORM-10 | [unit-workspace-windows](#unit-workspace-windows)、[unit-vou-window](#unit-vou-window)、[package-vou-window](#package-vou-window)、[package-object-window](#package-object-window) | 公开 App 验证状态栏收起与恢复、关闭确认、上下级窗口和手机切换。真实消费者的权限与会话联动另行验收。 |
+| UI-FORM-11 | [package-voucher-dates](#package-voucher-dates)、[package-vou-window](#package-vou-window) | 合成 VOU 验证日期选择和手机 YYYYMMDD 显示。当前紧凑日期显示限于手机记录窗口，窗口外及桌面记录窗口的统一显示待补齐。真实消费者字段格式及设备日历另行验收。 |
+| UI-FORM-12 | [package-typed-fields](#package-typed-fields) | 合成模型验证人民币和美元金额及精确值。其他币种、浏览器语言和真实业务写回另验。 |
+| UI-FORM-13 | [package-vou-window](#package-vou-window) | 公开 App 以合成模型验证按单位提供的数量合计。真实业务汇总结果另行验收。 |
 | UI-NAV-01 | [unit-domain](#unit-domain)、[package-navigation-drawer](#package-navigation-drawer) | 覆盖分组默认收起及独立入口的实际链接。不显示导航标题及切换提示仍需定向检查。 |
 | UI-NAV-02 | [unit-navigation-icons](#unit-navigation-icons)、[unit-home-link](#unit-home-link)、[package-navigation-drawer](#package-navigation-drawer) | 覆盖代表性语义图标、未知文本、首页修饰键和手机选择后关闭抽屉。桌面收起和全部导航链接的新标签行为仍需逐项检查。 |
 | UI-NAV-03 | [unit-model](#unit-model)、[unit-reactivity](#unit-reactivity)、[package-full](#package-full)、[unit-domain](#unit-domain)、[package-domain-tabs](#package-domain-tabs)、[unit-open-url](#unit-open-url)、[unit-unreadable-home](#unit-unreadable-home) | 公开源码覆盖领域单链接、切换高亮、授权裁剪、旧链接失效、工作台首页入口及 `App.openUrl`。公开源码验证无工作台时回退、不可读工作台保留首页空态及增权后读取。 当前侧栏只显示可读工作台入口，品牌始终返回首页。真实 OIT 的静态菜单、部署深链和权限另验。 |
 | UI-NAV-04 | [package-related-navigation](#package-related-navigation) | 合成手机详情检查有序关联入口及真实导航目标；其它消费者的页面和目录路径需逐项审查。 |
-| UI-NAV-05 | [package-full](#package-full) | 新普通引用按需完整目录及本地分页/过滤有包场景；树形和多选另由字段测试覆盖，真实消费者的目录有效性及作用域联动另验。 |
+| UI-NAV-05 | [package-full](#package-full) | 新普通引用按需完整目录及本地分页/过滤有包场景；树形和多选另由字段测试覆盖，真实消费者的目录有效性及作用域联动另验。同一选值在真实消费者各入口的业务名称及字段类型另核对。 |
 | UI-NAV-06 | [unit-model](#unit-model)、[package-full](#package-full)、[unit-shell](#unit-shell)、[unit-workbench-load](#unit-workbench-load)、[unit-passive-record](#unit-passive-record)、[unit-workspace-windows](#unit-workspace-windows) | 源码公开入口覆盖首次读取、返回已访问集合、手动刷新及记录窗口重复读取。真实消费者的模型构造和启动请求另核对。 |
+| UI-NAV-07 | [package-typed-fields](#package-typed-fields) | 合成单据验证候选列顺序、按规格搜索和回显。真实目录、更多列和真实业务保存另验。 |
+| UI-NAV-08 | [package-typed-fields](#package-typed-fields) | 合成单据验证固定选项、级联和远程分页检索。真实服务端查询权限及业务上下文另验。 |
+| UI-NAV-09 | [package-typed-fields](#package-typed-fields) | 合成单据验证打开入口和记录窗口。真实业务权限及跨会话目标另验。 |
 | UI-WORK-01 | [package-workbench](#package-workbench) | 发行模型主场景与独立安装的 UI 定向场景覆盖四角色桌面和手机布局、主题及细边框。首页集合统一定位及首次读取见相关源码断言。各主题具体表面色和空角色等业务状态另验收。 |
 | UI-WORK-02 | 无自动断言 | 由 Agent 结合业务语境审查简短业务中文与同名一致性，不引入任意字数上限；常规文案不要求用户确认，见Q5。 |
 | UI-WORK-03 | 无自动断言 | 由 Agent 审查内部实现文案、业务影响与下一步、单位/不可逆提示；只有业务含义不明或需改变已确认要求时按 UI-GOV-06 留交付清单。 |
@@ -68,7 +76,7 @@
 | UI-SCOPE-03 | [unit-workflow-actions](#unit-workflow-actions) | 合成流程动作直接可达有代表证据；真实ZERP放行意见契约由消费者验收，不泛化免确认。 |
 | UI-BOUND-01 | 无自动断言 | 人工规范审查：不恢复失效要求；不擅自固定品牌色/字体族。 |
 | UI-BOUND-02 | [unit-model](#unit-model)、[unit-passive-record](#unit-passive-record) | 公开入口的合成用例覆盖直接模型、同根会话切换、迟到反馈隔离和打开记录窗口时调用可选 load。oit-go 历史接入验收见 #155。消费者的当前版本与生产行为按各自交付记录验收。 |
-| UI-BOUND-03 | 无自动断言 | 按消费者版本分别核对构造完整结构不依赖网络、响应不能改变结构及启动和实际业务路径。库的合成模型与包测试只覆盖库入口。 |
+| UI-BOUND-03 | [unit-business-constructors](#unit-business-constructors) | 按消费者版本分别核对构造完整结构不依赖网络、响应不能改变结构及启动和实际业务路径。库的合成模型与包测试只覆盖库入口。 |
 
 ## 断言入口
 
@@ -190,7 +198,7 @@
 
 [scripts/ui-preferences-smoke.mjs](../scripts/ui-preferences-smoke.mjs) · tgz/browser
 
-定位：`owned-detail-table-and-cards-use-the-same-member-order-and-labels`。独立安装消费者在 1440/390px 的明细标题及顺序一致。
+定位：`owned-detail-table-and-row-editor-use-the-same-member-labels`。独立安装的桌面明细表和手机行编辑器验证共同成员标签及引用可访问性。
 
 ### unit-overlay
 
@@ -419,6 +427,54 @@
 [tests/static-target-links.spec.ts](../tests/static-target-links.spec.ts) · source/public-entry
 
 定位：`dispatches app URLs to page navigation or existing record windows`。公开 App 以 /app 地址切页或打开外页记录窗口，校验权限、参数、页面地址和未保存确认。
+
+### unit-voucher-undo
+
+[tests/editor-direct.spec.ts](../tests/editor-direct.spec.ts) · 公开源码入口
+
+定位：`runs available voucher undo from a read-only record`。只读记录窗口调用消费者的撤销回调，执行中防重，资格取消后移除入口。
+
+### package-typed-fields
+
+[scripts/direct-model-smoke.mjs](../scripts/direct-model-smoke.mjs) · 独立安装浏览器
+
+定位：`zerp-candidate-heading`。验证合成单据金额及固定选项、多列、级联、远程检索、关联打开。
+
+### package-voucher-dates
+
+[scripts/direct-model-smoke.mjs](../scripts/direct-model-smoke.mjs) · 独立安装浏览器
+
+定位：`2026-11-20T13:25:30`。合成单据明细可打开日历、选取日期并编辑日期时间。
+
+### unit-vou-window
+
+[tests/voucher-window.spec.ts](../tests/voucher-window.spec.ts) · source/public-entry
+
+定位：`uses business group labels, edits and removes owned rows`。业务分组改名不重置输入、从属明细随主行移除、最小化和下级窗口保留原编辑对象。
+
+### package-vou-window
+
+[scripts/voucher-window-smoke.mjs](../scripts/voucher-window-smoke.mjs) · installed-tgz/public-entry
+
+定位：`shared-voucher-window`。窄屏 VOU 的标题栏单排、合计、紧凑日期、最小化与下级窗口使用公开入口验收。
+
+### package-object-window
+
+[scripts/record-window-smoke.mjs](../scripts/record-window-smoke.mjs) · installed-tgz/public-entry
+
+定位：`shared-object-record-window-and-status-popup`。普通对象复用窗口、核对两栏间视口和正文滚动、拖动、状态栏弹出恢复、未保存关闭确认、焦点恢复与桌面明细。
+
+### unit-display-label
+
+[tests/static-fields.spec.ts](../tests/static-fields.spec.ts) · source/public-entry
+
+定位：`displays a reactive LabelField as plain text without making a record dirty`。对象编辑中 LabelField 只呈现纯文本，消费者更新即时显示，权限隐藏且展示值变化不触发未保存提醒。
+
+### unit-business-constructors
+
+[tests/public-api.spec.ts](../tests/public-api.spec.ts) · source/public-entry
+
+定位：`exports business constructors without a public kind on their instances`。公开模型入口导出构造器，读取字段实例时无需业务方声明 kind。
 
 ## 执行与维护
 

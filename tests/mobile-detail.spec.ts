@@ -1,7 +1,8 @@
+import { DomainGroup, InteractionNode, ListCollection } from "../src/model";
 import { afterEach, expect, it } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { reactive } from "vue";
-import type { ListCollection, InteractionNode } from "../src/model";
+
 import { fixture, object } from "./fixtures/static-model";
 import { click, input, render } from "./fixtures/static-host";
 
@@ -39,19 +40,24 @@ it("presents a mobile read-only text value in a wrapping labeled field", async (
 
 it("shows the target collection title after following a related link inside a domain", async () => {
   const { model, record, rows } = fixture();
-  const invoices: ListCollection = reactive({
-    ...rows,
-    key: "invoices",
-    label: "发票",
-    conditions: object("invoice-conditions", "查询条件"),
-    items: [],
-    operations: {},
-  });
+  const invoices: ListCollection = reactive(
+    new ListCollection({
+      ...rows,
+      key: "invoices",
+      label: "发票",
+      conditions: object("invoice-conditions", "查询条件"),
+      items: [],
+      operations: {},
+    }),
+  );
   model.work.members = [
-    { kind: "domain", key: "ledger", label: "账务", members: [rows, invoices] },
+    new DomainGroup({
+      key: "ledger",
+      label: "账务",
+      members: [rows, invoices],
+    }),
   ];
-  const links: InteractionNode = {
-    kind: "interactions",
+  const links: InteractionNode = new InteractionNode({
     key: "related",
     label: "关联",
     readOnly: true,
@@ -64,7 +70,7 @@ it("shows the target collection title after following a related link inside a do
         target: { collection: invoices },
       },
     ],
-  };
+  });
   record.members.push(links);
   wrapper = await render(model);
   await click("编辑");

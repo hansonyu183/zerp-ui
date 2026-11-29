@@ -25,14 +25,45 @@
 .zerp-shell-account-button .v-btn__content {
   gap: 0.5rem;
 }
-.zerp-shell-overlays {
-  /* Use Vuetify's overlay base level within the bounded below-bar region. */
-  z-index: 2000;
-  position: fixed;
-  inset: var(--v-layout-top) 0 0;
-  overflow-y: scroll;
-  scrollbar-width: none;
+.zerp-shell .zerp-work-layout {
+  left: var(--zerp-viewport-left, 0px);
+  inline-size: var(--zerp-viewport-width, 100%);
+  inset-block-start: var(--zerp-viewport-top, 0px);
+  block-size: var(--zerp-viewport-height, 100dvh);
+}
+.zerp-work-main {
+  display: flex;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+.zerp-view-scroll {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.zerp-workspace-area,
+.zerp-shell-overlays,
+.zerp-record-layer {
+  position: absolute;
+  inset-inline: 0;
   pointer-events: none;
+}
+.zerp-workspace-area {
+  inset-block: var(--zerp-app-bar-height) var(--zerp-status-bar-height);
+  z-index: 2000;
+}
+.zerp-record-layer,
+.zerp-shell-overlays {
+  inset-block: 0;
+}
+.zerp-record-layer {
+  isolation: isolate;
+}
+.zerp-shell-overlays {
+  z-index: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
 }
 .zerp-shell-overlays > .v-overlay-container {
   display: contents;
@@ -43,9 +74,16 @@
 }
 .zerp-shell .v-navigation-drawer__scrim {
   top: var(--zerp-app-bar-height);
+  bottom: var(--zerp-status-bar-height);
 }
-.zerp-shell-content :is([id], input, button, select, textarea, a) {
-  scroll-margin-top: calc(var(--zerp-app-bar-height) + 1rem);
+.zerp-view-scroll {
+  scroll-padding: 0.75rem;
+}
+.zerp-shell .zerp-status-bar {
+  justify-content: flex-end;
+  padding: 0 0.5rem env(safe-area-inset-bottom, 0px);
+  background: rgb(var(--v-theme-surface));
+  box-shadow: inset 0 1px rgba(var(--v-border-color), var(--v-border-opacity));
 }
 .zerp-shell-menu,
 .zerp-shell-account {

@@ -1,7 +1,15 @@
+import {
+  ObjectNode,
+  RecordLinkField,
+  RecordsNode,
+  TextField,
+  VOU,
+  Workbench,
+} from "../src/model";
 import { afterEach, expect, it, vi } from "vitest";
 import { watch } from "vue";
 import { flushPromises } from "@vue/test-utils";
-import type { ObjectNode, RecordsNode } from "../src/model";
+
 import { domainOf, field, fixture, object } from "./fixtures/static-model";
 import { click, input, render, route } from "./fixtures/static-host";
 
@@ -20,16 +28,16 @@ function setup() {
   const shortcut = object("shortcut", "快捷入口", [
     field("title", "名称", "最近记录"),
   ]);
-  const records = (key: string, items: ObjectNode[] = []): RecordsNode => ({
-    kind: "records",
-    key,
-    label: key,
-    items,
-    readOnly: true,
-    selected: null,
-    operations: {},
-  });
-  f.model.work.workbench = {
+  const records = (key: string, items: ObjectNode[] = []): RecordsNode =>
+    new RecordsNode({
+      key,
+      label: key,
+      items,
+      readOnly: true,
+      selected: null,
+      operations: {},
+    });
+  f.model.work.workbench = new Workbench({
     key: "home",
     label: "工作台",
     information: records("信息"),
@@ -38,7 +46,7 @@ function setup() {
     masters: records("资料"),
     targets: new Map([[shortcut, { collection: f.rows, record: offPage }]]),
     manageReports: { collection: f.rows },
-  };
+  });
   return { ...f, offPage, shortcut, workbench: f.model.work.workbench };
 }
 
@@ -66,7 +74,10 @@ it("builds the workbench caption in readable member order", async () => {
   f.shortcut.members = [
     field("z-name", "名称", "最近记录"),
     field("a-count", "数量", "0"),
-    { ...field("restricted", "权限字段", "无权摘要"), readable: false },
+    new TextField({
+      ...field("restricted", "权限字段", "无权摘要"),
+      readable: false,
+    }),
   ];
   wrapper = await render(f.model);
   expect(wrapper.get('.zerp-workbench [aria-label="单据"] button').text()).toBe(
@@ -92,6 +103,31 @@ it("opens an off-page workbench record without navigating or reading its list", 
   expect(
     document.querySelector('[role="dialog"][aria-label="外页记录"]'),
   ).not.toBeNull();
+});
+
+it("keeps an off-page field reference visible while denying its revoked target", async () => {
+  const f = fixture();
+  const target = object("off-page", "关联记录");
+  const read = vi.fn(async () => {});
+  target.load = read;
+  f.rows.conditions.members.push(
+    new RecordLinkField({
+      key: "link",
+      label: "关联",
+      readOnly: true,
+      value: { id: "off-page", name: "业务名称" },
+      target: { collection: f.rows, record: target },
+    }),
+  );
+  wrapper = await render(f.model);
+  const button = wrapper.get('section[aria-label="关联"] button');
+  target.readable = false;
+  await button.trigger("click");
+  expect(read).not.toHaveBeenCalled();
+  expect(wrapper.get('section[aria-label="关联"]').text()).toBe("业务名称");
+  expect(wrapper.find('section[aria-label="关联"] button').exists()).toBe(
+    false,
+  );
 });
 
 it("drops an off-page window when selection synchronously changes the session", async () => {
@@ -186,19 +222,33 @@ it("dispatches app URLs to page navigation or existing record windows", async ()
   voucher.items = [];
   f.model.work.members.push(voucher);
   const cell = field("name", "单据名称", "原值");
-  const row: ObjectNode = {
+  const row: ObjectNode = new VOU({
     ...object("560009", "AB 记录", [cell]),
-    family: "voucher",
+
     type: "AB",
+    number: "AB",
+    members: [
+      new ObjectNode({
+        key: "header",
+        label: "表头",
+        voucherRole: "header",
+        identity: null,
+        readOnly: false,
+        printable: false,
+        members: [],
+        operations: {},
+      }),
+      cell,
+    ],
     businessType: "voucher.AB",
-  };
+  });
   row.operations.update = { disabled: false, run: vi.fn() };
-  const other = {
+  const other = new VOU({
     ...row,
     key: "560010",
     identity: "560010",
     label: "另一张 AB",
-  };
+  });
   row.load = vi.fn(async () => {});
   other.load = vi.fn(async () => {});
   voucher.resolveRecord = vi.fn((id) =>
@@ -239,6 +289,7 @@ it("dispatches app URLs to page navigation or existing record windows", async ()
   expect(f.rows.selected).toBe(f.offPage);
   expect(window.location.pathname).toBe("/app/");
   await click("关闭");
+  await click("关闭窗口");
 
   expect(wrapper.vm.openUrl("/app/rows")).toBe(true);
   await flushPromises();

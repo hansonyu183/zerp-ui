@@ -1,3 +1,4 @@
+import { nodeType } from "../../model/node-type";
 import type {
   Node,
   ListCollection,
@@ -45,7 +46,7 @@ export function bindPrintTemplate(
   )
     throw Error("打印纸张或页眉页脚尺寸无效。");
   if (!readable(source)) throw Error("没有读取打印内容的权限。");
-  const record = "kind" in source ? source : null;
+  const record = source[nodeType] === "object" ? source : null;
   if (record && record.identity === null) throw Error("只能打印正式记录。");
   const roots = record
     ? [record]
@@ -56,7 +57,7 @@ export function bindPrintTemplate(
     if (!readable(current)) throw Error("没有读取打印记录的权限。");
     let node: Node = current;
     for (const key of path) {
-      if (node.kind !== "object")
+      if (node[nodeType] !== "object")
         throw Error(`打印字段路径无效：${path.join(".")}。`);
       const matches: Node[] = node.members.filter(
         (member) => member.key === key,
@@ -79,7 +80,7 @@ export function bindPrintTemplate(
         "attachments",
         "output",
         "interactions",
-      ].includes(node.kind)
+      ].includes(node[nodeType])
     )
       throw Error(`字段不可打印：${path.join(".")}。`);
     return formatField(node as FieldNode);
@@ -191,7 +192,7 @@ export function bindPrintTemplate(
       } else {
         if (!record) throw Error("集合模板只能打印当前页记录。");
         const node = resolve(record, band.path);
-        if (node.kind !== "records")
+        if (node[nodeType] !== "records")
           throw Error("打印明细路径未指向所属明细。");
         rows = node.items.filter(readable);
       }

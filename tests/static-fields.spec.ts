@@ -1,4 +1,19 @@
 import {
+  BusinessModel,
+  DecimalField,
+  DomainGroup,
+  type FieldNode,
+  LabelField,
+  ListCollection,
+  ObjectNode,
+  OutputNode,
+  PasswordField,
+  type PrintTemplate,
+  ReferenceField,
+  TextField,
+  TreeReferenceField,
+} from "../src/model";
+import {
   mount,
   flushPromises,
   config,
@@ -10,13 +25,6 @@ import { afterEach, expect, it, vi } from "vitest";
 import { createRouter, createMemoryHistory } from "vue-router";
 import { layoutPrintTemplate } from "../src/components/printing/print-layout";
 import { App } from "../src/index";
-import type {
-  BusinessModel,
-  ObjectNode,
-  ListCollection,
-  FieldNode,
-  PrintTemplate,
-} from "../src/model";
 // jsdom has no font/layout engine; browser PDF smoke covers real measurement.
 vi.mock("../src/components/printing/print-layout", async () => {
   const { bindPrintTemplate } =
@@ -41,34 +49,28 @@ const op = (run = vi.fn(async () => {})) => ({
   disabled: false,
   run,
 });
-const object = (
-  key: string,
-  members: ObjectNode["members"] = [],
-): ObjectNode => ({
-  kind: "object",
-  businessType: key,
-  family: "standard",
-  key,
-  label: key,
-  identity: null,
-  printable: false,
-  readOnly: false,
-  members,
-  operations: {},
-});
-const text = (
-  key: string,
-  value: string,
-): Extract<FieldNode, { kind: "text" | "longText" | "password" }> => ({
-  kind: "text",
-  key,
-  label: key,
-  value,
-  readOnly: false,
-  required: false,
-});
+const object = (key: string, members: ObjectNode["members"] = []): ObjectNode =>
+  new ObjectNode({
+    businessType: key,
+
+    key,
+    label: key,
+    identity: null,
+    printable: false,
+    readOnly: false,
+    members,
+    operations: {},
+  });
+const text = (key: string, value: string): TextField =>
+  new TextField({
+    key,
+    label: key,
+    value,
+    readOnly: false,
+    required: false,
+  });
 function fixture(fields: FieldNode[] = []) {
-  const collection: ListCollection = {
+  const collection: ListCollection = new ListCollection({
     key: "records",
     label: "记录",
     columns: [{ key: "code", label: "编号" }],
@@ -80,38 +82,38 @@ function fixture(fields: FieldNode[] = []) {
     pageSize: 20,
     total: 0,
     operations: { query: op() },
-  };
-  const owner = { ledger: "synthetic", operator: "tester", generation: "1" };
-  const model = reactive<BusinessModel>({
-    kind: "application",
-    label: "合成",
-    brand: { productName: "合成", companyName: "测试" },
-    authentication: {
-      form: object("登录"),
-      operations: { signIn: op() },
-    },
-    session: {
-      state: "ready",
-      owner,
-    },
-    work: {
-      members: [
-        {
-          kind: "domain",
-          key: "records",
-          label: collection.label,
-          members: [collection],
-        },
-      ],
-      account: {
-        label: "测试用户",
-        profile: object("个人资料"),
-        password: object("密码"),
-        operations: { changePassword: op(), signOut: op() },
-      },
-    },
-    messages: [],
   });
+  const owner = { ledger: "synthetic", operator: "tester", generation: "1" };
+  const model = reactive<BusinessModel>(
+    new BusinessModel({
+      label: "合成",
+      brand: { productName: "合成", companyName: "测试" },
+      authentication: {
+        form: object("登录"),
+        operations: { signIn: op() },
+      },
+      session: {
+        state: "ready",
+        owner,
+      },
+      work: {
+        members: [
+          new DomainGroup({
+            key: "records",
+            label: collection.label,
+            members: [collection],
+          }),
+        ],
+        account: {
+          label: "测试用户",
+          profile: object("个人资料"),
+          password: object("密码"),
+          operations: { changePassword: op(), signOut: op() },
+        },
+      },
+      messages: [],
+    }),
+  );
   return { model, collection: reactive(collection) };
 }
 let mounted: VueWrapper | undefined;
@@ -148,15 +150,52 @@ async function openReference(label: string) {
   input.click();
   await flushPromises();
 }
+it("displays a reactive LabelField as plain text without making a record dirty", async () => {
+  const { model, collection } = fixture();
+  const display = reactive(
+    new LabelField({ key: "code", label: "编号", value: "AA01" }),
+  );
+  const record = object("单据", [display, text("备注", "可编辑")]);
+  record.identity = "AA01";
+  record.operations.update = op();
+  collection.items = [record];
+  collection.total = 1;
+  const wrapper = await show(model);
+  await wrapper.get('button[aria-label="编辑"]').trigger("click");
+  await flushPromises();
+
+  const dialog = wrapper.get('[role="dialog"]');
+  const displayField = () => dialog.get('[aria-label="编号"]');
+  expect(displayField().text()).toContain("AA01");
+  expect(
+    displayField().find("input,select,textarea,button,a,[tabindex]").exists(),
+  ).toBe(false);
+  expect(
+    dialog.get('input[aria-label="备注"]').attributes("readonly"),
+  ).toBeUndefined();
+
+  display.value = "<b>已确认</b>";
+  await nextTick();
+  expect(displayField().text()).toContain("<b>已确认</b>");
+  expect(displayField().find("b").exists()).toBe(false);
+  expect(wrapper.get("table").text()).toContain("<b>已确认</b>");
+
+  display.readable = false;
+  await nextTick();
+  expect(dialog.find('[aria-label="编号"]').exists()).toBe(false);
+  await dialog.get('button[aria-label="关闭"]').trigger("click");
+  await flushPromises();
+  expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+});
+
 it("keeps password inputs masked when they become read-only", async () => {
-  const password: FieldNode = {
-    kind: "password",
+  const password: FieldNode = new PasswordField({
     key: "password",
     label: "密码",
     value: "synthetic-password",
     readOnly: false,
     required: false,
-  };
+  });
   const { model, collection } = fixture([password]);
   const wrapper = await show(model);
   const input = () => wrapper.get('input[aria-label="密码"]');
@@ -178,7 +217,6 @@ function reference(
   multiple: boolean,
 ): FieldNode {
   const common = {
-    kind,
     key: "ref",
     label: "选择客户",
     required: false,
@@ -186,33 +224,34 @@ function reference(
     options: [
       {
         id: "parent",
-        label: "客户组",
+        name: "客户组",
         selectable: false,
         children: [
-          { id: "child", label: "有效客户", selectable: true, children: [] },
+          { id: "child", name: "有效客户", selectable: true, children: [] },
         ],
       },
     ],
   };
+  const Reference = kind === "reference" ? ReferenceField : TreeReferenceField;
   return multiple
-    ? {
+    ? new Reference({
         ...common,
         multiple: true,
-        value: [{ id: "history", label: "历史客户" }],
-      }
-    : {
+        value: [{ id: "history", name: "历史客户" }],
+      })
+    : new Reference({
         ...common,
         multiple: false,
-        value: { id: "history", label: "历史客户" },
-      };
+        value: { id: "history", name: "历史客户" },
+      });
 }
 it("presents synchronous reference candidates without showing a loader", async () => {
   const { model, collection } = fixture([reference("reference", false)]);
   const field = collection.conditions.members[0]!;
-  if (field.kind !== "reference") throw Error("fixture");
+  if (!(field instanceof ReferenceField)) throw Error("fixture");
   let loading = true;
   const run = vi.fn(() => {
-    field.options = [{ id: "local", label: "本地候选", selectable: true }];
+    field.options = [{ id: "local", name: "本地候选", selectable: true }];
     void nextTick(() => {
       loading = !!document.querySelector(".zerp-reference .v-field--loading");
     });
@@ -228,13 +267,13 @@ it("presents synchronous reference candidates without showing a loader", async (
 it("reuses an in-flight directory after the same dropdown is reopened", async () => {
   const { model, collection } = fixture([reference("reference", false)]);
   const field = collection.conditions.members[0]!;
-  if (field.kind !== "reference") throw Error("fixture");
+  if (!(field instanceof ReferenceField)) throw Error("fixture");
   let finish!: () => void;
   const load = vi.fn(async () => {
     await new Promise<void>((resolve) => {
       finish = resolve;
     });
-    field.options = [{ id: "ready", label: "目录客户", selectable: true }];
+    field.options = [{ id: "ready", name: "目录客户", selectable: true }];
   });
   field.load = op(load);
   const wrapper = await show(model);
@@ -251,18 +290,18 @@ it("reuses an in-flight directory after the same dropdown is reopened", async ()
 });
 it("updates an open reference from new model options without a directory reload", async () => {
   const ref = reference("reference", false);
-  if (ref.kind !== "reference") throw Error("fixture");
-  ref.value = { id: "history", label: "" };
-  ref.options = [{ id: "before", label: "旧候选", selectable: true }];
+  if (!(ref instanceof ReferenceField)) throw Error("fixture");
+  ref.value = { id: "history", name: "" };
+  ref.options = [{ id: "before", name: "旧候选", selectable: true }];
   const { model, collection } = fixture([ref]);
   const field = collection.conditions.members[0]!;
-  if (field.kind !== "reference") throw Error("fixture");
+  if (!(field instanceof ReferenceField)) throw Error("fixture");
   field.load = op();
   await show(model);
   expect(field.load.run).not.toHaveBeenCalled();
   await openReference("选择客户");
   expect(document.body.textContent).toContain("旧候选");
-  field.options = [{ id: "after", label: "新候选", selectable: true }];
+  field.options = [{ id: "after", name: "新候选", selectable: true }];
   await flushPromises();
   expect(document.body.textContent).toContain("新候选");
   expect(document.body.textContent).not.toContain("旧候选");
@@ -271,19 +310,17 @@ it("updates an open reference from new model options without a directory reload"
 
 it("loads reference directories once, retries a failed load, and searches locally without clearing historical labels", async () => {
   const ref = reference("reference", false);
-  if (ref.kind !== "reference") throw Error("fixture");
+  if (!(ref instanceof ReferenceField)) throw Error("fixture");
   ref.options = [];
   const { model, collection } = fixture([ref]);
-  const field = collection.conditions.members[0] as Extract<
-    FieldNode,
-    { kind: "reference" | "treeReference" }
-  >;
+  const field = collection.conditions.members[0] as
+    ReferenceField | TreeReferenceField;
   let attempt = 0;
   const load = vi.fn(async () => {
     if (++attempt === 1) throw Error("目录读取失败");
     field.options = Array.from({ length: 25 }, (_, i) => ({
       id: `c${i}`,
-      label: `客户${i}`,
+      name: `客户${i}`,
       selectable: i !== 0,
     }));
   });
@@ -319,7 +356,7 @@ it("loads reference directories once, retries a failed load, and searches locall
   ].find((item) => item.textContent?.trim() === "客户0")!;
   disabledOption.click();
   await flushPromises();
-  expect(field.value).toEqual({ id: "history", label: "历史客户" });
+  expect(field.value).toEqual({ id: "history", name: "历史客户" });
   await clickText("下一页引用");
   expect(document.body.textContent).toContain("客户20");
   const input = wrapper.get('input[aria-label="选择客户"]');
@@ -328,15 +365,13 @@ it("loads reference directories once, retries a failed load, and searches locall
   await flushPromises();
   expect(load).toHaveBeenCalledTimes(2);
   expect(document.body.textContent).toContain("客户24");
-  expect(field.value).toEqual({ id: "history", label: "历史客户" });
+  expect(field.value).toEqual({ id: "history", name: "历史客户" });
 });
 it("expands tree candidates and selects multiple values in one dropdown while preserving history", async () => {
   const { model, collection } = fixture([reference("treeReference", true)]);
   const wrapper = await show(model);
-  const field = collection.conditions.members[0] as Extract<
-    FieldNode,
-    { kind: "reference" | "treeReference" }
-  >;
+  const field = collection.conditions.members[0] as
+    ReferenceField | TreeReferenceField;
   await openReference("选择客户");
   const expand = document.querySelector<HTMLButtonElement>(
     'button[aria-label="展开客户组"]',
@@ -351,27 +386,27 @@ it("expands tree candidates and selects multiple values in one dropdown while pr
   child.click();
   await flushPromises();
   expect(field.value).toEqual([
-    { id: "history", label: "历史客户" },
-    { id: "child", label: "有效客户" },
+    { id: "history", name: "历史客户" },
+    { id: "child", name: "有效客户" },
   ]);
   expect(wrapper.text()).toContain("历史客户");
   expect(document.querySelector('[role="listbox"]')).toBeTruthy();
   child.click();
   await flushPromises();
-  expect(field.value).toEqual([{ id: "history", label: "历史客户" }]);
+  expect(field.value).toEqual([{ id: "history", name: "历史客户" }]);
 });
 it("formats readonly precise values while retaining raw model input", async () => {
   const value = "9007199254740993123.995";
   const { model, collection } = fixture([
-    {
+    new DecimalField({
       key: "amount",
       label: "金额",
-      kind: "decimal",
+
       readOnly: true,
       required: false,
       value,
       format: { locale: "en-US", maximumFractionDigits: 2, useGrouping: true },
-    },
+    }),
   ]);
   const wrapper = await show(model);
   expect(
@@ -398,7 +433,9 @@ const template: PrintTemplate = {
 };
 it("generates template-controlled current-page printing without querying more records or confirming physical output", async () => {
   const { model, collection } = fixture();
-  const row = object("formal", [text("code", "current-only")]);
+  const row = object("formal", [
+    new LabelField({ key: "code", label: "编号", value: "current-only" }),
+  ]);
   row.identity = "formal";
   row.printable = true;
   collection.items = [row];
@@ -491,17 +528,15 @@ it("selects a single tree value and closes the dropdown", async () => {
   ) as HTMLElement;
   parent.click();
   await flushPromises();
-  const field = collection.conditions.members[0] as Extract<
-    FieldNode,
-    { kind: "reference" | "treeReference" }
-  >;
-  expect(field.value).toEqual({ id: "history", label: "历史客户" });
+  const field = collection.conditions.members[0] as
+    ReferenceField | TreeReferenceField;
+  expect(field.value).toEqual({ id: "history", name: "历史客户" });
   const child = [...document.querySelectorAll('[role="option"]')].find(
     (option) => option.textContent?.includes("有效客户"),
   ) as HTMLElement;
   child.click();
   await flushPromises();
-  expect(field.value).toEqual({ id: "child", label: "有效客户" });
+  expect(field.value).toEqual({ id: "child", name: "有效客户" });
   expect(
     document
       .querySelector('[role="listbox"]')
@@ -511,10 +546,8 @@ it("selects a single tree value and closes the dropdown", async () => {
 });
 it("isolates an old candidate read across an owner change and reloads the new scope", async () => {
   const { model, collection } = fixture([reference("reference", false)]);
-  const field = collection.conditions.members[0] as Extract<
-    FieldNode,
-    { kind: "reference" | "treeReference" }
-  >;
+  const field = collection.conditions.members[0] as
+    ReferenceField | TreeReferenceField;
   field.options = [];
   let finishOld: () => void = () => {};
   let attempt = 0;
@@ -526,7 +559,7 @@ it("isolates an old candidate read across an owner change and reloads the new sc
           finishOld = resolve;
         });
       if (model.session.owner?.generation !== generation) return;
-      field.options = [{ id: "new", label: "新客户", selectable: true }];
+      field.options = [{ id: "new", name: "新客户", selectable: true }];
     }),
   );
   await show(model);
@@ -544,15 +577,14 @@ it("isolates an old candidate read across an owner change and reloads the new sc
   finishOld();
   await flushPromises();
   expect(document.body.textContent).toContain("新客户");
-  expect(field.value).toEqual({ id: "history", label: "历史客户" });
+  expect(field.value).toEqual({ id: "history", name: "历史客户" });
 });
 it("keeps generated output printing separate from explicit physical-result confirmation", async () => {
   const { model, collection } = fixture();
   const printed = op(),
     confirmed = op();
   const row = object("正式输出", [
-    {
-      kind: "output",
+    new OutputNode({
       key: "output",
       label: "输出",
       readOnly: false,
@@ -579,7 +611,7 @@ it("keeps generated output printing separate from explicit physical-result confi
         ],
       },
       operations: { print: printed, confirmPrinted: confirmed },
-    },
+    }),
   ]);
   row.identity = "formal";
   row.printable = true;
@@ -759,19 +791,17 @@ it("opens a requested row print after its pending read and does not reopen a clo
 });
 it("invalidates a reference directory when its consumer dependency scope changes", async () => {
   const ref = reference("reference", false);
-  if (ref.kind !== "reference") throw Error("fixture");
+  if (!(ref instanceof ReferenceField)) throw Error("fixture");
   const { model, collection } = fixture([ref]);
-  const field = collection.conditions.members[0] as Extract<
-    FieldNode,
-    { kind: "reference" | "treeReference" }
-  >;
+  const field = collection.conditions.members[0] as
+    ReferenceField | TreeReferenceField;
   field.options = [];
   field.scopeKey = "first";
   const load = vi.fn(async () => {
     field.options = [
       {
         id: field.scopeKey!,
-        label: field.scopeKey === "first" ? "第一目录客户" : "第二目录客户",
+        name: field.scopeKey === "first" ? "第一目录客户" : "第二目录客户",
         selectable: true,
       },
     ];
@@ -791,16 +821,14 @@ it("invalidates a reference directory when its consumer dependency scope changes
   await openReference("选择客户");
   expect(load).toHaveBeenCalledTimes(2);
   expect(document.body.textContent).toContain("第二目录客户");
-  expect(field.value).toEqual({ id: "first", label: "第一目录客户" });
+  expect(field.value).toEqual({ id: "first", name: "第一目录客户" });
 });
 it("can load a new dependency scope before the old directory resolves", async () => {
   const ref = reference("reference", false);
-  if (ref.kind !== "reference") throw Error("fixture");
+  if (!(ref instanceof ReferenceField)) throw Error("fixture");
   const { model, collection } = fixture([ref]);
-  const field = collection.conditions.members[0] as Extract<
-    FieldNode,
-    { kind: "reference" | "treeReference" }
-  >;
+  const field = collection.conditions.members[0] as
+    ReferenceField | TreeReferenceField;
   field.options = [];
   field.scopeKey = "old";
   let finish!: () => void;
@@ -814,7 +842,7 @@ it("can load a new dependency scope before the old directory resolves", async ()
       field.options = [
         {
           id: scope!,
-          label: scope === "old" ? "旧目录" : "新目录",
+          name: scope === "old" ? "旧目录" : "新目录",
           selectable: true,
         },
       ];
@@ -831,6 +859,71 @@ it("can load a new dependency scope before the old directory resolves", async ()
   await flushPromises();
   expect(document.body.textContent).not.toContain("旧目录");
 });
+
+it.each(["dependency", "keyword"])(
+  "ignores a late server-search page after its %s changes",
+  async (change) => {
+    let finish!: () => void;
+    const search = vi
+      .fn()
+      .mockImplementationOnce(async () => {
+        await new Promise<void>((resolve) => {
+          finish = resolve;
+        });
+        return {
+          options: [{ id: "old", name: "过期候选", selectable: true }],
+          total: 1,
+        };
+      })
+      .mockResolvedValueOnce({
+        options: [{ id: "new", name: "当前候选", selectable: true }],
+        total: 1,
+      });
+    const field = reactive(
+      new ReferenceField({
+        key: "search",
+        label: "远程引用",
+        required: false,
+        readOnly: false,
+        multiple: false,
+        value: { id: "historical", name: "历史名称" },
+        scopeKey: undefined as string | undefined,
+        search,
+      }) satisfies FieldNode,
+    );
+    const { model } = fixture([field]);
+    const wrapper = await show(model);
+    expect(search).not.toHaveBeenCalled();
+    await openReference("远程引用");
+    if (change === "dependency") {
+      field.scopeKey = "";
+      await flushPromises();
+      expect(search).toHaveBeenCalledTimes(1);
+      field.scopeKey = "new";
+      await flushPromises();
+      await openReference("远程引用");
+    } else {
+      await wrapper
+        .get<HTMLInputElement>('input[aria-label="远程引用"]')
+        .setValue("新搜索");
+      expect(search).toHaveBeenCalledTimes(1);
+    }
+    finish();
+    await flushPromises();
+    expect(document.body.textContent).not.toContain("过期候选");
+    if (change === "keyword")
+      await vi.waitFor(() =>
+        expect(search).toHaveBeenLastCalledWith({
+          keyword: "新搜索",
+          page: 1,
+          pageSize: 20,
+        }),
+      );
+    expect(search).toHaveBeenCalledTimes(2);
+    expect(document.body.textContent).toContain("当前候选");
+    expect(field.value).toEqual({ id: "historical", name: "历史名称" });
+  },
+);
 
 it("discards late template layout after model values change and after preview closes", async () => {
   const { model, collection } = fixture();
@@ -883,13 +976,13 @@ it("discards late template layout after model values change and after preview cl
 it("leaves nested record values untracked while template preview is closed", async () => {
   const { model, collection } = fixture();
   const value = vi.fn(() => "private");
-  const hidden = {
+  const hidden = new TextField({
     ...text("hidden", ""),
     readable: false,
     get value() {
       return value();
     },
-  };
+  });
   const row = object("formal", [text("code", "initial"), hidden]);
   row.identity = "formal";
   row.printable = true;

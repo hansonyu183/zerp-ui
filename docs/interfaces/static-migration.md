@@ -1,6 +1,16 @@
 # 静态模型迁移的能力对应
 
-正式规格及状态见 [#159](https://github.com/hansonyu183/zerp-ui/issues/159)，接口权威见 [#152](https://github.com/hansonyu183/zerp-ui/issues/152)。本清单在替换运行路径前建立，用于核对能力没有静默丢失；它不是第二份实施状态。
+正式规格及状态见 [#159](https://github.com/hansonyu183/zerp-ui/issues/159)，接口权威见 [#152](https://github.com/hansonyu183/zerp-ui/issues/152)。「节点构造方式」和「迁移到单据 VOU」适用于升级到 0.52.0。以已发行的 0.51.1 为迁移目标时，请使用[该版本的迁移说明](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.51.1/docs/interfaces/static-migration.md)。
+
+## 节点构造方式
+
+从 `@zerp/ui/model` 导入节点构造器，通过 `new` 定义字段、对象、VOU、明细、集合、领域和根模型。模型构造参数接收业务字段与回调，节点类别由构造器提供。移除业务节点字面量上的 `kind`，构造普通对象和单据时也省略 `family`。迁移服务端值回写时，更新原实例的业务值。需要新节点或复制实例时，使用对应构造器。查询参数、候选和打印模板等普通配置仍以字面量声明。
+
+## 迁移到单据 VOU
+
+将 `family: "voucher"` 的正式记录和草稿声明为 `VOU`，保留只读单据种类 `type`，并提供必填的 `businessType`、只读展示 `number` 和首个表头分组。为已有的表尾、主明细和所属子明细标注角色，保留各节点键及业务回调。普通字段可以继续作为直属成员，已有列表及打印路径不需要随 Tab 改名而迁移。分组名称由节点 `label` 提供。
+
+如果业务提供当前流程动作、汇总或创建下级，填入 `forwardAction`、`totals` 或 `children`。创建回调完成后把新单写入目标集合的 `draft`。可运行合成消费者使用正式组件，老式仅含 `family: "voucher"` 的对象不再是一种单独的声明路径。
 
 ## 从 0.50.0 升级至 0.51.0
 
@@ -37,11 +47,11 @@
 | CollectionNode.element/list/query | ListCollection 的有序列、条件、当前页及可选分页 load                                                       | 空表标题、按页读取、失败保留已有结果                                                     |
 | ObjectNode.form、对象命名属性     | ObjectNode.members 有序数组，businessType 表达记录业务类型                                                 | 字段及权限直接呈现；工作区每种类型一个窗口，切换同类记录时对比读后快照并确认未保存变更         |
 | array element 模板及所属明细      | RecordsNode.items/selected/operations，字段、标题及顺序由每行 ObjectNode.members 提供                      | 桌面和手机沿用获权字段及顺序，本地增删随父保存                                           |
-| family 单据分支                   | ObjectNode.family=voucher、只读 type、固定 VoucherOperations                                               | AA/AB 同一运行路径，不按业务类型码猜测操作                                               |
+| family 单据分支                   | `new VOU(...)`、只读 `type`、固定 `VoucherOperations`                                               | AA/AB 同一运行路径，不按业务类型码猜测操作                                               |
 | 版本资料、流程、处理及批次操作    | standard/voucher 对象上的固定 document/workflow/processing/batch 能力                                      | 原封闭操作集、授权、disabled、执行中去重、业务结果由消费者回写                           |
 | 报表参数、结果、合计、结构及下钻  | conditions、ListCollection.report、ObjectNode.report.operations、CollectionTarget                              | 保留消费者数值/分页/合计与局部选中；返回保留查询和滚动                                   |
 | 普通字段、密码、秘密及附件        | FieldNode 固定联合                                                                                         | 直接输入、秘密 keep/replace/clear、不暴露已有秘密                                        |
-| 普通引用及树候选                  | reference/treeReference、单多选值、静态 options/有限 load                                                  | 按需完整读取、前端过滤分页、历史值回显、禁用新选                                         |
+| 普通引用及树候选                  | `ReferenceField` / `TreeReferenceField`、单多选值、静态 `options` / 有限 `load`                                                  | 按需完整读取、前端过滤分页、历史值回显、禁用新选                                         |
 | 日期、日期时间、精确十进制        | 各字段的强类型 format                                                                                      | 仅改变展示，保持日期/时区和十进制原值                                                    |
 | 脚本问题、目录、网格及关联入口    | InteractionNode 的有限 Interaction<CollectionTarget, InteractionAction, InteractionDownload>               | 直接答案、确认/选择、菜单/树/网格；通过显式记录目标打开窗口并保持页面                    |
 | 已生成有限打印文档及实体结果核对  | OutputNode、对象 output 固定操作                                                                           | 预览/系统调用不确认实体打印；显式业务确认仍由回调负责                                    |

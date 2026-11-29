@@ -16,7 +16,7 @@ import {
   readable as nodeReadable,
   workbenchReadable,
 } from "../nodes";
-import { computed, reactive, ref, watch } from "vue";
+import { computed, reactive, ref, useTemplateRef, watch } from "vue";
 import type {
   BusinessModel,
   ListCollection,
@@ -33,6 +33,7 @@ import {
   routedCollection,
   targetHref,
 } from "./work-router";
+import WindowStatus from "./dialogs/WindowStatus.vue";
 import RecordWindows from "./dialogs/RecordWindows.vue";
 import { useRecordWindows, type RecordRequest } from "./dialogs/record-windows";
 import { availableTarget } from "../target";
@@ -57,6 +58,7 @@ const emit = defineEmits<{ "update:theme": [ThemeChoice] }>();
 const brand = computed(() => modelBrand(props.brand));
 // 记录窗口属于工作页，切换集合路由时仍由同一工作页管理。
 const windows = useRecordWindows();
+const layout = useTemplateRef<InstanceType<typeof WorkLayout>>("layout");
 const {
   entries: navigationEntries,
   homeKey,
@@ -225,10 +227,16 @@ async function accountAction(action: AccountIntent) {
 watch(
   current,
   (_current, previous) => {
-    if (previous?.report && applicationReady.value && nodeReadable(previous))
+    const scroll = layout.value?.scroll;
+    if (
+      scroll &&
+      previous?.report &&
+      applicationReady.value &&
+      nodeReadable(previous)
+    )
       saveReportPosition(previous, {
-        left: window.scrollX,
-        top: window.scrollY,
+        left: scroll.scrollLeft,
+        top: scroll.scrollTop,
       });
   },
   { flush: "sync" },
@@ -328,10 +336,11 @@ watch(
 </script>
 
 <template>
-  <WorkLayout :theme="theme">
-    <template #toolbar="{ controls, toggle }">
+  <WorkLayout ref="layout" :theme="theme" :blocked="!!windows.confirm.value">
+    <template #toolbar="{ controls, toggle, blocked }">
       <WorkToolbar
         v-bind="controls"
+        :inert="blocked || undefined"
         :brand="brand"
         :home-href="homeHref"
         :scope="sessionScope"
@@ -388,7 +397,12 @@ watch(
     />
     <p v-else-if="notFound">404 页面不存在</p>
     <p v-else>暂无可用内容。</p>
-    <RecordWindows :windows="windows" @visit="visitTarget" />
+    <template #windows>
+      <RecordWindows :windows="windows" @visit="visitTarget" />
+    </template>
+    <template #status>
+      <WindowStatus :windows="windows" />
+    </template>
     <ModelFeedback @visit="visitTarget" />
   </WorkLayout>
 </template>

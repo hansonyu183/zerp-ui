@@ -73,9 +73,13 @@ watch(
   },
   { flush: "pre" },
 );
-function activate(action: RowAction) {
-  if (!props.busy && !props.reasons?.[action] && props.actions.includes(action))
-    emit("action", action);
+function activate(action: RowAction, trigger?: HTMLElement) {
+  if (props.busy || props.reasons?.[action] || !props.actions.includes(action))
+    return;
+  // WebKit does not focus a clicked button. The record window restores this trigger on close.
+  if (action === "view" || action === "edit")
+    trigger?.focus({ preventScroll: true });
+  emit("action", action);
 }
 </script>
 <template>
@@ -112,7 +116,7 @@ function activate(action: RowAction) {
             variant="text"
             color="on-surface"
             size="default"
-            @click="activate(item.action)"
+            @click="activate(item.action, $event.currentTarget as HTMLElement)"
             ><VIcon :icon="item.icon" aria-hidden="true" /><span v-if="xs">{{
               item.label
             }}</span></VBtn

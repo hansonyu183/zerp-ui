@@ -1,3 +1,4 @@
+import { nodeType } from "../../../model/node-type";
 // 只复制比较所需的业务值，原节点及操作始终由消费者持有。
 import type { FieldNode, ObjectNode } from "../../../model/business-model";
 
@@ -15,7 +16,7 @@ export function recordValues(
 ): RecordValues {
   return Object.fromEntries(
     record.members.flatMap((member) => {
-      if (member.kind === "object") {
+      if (member[nodeType] === "object") {
         const baseline = previous?.[member.key] as RecordValues | undefined;
         const values =
           member.operations.update && baseline
@@ -23,7 +24,7 @@ export function recordValues(
             : recordValues(member, baseline);
         return [[member.key, values]];
       }
-      if (member.kind === "records")
+      if (member[nodeType] === "records")
         return [
           [
             member.key,
@@ -34,7 +35,14 @@ export function recordValues(
             ]),
           ],
         ];
-      if (member.kind === "output" || member.kind === "interactions") return [];
+      if (
+        member[nodeType] === "label" ||
+        member[nodeType] === "output" ||
+        member[nodeType] === "interactions" ||
+        member[nodeType] === "recordLink" ||
+        member[nodeType] === "collectionLink"
+      )
+        return [];
       return [[member.key, copyValue(member.value)]];
     }),
   );
@@ -51,7 +59,7 @@ export function updateBaseline(
 ): RecordValues {
   if (record === target) return recordValues(target, baseline);
   for (const member of record.members) {
-    if (member.kind !== "object") continue;
+    if (member[nodeType] !== "object") continue;
     const previous = baseline[member.key] as RecordValues;
     const next = updateBaseline(member, previous, target);
     if (next !== previous) return { ...baseline, [member.key]: next };

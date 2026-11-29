@@ -2,10 +2,14 @@
 import { VAutocomplete, VBtn, VListItem } from "vuetify/components";
 import { computed, ref, shallowRef, watch, onBeforeUnmount, useId } from "vue";
 import FieldFeedback from "./FieldFeedback.vue";
+import { referenceLabel } from "./model-format";
 import type {
   ReferenceValue,
   SelectOption,
-  TreeOption,
+  ReferenceColumn,
+  ReferenceField,
+  ReferencePage,
+  TableOption,
 } from "../../model/business-model";
 import type { ReferenceAdapter } from "./reference-directory";
 import {
@@ -14,12 +18,15 @@ import {
 } from "./reference-directory";
 const props = defineProps<{
   adapter: ReferenceAdapter;
-  options: readonly (SelectOption | TreeOption)[];
+  options: readonly TreeValue[];
   modelValue: ReferenceValue | readonly ReferenceValue[] | null;
   scope: string;
   label: string;
   multiple?: boolean;
+  required?: boolean;
   tree?: boolean;
+  columns?: readonly ReferenceColumn[];
+  searchCandidates?: ReferenceField["search"];
   disabled?: boolean;
   disabledReason?: string;
 }>();
@@ -46,8 +53,13 @@ type TreeValue = ReferenceValue & {
   selectable?: boolean;
   children?: readonly TreeValue[];
   depth?: number;
+  cells?: TableOption["cells"];
 };
-const previousScopeOptions = shallowRef<readonly SelectOption[]>();
+const pageSize = 20;
+const remote = shallowRef<ReferencePage<SelectOption>>();
+const refresh = ref(0);
+const pendingInput = ref(false);
+const previousScopeOptions = shallowRef<readonly TreeValue[]>();
 const candidates = computed<readonly TreeValue[]>(() =>
   props.options === previousScopeOptions.value ? [] : props.options,
 );
@@ -59,24 +71,25 @@ const selected = computed<readonly ReferenceValue[]>(() =>
       ? [props.modelValue as ReferenceValue]
       : [],
 );
-const shown = computed(() =>
-  selected.value.map((value) => ({
-    ...value,
-    label:
-      (value.label && value.label !== value.id ? value.label : "") ||
-      candidates.value.find((item) => item.id === value.id)?.label ||
-      value.id,
-  })),
-);
 const filtered = computed(() => {
-  const text = keyword.value.trim().toLocaleLowerCase();
-  if (!props.tree)
-    return candidates.value.filter((value) =>
-      value.label.toLocaleLowerCase().includes(text),
+  const text = keyword.value.toLocaleLowerCase();
+  const extraColumns = props.columns?.filter(
+    ({ key }) => key !== "id" && key !== "name",
+  );
+  const match = (node: TreeValue) =>
+    [
+      node.id,
+      node.name,
+      ...(extraColumns?.map(({ key }) => node.cells?.[key]) ?? []),
+    ].some((part) =>
+      String(part ?? "")
+        .toLocaleLowerCase()
+        .includes(text),
     );
+  if (!props.tree)
+    return text ? candidates.value.filter(match) : candidates.value;
   const matches = (node: TreeValue): boolean =>
-    node.label.toLocaleLowerCase().includes(text) ||
-    !!node.children?.some(matches);
+    match(node) || !!node.children?.some(matches);
   const result: TreeValue[] = [];
   function visit(
     nodes: readonly TreeValue[],
@@ -84,8 +97,9 @@ const filtered = computed(() => {
     inherited = false,
   ) {
     for (const node of nodes) {
-      const ownMatch = !!text && node.label.toLocaleLowerCase().includes(text);
-      if (text && !inherited && !matches(node)) continue;
+      const ownMatch = !!text && match(node);
+      if (text && !inherited && !ownMatch && !node.children?.some(matches))
+        continue;
       result.push({ ...node, depth });
       if (node.children && (text || expanded.value.has(node.id)))
         visit(node.children, depth + 1, inherited || ownMatch);
@@ -94,6 +108,11 @@ const filtered = computed(() => {
   visit(candidates.value, 0);
   return result;
 });
+function cell(option: TreeValue, key: string) {
+  if (key === "id") return option.id;
+  if (key === "name") return option.name;
+  return option.cells?.[key];
+}
 function toggle(id: string) {
   const next = new Set(expanded.value);
   if (next.has(id)) next.delete(id);
@@ -101,12 +120,20 @@ function toggle(id: string) {
   expanded.value = next;
 }
 const items = computed(() => {
-  const result = filtered.value.slice((page.value - 1) * 20, page.value * 20);
-  for (const value of shown.value)
+  const result: TreeValue[] = props.searchCandidates
+    ? [...((!pendingInput.value && remote.value?.options) || [])]
+    : filtered.value.slice((page.value - 1) * pageSize, page.value * pageSize);
+  for (const value of selected.value)
     if (!result.some((item) => item.id === value.id))
       result.push({ ...value, selectable: false });
   return result;
 });
+const total = computed(() =>
+  props.searchCandidates ? (remote.value?.total ?? 0) : filtered.value.length,
+);
+const gridStyle = computed(() => ({
+  "--zerp-candidate-columns": props.columns?.length,
+}));
 let version = 0,
   active = true;
 let release: (() => void) | undefined;
@@ -115,24 +142,34 @@ watch(search, (value) => {
   clearTimeout(timer);
   if (
     !props.multiple &&
-    shown.value.some((item) => item.label === value || item.id === value)
+    selected.value.some(
+      (item) => referenceLabel(item) === value || item.id === value,
+    )
   ) {
+    pendingInput.value = false;
     keyword.value = "";
     page.value = 1;
     return;
   }
+  const term = value.trim();
+  if (term === keyword.value) {
+    pendingInput.value = false;
+    return;
+  }
+  pendingInput.value = !!props.searchCandidates;
   timer = setTimeout(() => {
-    keyword.value = value;
+    keyword.value = term;
     page.value = 1;
+    pendingInput.value = false;
   }, 150);
 });
 async function load() {
-  if (
-    props.disabledReason ||
-    (disabled.value &&
-      !selected.value.some((value) => !value.label || value.label === value.id))
-  )
+  if (disabled.value) return;
+  if (props.searchCandidates) {
+    if (open.value) refresh.value++;
+    else open.value = true;
     return;
+  }
   const request = ++version;
   const current = () => active && request === version;
   error.value = "";
@@ -160,8 +197,54 @@ async function load() {
   }
 }
 watch(open, (value) => {
-  if (value) void load();
+  if (value && !props.searchCandidates) void load();
 });
+watch(
+  () =>
+    [
+      open.value,
+      props.searchCandidates,
+      keyword.value,
+      page.value,
+      refresh.value,
+      disabled.value,
+      pendingInput.value,
+    ] as const,
+  async (
+    [isOpen, searchCandidates, keyword, page, , disabled, pendingInput],
+    _,
+    onCleanup,
+  ) => {
+    if (!searchCandidates) {
+      remote.value = undefined;
+      return;
+    }
+    if (!isOpen || disabled || pendingInput) {
+      busy.value = isOpen && !disabled && pendingInput;
+      remote.value = undefined;
+      return;
+    }
+    let current = true;
+    onCleanup(() => {
+      current = false;
+    });
+    busy.value = true;
+    error.value = "";
+    try {
+      const result = await searchCandidates({ keyword, page, pageSize });
+      if (current) remote.value = result;
+    } catch (cause) {
+      if (current) {
+        remote.value = undefined;
+        error.value =
+          cause instanceof Error ? cause.message : "操作失败，请重试。";
+      }
+    } finally {
+      if (current) busy.value = false;
+    }
+  },
+  { flush: "post" },
+);
 watch(disabled, (value) => {
   if (value) open.value = false;
 });
@@ -185,6 +268,8 @@ watch(
     previousScopeOptions.value =
       value[3] === previous[3] ? previous[3] : undefined;
     expanded.value = new Set();
+    clearTimeout(timer);
+    pendingInput.value = false;
     busy.value = false;
     error.value = "";
     search.value = keyword.value = "";
@@ -198,10 +283,11 @@ function choose(value: ReferenceValue | readonly ReferenceValue[] | null) {
     values.some(
       (item) =>
         !selected.value.some((previous) => previous.id === item.id) &&
-        !items.value.some(
-          (candidate) =>
-            candidate.id === item.id && candidate.selectable !== false,
-        ),
+        ((props.searchCandidates && busy.value) ||
+          !items.value.some(
+            (candidate) =>
+              candidate.id === item.id && candidate.selectable !== false,
+          )),
     )
   )
     return;
@@ -223,19 +309,21 @@ onBeforeUnmount(() => {
       class="zerp-reference"
       :label="label"
       :aria-label="label"
-      :model-value="multiple ? shown : (shown[0] ?? null)"
+      :model-value="modelValue"
       :items="items"
-      item-title="label"
+      :item-title="referenceLabel"
       item-value="id"
       :item-props="
         (item) => ({
           disabled:
-            item.selectable === false && !(tree && item.children?.length),
+            (!!searchCandidates && busy) ||
+            (item.selectable === false && !(tree && item.children?.length)),
         })
       "
       return-object
       no-filter
       :multiple="multiple"
+      :required="required"
       :chips="multiple"
       :closable-chips="multiple"
       clearable
@@ -250,7 +338,38 @@ onBeforeUnmount(() => {
       @click:control="open = !disabled"
       @update:model-value="choose"
     >
-      <template v-if="tree" #item="{ item, props: itemProps }">
+      <template v-if="columns?.length" #prepend-item>
+        <div
+          class="zerp-candidate-grid zerp-candidate-heading"
+          :style="gridStyle"
+        >
+          <span v-for="column in columns" :key="column.key">{{
+            column.label
+          }}</span>
+        </div>
+      </template>
+      <template v-if="columns?.length" #item="{ item, props: itemProps }">
+        <VListItem
+          v-bind="itemProps"
+          :title="undefined"
+          :aria-label="
+            columns
+              .map(
+                (column) => `${column.label} ${cell(item, column.key) ?? ''}`,
+              )
+              .join('，')
+          "
+        >
+          <template #title>
+            <div class="zerp-candidate-grid" :style="gridStyle">
+              <span v-for="column in columns" :key="column.key">{{
+                cell(item, column.key)
+              }}</span>
+            </div>
+          </template>
+        </VListItem>
+      </template>
+      <template v-else-if="tree" #item="{ item, props: itemProps }">
         <VListItem
           v-bind="itemProps"
           :title="undefined"
@@ -264,24 +383,28 @@ onBeforeUnmount(() => {
                 v-if="item.children?.length"
                 size="small"
                 variant="text"
-                :aria-label="`${expanded.has(item.id) ? '收起' : '展开'}${item.label}`"
+                :aria-label="`${expanded.has(item.id) ? '收起' : '展开'}${referenceLabel(item)}`"
                 :aria-expanded="!!keyword || expanded.has(item.id)"
                 :icon="expanded.has(item.id) || keyword ? '$expand' : '$next'"
                 @click.stop="toggle(item.id)"
               />
-              {{ item.label }}
+              {{ referenceLabel(item) }}
             </span>
           </template>
         </VListItem>
       </template>
       <template #append-item>
         <VListItem
-          v-if="filtered.length > 20"
+          v-if="total > pageSize || page > 1"
           class="zerp-reference-pagination"
         >
-          <VBtn :disabled="page === 1" @click.stop="page--">上一页引用</VBtn>
+          <VBtn :disabled="page === 1 || busy" @click.stop="page--"
+            >上一页引用</VBtn
+          >
           <span aria-label="引用当前页">{{ page }}</span>
-          <VBtn :disabled="page * 20 >= filtered.length" @click.stop="page++"
+          <VBtn
+            :disabled="page * pageSize >= total || busy"
+            @click.stop="page++"
             >下一页引用</VBtn
           >
         </VListItem>
@@ -305,3 +428,17 @@ onBeforeUnmount(() => {
     </VAutocomplete>
   </div>
 </template>
+
+<style scoped>
+.zerp-candidate-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--zerp-candidate-columns), minmax(0, 1fr));
+  gap: 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.zerp-candidate-heading {
+  padding: 4px 16px;
+  font-weight: 600;
+}
+</style>

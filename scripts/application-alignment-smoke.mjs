@@ -142,7 +142,9 @@ export async function applicationAlignmentSmoke(page) {
           ).toBeVisible();
           await inspect(dialog, `${label} / 打印预览`, width);
         }
-        await dialog.getByRole("button", { name: "关闭", exact: true }).click();
+        await dialog
+          .getByRole("button", { name: /^关闭(?:单据窗口)?$/ })
+          .click();
         await expect(dialog).toBeHidden();
       }
     }

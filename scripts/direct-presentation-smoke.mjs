@@ -56,15 +56,11 @@ export async function directPresentationSmoke(page) {
   const dialogTitle = dialog.locator(
     ".zerp-record-dialog__header .v-card-title",
   );
-  const dialogInset = await dialogTitle.evaluate((title) => {
-    const card = title.closest(".zerp-record-dialog");
-    return {
-      title: getComputedStyle(title).paddingInlineStart,
-      body: getComputedStyle(card.querySelector(".zerp-record-dialog__body"))
-        .paddingInlineStart,
-    };
-  });
-  expect(dialogInset.title).toBe(dialogInset.body);
+  const fieldInset = dialog.locator(".zerp-record-fields .v-field").first();
+  expect((await dialogTitle.boundingBox()).x).toBeCloseTo(
+    (await fieldInset.boundingBox()).x,
+    0,
+  );
   alignment.push(
     await fieldAlignmentSmoke(dialog, "desktop edit and read-only fields"),
   );
@@ -127,7 +123,8 @@ export async function directPresentationSmoke(page) {
     await fieldAlignmentSmoke(dialog, "mobile edit and read-only fields"),
   );
   await dialog.getByRole("tab", { name: "联系人", exact: true }).click();
-  alignment.push(await fieldAlignmentSmoke(dialog, "mobile owned cards"));
+  await dialog.getByRole("button", { name: /^联系人 联系人姓名/ }).click();
+  alignment.push(await fieldAlignmentSmoke(dialog, "mobile owned row editor"));
   const mobileBox = await dialog.boundingBox();
   const mobileBar = await page.locator(".v-app-bar").boundingBox();
   expect(mobileBox.y).toBeGreaterThanOrEqual(mobileBar.y + mobileBar.height);

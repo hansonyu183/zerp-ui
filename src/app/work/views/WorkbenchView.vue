@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nodeType } from "../../../model/node-type";
 // 呈现工作台的固定区块和快捷目标，记录目标交给 WorkPage 打开。
 import { isPending } from "../../usePending";
 import { readWorkbench } from "../reads";
@@ -47,11 +48,11 @@ function caption(row: ObjectNode) {
       if (
         !nodeReadable(field) ||
         !("value" in field) ||
-        field.kind === "interactions" ||
-        field.kind === "output" ||
-        field.kind === "secret" ||
-        field.kind === "password" ||
-        field.kind === "attachments"
+        field[nodeType] === "interactions" ||
+        field[nodeType] === "output" ||
+        field[nodeType] === "secret" ||
+        field[nodeType] === "password" ||
+        field[nodeType] === "attachments"
       )
         return [];
       try {

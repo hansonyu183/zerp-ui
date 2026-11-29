@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 组织单个集合的筛选、查询、分页和打印入口，将记录打开请求交给 WorkPage。
-import { computed, onMounted, onBeforeUnmount } from "vue";
+import { computed, inject, onMounted, onBeforeUnmount } from "vue";
 import { VBtn } from "vuetify/components";
 import type {
   CollectionTarget,
@@ -14,6 +14,7 @@ import { readable as nodeReadable } from "../../nodes";
 import { sessionVersion } from "../../session";
 import { routedCollection } from "../work-router";
 import type { RecordRequest } from "../dialogs/record-windows";
+import { workspaceScroll } from "../workspace-layout";
 import { reportPosition, saveReportPosition } from "../report-position";
 import Node from "../../../components/nodes/Node.vue";
 import ModelFeedback from "../../ModelFeedback.vue";
@@ -21,6 +22,7 @@ import ActionGroup from "../../../components/nodes/ActionGroup.vue";
 import CollectionList from "./CollectionList.vue";
 import TemplatePrint from "../TemplatePrint.vue";
 
+const scroll = inject(workspaceScroll);
 const props = defineProps<{
   collection: ListCollection;
   targetHref: (target: CollectionTarget) => string | undefined;
@@ -112,7 +114,7 @@ onMounted(() => {
   const saved = props.collection.report && reportPosition(props.collection);
   if (saved)
     scrollFrame = requestAnimationFrame(() =>
-      window.scrollTo(saved.left, saved.top),
+      scroll?.value?.scrollTo(saved.left, saved.top),
     );
 });
 onBeforeUnmount(() => {
@@ -124,8 +126,8 @@ onBeforeUnmount(() => {
     routedCollection.value === initialNode
   )
     saveReportPosition(initialNode, {
-      left: window.scrollX,
-      top: window.scrollY,
+      left: scroll?.value?.scrollLeft ?? 0,
+      top: scroll?.value?.scrollTop ?? 0,
     });
 });
 </script>

@@ -21,7 +21,7 @@ export async function fieldAlignmentSmoke(scope, context) {
           owner: rect(owner),
           modelField:
             owner.parentElement?.matches(
-              ".zerp-direct-form, td, .zerp-owned-field",
+              ".zerp-direct-form, .zerp-record-fields, td, .zerp-owned-field",
             ) ?? false,
           // File inputs intentionally place a Material prepend icon outside the field.
           file: input.classList.contains("v-file-input"),
@@ -56,12 +56,27 @@ export async function fieldAlignmentSmoke(scope, context) {
       ).toBeLessThanOrEqual(1);
     }
     if (item.error) {
-      expect(item.error.left).toBeGreaterThanOrEqual(item.field.left - 1);
-      expect(item.error.right).toBeLessThanOrEqual(item.field.right + 1);
-      expect(item.error.top).toBeGreaterThanOrEqual(item.field.top - 1);
-      expect(item.error.bottom).toBeLessThanOrEqual(item.field.bottom + 1);
+      expect(
+        item.error.left,
+        `${context}: ${item.label} error left`,
+      ).toBeGreaterThanOrEqual(item.field.left - 1);
+      expect(
+        item.error.right,
+        `${context}: ${item.label} error right`,
+      ).toBeLessThanOrEqual(item.field.right + 1);
+      expect(
+        item.error.top,
+        `${context}: ${item.label} error top`,
+      ).toBeGreaterThanOrEqual(item.field.top - 1);
+      expect(
+        item.error.bottom,
+        `${context}: ${item.label} error bottom`,
+      ).toBeLessThanOrEqual(item.field.bottom + 1);
       if (item.menu)
-        expect(item.error.right).toBeLessThanOrEqual(item.menu.left + 1);
+        expect(
+          item.error.right,
+          `${context}: ${item.label} error right`,
+        ).toBeLessThanOrEqual(item.menu.left + 1);
     }
   }
   return { context, fields: fields.length, result: "passed" };

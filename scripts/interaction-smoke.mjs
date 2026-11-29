@@ -56,7 +56,7 @@ export async function interactionSmoke(page) {
   await query.click();
   await expect(record).toBeVisible();
 
-  await page.setViewportSize({ width: 390, height: 480 });
+  await page.setViewportSize({ width: 390, height: 325 });
   await page.getByRole("button", { name: "编辑", exact: true }).click();
   const editor = page.getByRole("dialog");
   const name = editor.getByRole("textbox", { name: "客户名称", exact: true });
@@ -71,10 +71,12 @@ export async function interactionSmoke(page) {
   await name.fill("需要核对客户名称");
   await expect(save).toBeEnabled();
 
-  await save.scrollIntoViewIfNeeded();
   await settleLayout(page);
+  const body = editor.locator(".zerp-record-panel");
+  await body.evaluate((element) => {
+    element.scrollTop = 12;
+  });
   const before = await name.boundingBox();
-  const body = editor.locator(".zerp-record-dialog__body");
   const viewport = await body.evaluate((element) => ({
     height: element.clientHeight,
     scroll: element.scrollTop,

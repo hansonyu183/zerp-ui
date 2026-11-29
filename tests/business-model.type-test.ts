@@ -1,3 +1,4 @@
+import { ReferenceField } from "@zerp/ui/model";
 // These checks also compile from a physically independent installed tarball.
 import type {
   BusinessModel,
@@ -5,7 +6,6 @@ import type {
   ObjectNode,
   Operation,
   RecordsNode,
-  FieldNode,
   PrintElement,
 } from "@zerp/ui/model";
 // prettier-ignore
@@ -56,7 +56,7 @@ const oldForm = { ...object, form: [] } satisfies ObjectNode;
 const missingColumnLabel = { ...collection, columns: [{ key: "name" }], } satisfies Collection;
 // prettier-ignore
 // @ts-expect-error Single reference values cannot be arrays.
-const badReference = { kind: "reference", key: "r", label: "引用", required: false, readOnly: false, multiple: false, options: [], value: [], } satisfies FieldNode;
+const badReference = new ReferenceField({ key: "r", label: "引用", required: false, readOnly: false, multiple: false, options: [], value: [] });
 void [
   modelMetadata,
   missingDisabled,

@@ -17,6 +17,8 @@ const props = defineProps<{
   record?: ObjectNode;
   disabled?: boolean;
   autoOpen?: boolean;
+  icon?: boolean;
+  buttonLabel?: string;
 }>();
 const open = ref(false);
 const template = computed(() =>
@@ -135,9 +137,17 @@ watch(
 </script>
 <template>
   <template v-if="template && permitted">
-    <VBtn v-if="eligible" :disabled="pending" @click="open = available">{{
-      record ? "单条打印" : "当前页打印"
-    }}</VBtn>
+    <VBtn
+      v-if="eligible && !(icon && autoOpen)"
+      :disabled="pending"
+      :icon="icon ? 'mdi-printer' : undefined"
+      :aria-label="icon ? (buttonLabel ?? '打印') : undefined"
+      :variant="icon ? 'text' : undefined"
+      @click="open = available"
+      ><template v-if="!icon">{{
+        record ? "单条打印" : "当前页打印"
+      }}</template></VBtn
+    >
     <FeedbackRegion v-if="!open && (!record || autoOpen)"
       ><Feedback :message="blockedReason" kind="warning"
     /></FeedbackRegion>

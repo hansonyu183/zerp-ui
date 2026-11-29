@@ -1,9 +1,16 @@
+import {
+  DecimalField,
+  ListCollection,
+  ObjectNode,
+  type PrintTemplate,
+  RecordsNode,
+  SecretField,
+} from "../src/model";
 import { describe, expect, it } from "vitest";
 import {
   bindPrintTemplate as prepare,
   type MeasurePrintText,
 } from "../src/components/printing/model-print";
-import type { ListCollection, ObjectNode, PrintTemplate } from "../src/model";
 const measure: MeasurePrintText = () => ({ height: 0, insetTop: 0 });
 const bind = (...args: Parameters<typeof prepare>) => prepare(...args).document;
 const bindPrintTemplate = (
@@ -11,28 +18,28 @@ const bindPrintTemplate = (
     ? A
     : never
 ) => bind(...args, measure);
-const row = (id: string): ObjectNode => ({
-  kind: "object",
-  key: id,
-  label: "记录",
-  readOnly: false,
-  family: "standard",
-  identity: id,
-  printable: true,
-  operations: {},
-  members: [
-    {
-      key: "amount",
-      label: "编号",
-      kind: "decimal",
-      value: "9007199254740993.995",
-      required: false,
-      readOnly: false,
-      format: { locale: "en-US", maximumFractionDigits: 2 },
-    },
-  ],
-});
-const collection: ListCollection = {
+const row = (id: string): ObjectNode =>
+  new ObjectNode({
+    key: id,
+    label: "记录",
+    readOnly: false,
+
+    identity: id,
+    printable: true,
+    operations: {},
+    members: [
+      new DecimalField({
+        key: "amount",
+        label: "编号",
+
+        value: "9007199254740993.995",
+        required: false,
+        readOnly: false,
+        format: { locale: "en-US", maximumFractionDigits: 2 },
+      }),
+    ],
+  });
+const collection: ListCollection = new ListCollection({
   key: "rows",
   label: "记录",
   conditions: row("conditions"),
@@ -44,7 +51,7 @@ const collection: ListCollection = {
   pageSize: 20,
   total: 999,
   operations: {},
-};
+});
 const template: PrintTemplate = {
   label: "当前页",
   page: { width: 80, height: 50, margin: 5 },
@@ -115,14 +122,14 @@ describe("finite model print template binding", () => {
     ).toThrow("无权读取");
     const single = row("formal");
     single.members = [
-      {
+      new SecretField({
         key: "secret",
         label: "密码",
-        kind: "secret",
+
         readOnly: true,
         required: false,
         value: { intent: "keep" },
-      },
+      }),
     ];
     const secretTemplate: PrintTemplate = {
       ...template,
@@ -252,15 +259,16 @@ describe("finite model print template binding", () => {
   });
   it("binds local detail rows and rejects collection header fields or unsaved roots", () => {
     const single = row("formal");
-    single.members.push({
-      kind: "records",
-      key: "lines",
-      label: "明细",
-      readOnly: false,
-      items: collection.items,
-      selected: null,
-      operations: {},
-    });
+    single.members.push(
+      new RecordsNode({
+        key: "lines",
+        label: "明细",
+        readOnly: false,
+        items: collection.items,
+        selected: null,
+        operations: {},
+      }),
+    );
     const detailTemplate: PrintTemplate = {
       ...template,
       body: [
@@ -317,7 +325,7 @@ describe("finite model print template binding", () => {
     expect(() =>
       bindPrintTemplate(
         template,
-        { ...collection, items: [row("saved"), dirty] },
+        new ListCollection({ ...collection, items: [row("saved"), dirty] }),
         () => true,
       ),
     ).toThrow("当前页有不可打印的记录");
@@ -379,15 +387,14 @@ describe("measured print pagination", () => {
   });
   it("keeps a trailing summary and signature region together and only once", () => {
     const single = row("voucher");
-    const lines = {
-      kind: "records" as const,
+    const lines = new RecordsNode({
       key: "lines",
       label: "明细",
       readOnly: true,
       items: collection.items,
       selected: null,
       operations: {},
-    };
+    });
     single.members.push(lines);
     const doc = bind(
       {
@@ -454,14 +461,17 @@ describe("measured print pagination", () => {
   it("fits an exact page boundary without an extra page and handles an empty table", () => {
     const doc = bind(
       template,
-      { ...collection, items: collection.items.slice(0, 2) },
+      new ListCollection({
+        ...collection,
+        items: collection.items.slice(0, 2),
+      }),
       () => true,
       () => ({ height: 0, insetTop: 0 }),
     );
     expect(doc.pages).toHaveLength(1);
     const empty = bind(
       template,
-      { ...collection, items: [] },
+      new ListCollection({ ...collection, items: [] }),
       () => true,
       () => ({ height: 5, insetTop: 0 }),
     );

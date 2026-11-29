@@ -6,6 +6,73 @@ import {
   settleLayout,
   workbenchPresentationSmoke,
 } from "./direct-presentation-smoke.mjs";
+async function typedFieldsSmoke(page, dialog) {
+  const viewport = page.viewportSize();
+  await dialog.getByRole("tab", { name: "表头", exact: true }).click();
+  await expect(
+    dialog.getByRole("textbox", { name: "本币金额", exact: true }),
+  ).toHaveValue("12345678901234567890.25");
+  const foreign = dialog.getByRole("region", {
+    name: "外币金额",
+    exact: true,
+  });
+  await expect(foreign.locator(".v-text-field__prefix")).toHaveText("$");
+  await foreign.getByRole("textbox").fill("9007199254740993123.125");
+  await expect(foreign.getByRole("textbox")).toHaveValue(
+    "9007199254740993123.125",
+  );
+  const pick = async (field, name) => {
+    await dialog
+      .getByRole("combobox", { name: field, exact: true })
+      .press("Enter");
+    await page.getByRole("option", { name, exact: true }).click();
+  };
+  await pick("交付方式", "自提");
+  await pick("地区", "广东");
+  await pick("地区 · 第 2 级", "深圳");
+  const tableReference = dialog.getByRole("combobox", {
+    name: "产品目录",
+    exact: true,
+  });
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await tableReference.click();
+    await expect(page.locator(".zerp-candidate-heading > span")).toHaveText([
+      "产品编号",
+      "产品名称",
+      "规格",
+    ]);
+    await tableReference.fill("1kg");
+    await page
+      .getByRole("option", {
+        name: "产品编号 P02，产品名称 合成产品，规格 1kg",
+      })
+      .click();
+    await expect(tableReference).toHaveValue("合成产品");
+  }
+  await page.setViewportSize(viewport);
+  const remote = dialog.getByRole("combobox", {
+    name: "远程目录",
+    exact: true,
+  });
+  await remote.click();
+  await page.getByRole("button", { name: "下一页引用" }).click();
+  await expect(page.getByRole("option", { name: "第 2 页结果" })).toBeVisible();
+  await remote.fill("远程");
+  await page.getByRole("option", { name: "远程结果" }).click();
+  await expect(remote).toHaveValue("远程结果");
+  await expect(dialog.getByRole("link", { name: "客户目录" })).toHaveAttribute(
+    "href",
+    "/app/customers",
+  );
+  await dialog.getByRole("button", { name: "合成客户" }).click();
+  const linkedRecord = page.getByRole("dialog").filter({
+    has: page.getByRole("textbox", { name: "客户名称", exact: true }),
+  });
+  await expect(linkedRecord).toBeVisible();
+  await linkedRecord.getByRole("button", { name: "关闭", exact: true }).click();
+}
+
 export async function directModelSmoke(page) {
   const callbacks = [];
   const observe = (message) => {
@@ -36,10 +103,21 @@ export async function directModelSmoke(page) {
     return page.getByRole("dialog");
   };
   const close = async () => {
-    await page
+    const record = page
       .getByRole("dialog")
-      .getByRole("button", { name: "关闭", exact: true })
-      .click();
+      .filter({ has: page.locator(".zerp-workspace-dialog") });
+    const confirm = page.getByRole("dialog", { name: "关闭窗口？" });
+    await record.getByRole("button", { name: "关闭", exact: true }).click();
+    await expect
+      .poll(
+        async () => (await confirm.isVisible()) || !(await record.isVisible()),
+      )
+      .toBe(true);
+    if (await confirm.isVisible())
+      await confirm
+        .getByRole("button", { name: "关闭窗口", exact: true })
+        .click();
+    await expect(record).toBeHidden();
   };
   try {
     await page
@@ -69,12 +147,17 @@ export async function directModelSmoke(page) {
     ).toHaveAttribute("href", "/app/reports");
     await recentCustomer.click();
     await expect(page).toHaveURL(new URL("/app/", page.url()).href);
-    await expect(
-      page
-        .getByRole("dialog")
-        .getByRole("textbox", { name: "客户名称", exact: true }),
-    ).toHaveValue("外页合成客户");
     const recentDialog = page.getByRole("dialog");
+    const recentTabs = recentDialog.getByRole("tab");
+    await expect(recentTabs).toHaveText(["基本信息", "基本信息"]);
+    await expect(recentTabs.first()).toHaveAttribute("aria-selected", "true");
+    await expect(
+      recentDialog.getByRole("textbox", { name: "编号", exact: true }),
+    ).toHaveValue("C2");
+    await recentTabs.nth(1).click();
+    await expect(
+      recentDialog.getByRole("textbox", { name: "客户名称", exact: true }),
+    ).toHaveValue("外页合成客户");
     for (const viewport of [
       { width: 390, height: 844 },
       { width: 1440, height: 1000 },
@@ -87,20 +170,14 @@ export async function directModelSmoke(page) {
           .evaluate((input) =>
             input.closest(".v-field").getBoundingClientRect().toJSON(),
           );
-      const [name, state, code] = await Promise.all([
+      const [name, state] = await Promise.all([
         bounds("textbox", "客户名称"),
         bounds("combobox", "客户状态"),
-        bounds("textbox", "编号"),
       ]);
-      const fieldGap = state.top - name.bottom;
       expect(
-        fieldGap,
+        state.top - name.bottom,
         `${viewport.width}px within the field group`,
       ).toBeGreaterThan(0);
-      expect(
-        code.top - state.bottom,
-        `${viewport.width}px after the field group`,
-      ).toBeCloseTo(fieldGap, 0);
     }
     await close();
     assert.equal(
@@ -165,7 +242,11 @@ export async function directModelSmoke(page) {
       .click();
     const settlement = dialog.getByRole("tab", { name: "结算", exact: true }),
       contacts = dialog.getByRole("tab", { name: "联系人", exact: true });
-    await expect(settlement).toHaveAttribute("aria-selected", "true");
+    await expect(dialog.getByRole("tab", { name: "基本信息" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await settlement.click();
     await settlement.focus();
     await settlement.press("ArrowRight");
     await page.keyboard.press("Enter");
@@ -224,7 +305,36 @@ export async function directModelSmoke(page) {
       .fill("retained");
     await visit("单据");
     dialog = await open();
+    await typedFieldsSmoke(page, dialog);
     await dialog.getByRole("tab", { name: "单据明细", exact: true }).click();
+    const dateField = dialog.getByRole("textbox", {
+      name: "交货日期",
+      exact: true,
+    });
+    const calendar = page.locator(".v-date-picker");
+    const detail = dialog.locator(".zerp-direct-records");
+    const previousViewport = page.viewportSize();
+    await expect(
+      detail.locator("thead").first().getByRole("columnheader"),
+    ).toHaveText(["选择", "数量", "交货日期", "交货时间", "到货批次"]);
+    await dateField.click();
+    await calendar.locator('[data-v-date="2026-11-20"]').click();
+    await expect(dateField).toHaveValue("2026-11-20");
+    await expect(calendar).toBeHidden();
+    await page.setViewportSize({ width: 390, height: previousViewport.height });
+    await dialog.getByRole("tab", { name: "单据明细", exact: true }).click();
+    await dialog.getByRole("button", { name: "明细", exact: true }).click();
+    await dateField.click();
+    await calendar.locator('[data-v-date="2026-11-21"]').click();
+    await expect(dateField).toHaveValue("20261121");
+    await expect(calendar).toBeHidden();
+    await dialog.getByRole("button", { name: "返回", exact: true }).click();
+    await page.setViewportSize(previousViewport);
+    await dialog.getByRole("tab", { name: "单据明细", exact: true }).click();
+    const timeField = dialog.locator('input[aria-label="交货时间"]');
+    await expect(timeField).toHaveAttribute("type", "datetime-local");
+    await timeField.fill("2026-11-20T13:25:30");
+    await expect(timeField).toHaveValue("2026-11-20T13:25:30");
     await dialog.getByRole("textbox", { name: "数量", exact: true }).fill("3");
     await dialog.getByRole("button", { name: "保存", exact: true }).click();
     await expect(
@@ -357,7 +467,9 @@ export async function directModelSmoke(page) {
       exact: true,
     });
     await bottom.scrollIntoViewIfNeeded();
-    const scroll = await page.evaluate(() => window.scrollY);
+    const scroll = await page
+      .locator(".zerp-view-scroll")
+      .evaluate((element) => element.scrollTop);
     expect(scroll).toBeGreaterThan(0);
     const reads = callbacks.filter(
       (name) => name === "structured.query",
@@ -379,7 +491,13 @@ export async function directModelSmoke(page) {
     );
     await expect(pagination).toContainText(pageTwo);
     await expect(resultRows).toHaveText(result);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scroll);
+    await expect
+      .poll(() =>
+        page
+          .locator(".zerp-view-scroll")
+          .evaluate((element) => element.scrollTop),
+      )
+      .toBe(scroll);
     await visit("打印办理");
     dialog = await open("查看");
     await dialog.getByRole("button", { name: "预览", exact: true }).click();

@@ -1,9 +1,9 @@
 <script setup lang="ts">
+import { nodeType } from "../model/node-type";
 import { feedbackForApplication } from "./feedback";
-import { applicationReady } from "./session";
 import type { NodeOrCollection } from "../model/operations";
-import type { CollectionTarget } from "../model/business-model";
-import { computed, useId, watch } from "vue";
+import type { CollectionTarget, ObjectNode } from "../model/business-model";
+import { computed, inject, useId, watch } from "vue";
 import { injectDefaults } from "vuetify/lib/composables/defaults.js";
 import {
   VBtn,
@@ -20,7 +20,7 @@ import {
   readable as nodeReadable,
 } from "./nodes";
 import Feedback from "../components/feedback/Feedback.vue";
-import { appBarHeight } from "../styles/theme";
+import { workspaceInsets } from "./work/workspace-layout";
 
 const props = defineProps<{
   target?: NodeOrCollection;
@@ -34,6 +34,7 @@ const feedback = feedbackForApplication();
 const { blocking, transient, acknowledge, dismissTransient } = feedback;
 const reason = computed(() => feedback.reason(props.target));
 const description = useId();
+const workspace = inject(workspaceInsets);
 
 watch(
   () => props.target,
@@ -46,23 +47,14 @@ watch(
   { immediate: true },
 );
 function locate(target: NodeOrCollection) {
-  const collection = isCollection(target)
-    ? target
-    : nodeAncestors(target).find(isCollection);
+  const parents = nodeAncestors(target);
+  const collection = isCollection(target) ? target : parents.find(isCollection);
   if (!collection || !nodeReadable(target)) return;
-  const record = [...nodeAncestors(target), target].find(
-    (node) =>
-      !isCollection(node) &&
-      node.kind === "object" &&
-      nodeAncestors(node).at(-1) === collection,
+  const record = [...parents, target].find(
+    (node): node is ObjectNode =>
+      node[nodeType] === "object" && nodeAncestors(node).at(-1) === collection,
   );
-  emit("visit", {
-    collection,
-    record:
-      record && !isCollection(record) && record.kind === "object"
-        ? record
-        : undefined,
-  });
+  emit("visit", { collection, record });
 }
 </script>
 <template>
@@ -129,9 +121,7 @@ function locate(target: NodeOrCollection) {
       :model-value="true"
       :attach="false"
       :contained="false"
-      :style="{
-        insetBlockStart: applicationReady ? `${appBarHeight}px` : undefined,
-      }"
+      :style="workspace"
       :aria-describedby="description"
       aria-label="操作提示"
       role="alertdialog"
@@ -173,7 +163,10 @@ function locate(target: NodeOrCollection) {
 }
 .zerp-business-page-feedback {
   position: fixed;
-  inset: calc(var(--zerp-app-bar-height, 0px) + 0.5rem) 1rem auto;
+  inset: calc(
+      var(--zerp-viewport-top, 0px) + var(--zerp-app-bar-height, 0px) + 0.5rem
+    )
+    1rem auto;
   z-index: 2001;
   inline-size: min(30rem, calc(100% - 2rem));
   margin-inline: auto;

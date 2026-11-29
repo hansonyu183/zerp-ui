@@ -139,7 +139,7 @@ it("restores Material primary, ordinary and destructive action hierarchy", async
   expect(remove.classList.contains("v-btn--variant-tonal")).toBe(true);
   expect(remove.classList.contains("text-error")).toBe(true);
   const close = buttons().find(
-    (button) => button.textContent?.trim() === "关闭",
+    (button) => button.getAttribute("aria-label") === "关闭",
   )!;
   expect(close.classList.contains("v-btn--variant-text")).toBe(true);
 });

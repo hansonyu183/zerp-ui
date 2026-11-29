@@ -1,0 +1,164 @@
+import { expect } from "@playwright/test";
+import { settleLayout } from "./direct-presentation-smoke.mjs";
+
+export async function voucherWindowSmoke(page) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(new URL("/app/vouchers", page.url()).href);
+  await page
+    .getByRole("textbox", { name: "登录名", exact: true })
+    .fill("admin");
+  await page
+    .getByRole("textbox", { name: "登录密码", exact: true })
+    .fill("synthetic-only");
+  await page.getByRole("button", { name: "登录", exact: true }).click();
+  await page
+    .getByRole("article")
+    .filter({ hasText: "V001" })
+    .getByRole("button", { name: "编辑", exact: true })
+    .click();
+  const parent = page.getByRole("dialog", { name: "单据", exact: true });
+  const button = (scope, name) =>
+    scope.getByRole("button", { name, exact: true });
+  const tab = (scope, name) => scope.getByRole("tab", { name, exact: true });
+  const note = parent.getByRole("textbox", { name: "表头说明", exact: true });
+  await expect(parent.getByRole("tab")).toHaveText([
+    "表头",
+    "单据明细",
+    "到货批次",
+    "单据附注",
+  ]);
+  await expect(parent.locator(".zerp-voucher-totals")).toContainText("2 件");
+  await expect(parent.locator(".zerp-voucher-totals")).toContainText(
+    "12,345,678,901,234,567,890.25",
+  );
+  await tab(parent, "单据附注").click();
+  await expect(tab(parent, "单据附注")).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  const author = parent.getByRole("region", { name: "制单人", exact: true });
+  await expect(author).toContainText("合成制单人");
+  await expect(
+    author.locator("input, select, textarea, button, a, [tabindex]"),
+  ).toHaveCount(0);
+  await settleLayout(page);
+  const grip = await parent.locator(".zerp-record-dialog__title").boundingBox();
+  if (!grip) throw Error("单据标题区不可见");
+  const before = await parent.locator(".zerp-workspace-dialog").boundingBox();
+  await page.mouse.move(grip.x + 8, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + 8, grip.y + grip.height / 2 + 40, {
+    steps: 4,
+  });
+  await page.mouse.up();
+  await expect
+    .poll(
+      async () =>
+        (await parent.locator(".zerp-workspace-dialog").boundingBox())?.y,
+    )
+    .toBeGreaterThan(before.y + 4);
+  await tab(parent, "表头").click();
+  await note.fill("草稿保留");
+  await tab(parent, "单据明细").click();
+  await button(parent, "明细").click();
+  const date = parent.getByRole("textbox", { name: "交货日期", exact: true });
+  const quantity = parent.getByRole("textbox", { name: "数量", exact: true });
+  await expect(date).toHaveValue("20261112");
+  const height = (input) =>
+    input.evaluate(
+      (element) => element.closest(".v-field").getBoundingClientRect().height,
+    );
+  expect(await height(date)).toBe(await height(quantity));
+  await button(parent, "返回").click();
+  await button(parent, "最小化窗口").click();
+  const status = button(page, "窗口");
+  const collected = page.getByRole("dialog", { name: "收起的窗口" });
+  await status.click();
+  await button(collected, "单据 V001").click();
+  await expect(tab(parent, "单据明细")).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await tab(parent, "表头").click();
+  await expect(note).toHaveValue("草稿保留");
+  await button(parent, "创建下级").click();
+  await page
+    .locator(".v-list-item")
+    .filter({ hasText: /^采购入库单$/ })
+    .click();
+  const child = page.getByRole("dialog", { name: "采购入库单", exact: true });
+  await expect(
+    child.getByRole("textbox", { name: "来源单据", exact: true }),
+  ).toHaveValue("V001");
+  await expect(parent).toBeHidden();
+  await status.click();
+  await button(collected, "单据 V001").click();
+  await expect(collected).toBeHidden();
+  await expect(child).toBeHidden();
+  await expect(note).toHaveValue("草稿保留");
+  await status.click();
+  await collected.getByRole("button", { name: /^采购入库单 AB/ }).click();
+  await expect(child).toBeVisible();
+  await expect(collected).toBeHidden();
+
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await expect(status).toHaveText("");
+  const parentSurface = page.locator('.zerp-record-surface[aria-label="单据"]');
+  const childCard = child.locator(".zerp-workspace-dialog");
+  const behind = parentSurface.locator(".zerp-record-activate");
+  await expect(behind).toBeVisible();
+  await settleLayout(page);
+  const parentBox = await behind.boundingBox();
+  const childBox = await childCard.boundingBox();
+  expect(parentBox.x).toBeLessThan(childBox.x);
+  await page.mouse.click(parentBox.x + 8, parentBox.y + parentBox.height / 2);
+  await expect(parent).toBeVisible();
+  await expect(child).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await status.click();
+  await collected.getByRole("button", { name: /^采购入库单 AB/ }).click();
+  await button(child, "保存").click();
+  await button(child, "打印").click();
+  const preview = page.getByRole("dialog", {
+    name: "采购入库打印",
+    exact: true,
+  });
+  await expect(preview).toBeVisible();
+  await button(preview, "关闭").click();
+  await button(child, "关闭单据窗口").click();
+  await expect(note).toHaveValue("草稿保留");
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const actions = parent.locator(".zerp-record-dialog__actions button");
+    await expect
+      .poll(
+        async () =>
+          new Set(
+            await actions.evaluateAll((items) =>
+              items.map((item) => item.getBoundingClientRect().y),
+            ),
+          ).size,
+      )
+      .toBe(1);
+    const box = await parent.locator(".zerp-workspace-dialog").boundingBox();
+    expect(box.height).toBeLessThanOrEqual(844);
+  }
+  await button(parent, "关闭单据窗口").click();
+  await button(
+    page.getByRole("dialog", { name: "关闭窗口？" }),
+    "关闭窗口",
+  ).click();
+  return [
+    {
+      clauses: [
+        "UI-MOBILE-04",
+        "UI-ACTION-05",
+        "UI-FORM-10",
+        "UI-FORM-11",
+        "UI-FORM-13",
+      ],
+      check: "shared-voucher-window",
+      result: "passed",
+    },
+  ];
+}

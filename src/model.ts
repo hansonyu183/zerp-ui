@@ -1,1 +1,1 @@
-export type * from "./model/business-model";
+export * from "./model/business-model";

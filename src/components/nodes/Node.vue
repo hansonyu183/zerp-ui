@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { isPending } from "../../app/usePending";
-import { runOperation } from "../../app/node-actions";
-import { nodeOperations } from "../../model/operations";
+import { nodeType } from "../../model/node-type";
+import { computed, inject } from "vue";
+import { recordRowEditor } from "./record-rows";
 import { sessionScope } from "../../app/session";
 import {
   readable as nodeReadable,
@@ -16,7 +15,8 @@ import type {
   FieldNode,
 } from "../../model/business-model";
 import Field from "../forms/Field.vue";
-import ActionGroup from "./ActionGroup.vue";
+import LinkField from "../forms/LinkField.vue";
+import NodeActions from "./NodeActions.vue";
 import Records from "./Records.vue";
 import Groups from "./Groups.vue";
 import NodeContent from "./NodeContent.vue";
@@ -31,10 +31,25 @@ const props = defineProps<{
   save?: (node: ObjectNode) => Promise<void>;
 }>();
 const emit = defineEmits<{ visit: [target: CollectionTarget] }>();
+const rowEditor = inject(recordRowEditor, undefined);
+const content = computed(() => {
+  const node = props.node;
+  return node[nodeType] === "output" || node[nodeType] === "interactions"
+    ? node
+    : null;
+});
+const link = computed(() => {
+  const node = props.node;
+  return node[nodeType] === "recordLink" || node[nodeType] === "collectionLink"
+    ? node
+    : null;
+});
 const records = computed(() => props.node as RecordsNode);
 const field = computed(() => props.node as FieldNode);
 const visible = computed(() =>
-  props.node.kind === "object" ? props.node.members.filter(nodeReadable) : [],
+  props.node[nodeType] === "object"
+    ? props.node.members.filter(nodeReadable)
+    : [],
 );
 const runs = computed(() => {
   const result: {
@@ -43,7 +58,8 @@ const runs = computed(() => {
     entries: Node[];
   }[] = [];
   for (const entry of visible.value) {
-    const grouped = entry.kind === "object" || entry.kind === "records";
+    const grouped =
+      entry[nodeType] === "object" || entry[nodeType] === "records";
     const previous = result.at(-1);
     if (previous?.grouped === grouped) previous.entries.push(entry);
     else
@@ -55,59 +71,14 @@ const runs = computed(() => {
   }
   return result;
 });
-const actions = computed(() => {
-  const { node, formAction } = props;
-  if (!nodeReadable(node)) return [];
-  const actions = Object.entries(nodeOperations(node, !!formAction))
-    .filter(
-      ([name, operation]) =>
-        !!operation &&
-        !operation.disabled &&
-        name !== "query" &&
-        name !== formAction?.name &&
-        !(name === "print" && node.kind === "output") &&
-        (!props.readOnly ||
-          node.kind === "output" ||
-          [
-            "get",
-            "reconcile",
-            "preview",
-            "print",
-            "export",
-            "audit",
-            "openVoucher",
-          ].includes(name)),
-    )
-    .map(([name]) => name);
-  if (formAction && !formAction.disabled && !props.readOnly)
-    actions.push(formAction.name);
-  return actions;
-});
-const saveUnavailable = computed(() => {
-  const node = props.node;
-  return (
-    node.kind === "object" &&
-    (props.editing || (props.profile && nodeWritable(node))) &&
-    !actions.value.includes("update")
-  );
-});
-const pending = computed(() => isPending(props.node));
-async function action(name: string) {
-  const node = props.node;
-  if (name === "update" && props.save && node.kind === "object") {
-    await props.save(node);
-    return;
-  }
-  if (name === props.formAction?.name) {
-    await props.formAction.run();
-    return;
-  }
-  await runOperation(node, name, !!props.formAction);
-}
 </script>
 <template>
-  <section v-if="nodeReadable(node)" :aria-label="node.label ?? undefined">
-    <template v-if="node.kind === 'object'">
+  <section
+    v-if="nodeReadable(node)"
+    :aria-label="node.label ?? undefined"
+    :class="{ 'zerp-object-node': node[nodeType] === 'object' }"
+  >
+    <template v-if="node[nodeType] === 'object'">
       <div
         v-for="run in runs"
         :key="run.key"
@@ -138,25 +109,32 @@ async function action(name: string) {
             :read-only="readOnly"
             :class="{
               'zerp-direct-form-wide':
-                child.kind === 'longText' || child.kind === 'records',
+                child[nodeType] === 'longText' || child[nodeType] === 'records',
             }"
           />
         </template>
       </div>
     </template>
     <Records
-      v-else-if="node.kind === 'records'"
+      v-else-if="node[nodeType] === 'records'"
       :node="records"
+      :row-editor="rowEditor"
       :target-href="targetHref"
       @visit="emit('visit', $event)"
       :read-only="readOnly"
     />
     <NodeContent
-      v-else-if="node.kind === 'output' || node.kind === 'interactions'"
-      :node="node"
+      v-else-if="content"
+      :node="content"
       :target-href="targetHref"
       @visit="emit('visit', $event)"
       :read-only="readOnly"
+    />
+    <LinkField
+      v-else-if="link"
+      :node="link"
+      :target-href="targetHref"
+      @visit="emit('visit', $event)"
     />
     <Field
       v-else
@@ -164,21 +142,22 @@ async function action(name: string) {
       :read-only="readOnly || !nodeWritable(node)"
       :scope="sessionScope"
     />
-    <ActionGroup
-      v-if="actions.length || saveUnavailable"
-      class="zerp-business-actions"
-      :actions="actions"
-      :pending="pending"
-      :aria-label="`${node.label ?? ''}操作`"
-      @action="action"
-    >
-      <p v-if="saveUnavailable" role="status">当前无法保存。</p>
-    </ActionGroup>
+    <NodeActions
+      v-if="!(node[nodeType] === 'records' && rowEditor)"
+      :node="node"
+      :read-only="readOnly"
+      :editing="editing"
+      :profile="profile"
+      :form-action="formAction"
+      :save="save"
+    />
   </section>
 </template>
 <style scoped>
 section {
   min-width: 0;
+}
+.zerp-object-node {
   container-type: inline-size;
 }
 .zerp-direct-form {

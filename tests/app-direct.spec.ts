@@ -1,3 +1,4 @@
+import { ObjectNode, TextField } from "../src/model";
 import { createApp, h, ref } from "vue";
 import { App } from "../src/index";
 import { flushPromises } from "@vue/test-utils";
@@ -234,36 +235,35 @@ it("uses consumer-created drafts and reopens them without creating twice", async
   const { model, rows } = fixture();
   rows.operations.create = operation(
     vi.fn(async () => {
-      rows.draft = {
-        kind: "object",
+      rows.draft = new ObjectNode({
         businessType: "new",
         printable: false,
-        family: "standard",
+
         key: "new",
         label: "新增",
         identity: null,
         readOnly: false,
         members: [
-          {
-            kind: "text",
+          new TextField({
             key: "new-name",
             label: "新增名称",
             value: "",
             required: false,
             readOnly: false,
-          },
+          }),
         ],
         operations: {
           update: { disabled: true, async run() {} },
           reconcile: operation(),
         },
-      };
+      });
     }),
   );
   wrapper = await render(model);
   await click("新增");
   await input("新增名称").setValue("unfinished new");
   await click("关闭");
+  await click("关闭窗口");
   expect(rows.draft).not.toBeNull();
   await click("继续编辑");
   expect(input("新增名称").element.value).toBe("unfinished new");

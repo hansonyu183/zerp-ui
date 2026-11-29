@@ -1,3 +1,4 @@
+import { nodeType } from "../model/node-type";
 // 按模型、会话和业务节点分派反馈，使局部消息能回到对应页面或记录窗口。
 import {
   computed,
@@ -128,8 +129,9 @@ function directFeedback(model: () => BusinessModel) {
   function needsResolution(node: NodeOrCollection) {
     // eligible 已排除当前不可读的目标。
     if (
-      "kind" in node &&
-      (node.kind === "reference" || node.kind === "treeReference")
+      node[nodeType] === "reference" ||
+      node[nodeType] === "treeReference" ||
+      node[nodeType] === "tableReference"
     )
       return node.load?.disabled === true;
     const account = model().work.account;

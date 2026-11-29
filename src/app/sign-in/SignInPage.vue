@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nodeType } from "../../model/node-type";
 // 固定登录表单的字段位置，认证模型提供字段值、候选项和登录操作。
 import { computed } from "vue";
 import {
@@ -32,10 +33,11 @@ const fields = computed(() => {
   const members = props.model.form.members;
   return [
     members.find(
-      (node): node is FieldNode => node.kind === "reference" && !node.multiple,
+      (node): node is FieldNode =>
+        node[nodeType] === "reference" && !node.multiple,
     ),
-    members.find((node): node is FieldNode => node.kind === "text"),
-    members.find((node): node is FieldNode => node.kind === "password"),
+    members.find((node): node is FieldNode => node[nodeType] === "text"),
+    members.find((node): node is FieldNode => node[nodeType] === "password"),
   ].filter((node): node is FieldNode => !!node && node.readable !== false);
 });
 const canSignIn = computed(
