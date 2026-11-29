@@ -143,11 +143,9 @@ watch(
       :icon="icon ? 'mdi-printer' : undefined"
       :aria-label="icon ? (buttonLabel ?? '打印') : undefined"
       :variant="icon ? 'text' : undefined"
+      :text="icon ? undefined : record ? '单条打印' : '当前页打印'"
       @click="open = available"
-      ><template v-if="!icon">{{
-        record ? "单条打印" : "当前页打印"
-      }}</template></VBtn
-    >
+    />
     <FeedbackRegion v-if="!open && (!record || autoOpen)"
       ><Feedback :message="blockedReason" kind="warning"
     /></FeedbackRegion>

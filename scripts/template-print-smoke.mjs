@@ -18,6 +18,14 @@ export async function templatePrintSmoke(page, options) {
   await navigation.getByRole("link", { name: "打印示例", exact: true }).click();
   await page.getByRole("button", { name: "查询", exact: true }).click();
   await page.getByText("DEMO-001", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "查看", exact: true }).click();
+  const record = page.getByRole("dialog", { name: "合成送货单", exact: true });
+  await expect(
+    record
+      .getByRole("button", { name: "单条打印", exact: true })
+      .locator(".mdi-printer"),
+  ).toBeVisible();
+  await record.getByRole("button", { name: "关闭", exact: true }).click();
   await page.getByRole("button", { name: "打印", exact: true }).click();
   const dialog = page.getByRole("dialog", {
     name: "合成送货单打印",
