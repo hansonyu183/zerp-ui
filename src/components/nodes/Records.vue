@@ -17,6 +17,7 @@ import type {
   RecordsNode,
   ObjectNode,
   CollectionTarget,
+  LabelField,
 } from "../../model/business-model";
 import Node from "./Node.vue";
 import RecordRows from "./RecordRows.vue";
@@ -39,16 +40,23 @@ const rows = computed(() =>
   })),
 );
 const columns = computed(() =>
-  [...(rows.value[0]?.fields.values() ?? [])].filter((column) =>
-    rows.value.every(({ fields }) => {
+  [...(rows.value[0]?.fields.values() ?? [])].filter((column) => {
+    if (
+      props.rowEditor &&
+      props.node.voucherRole === "details" &&
+      column[nodeType] === "records" &&
+      column.voucherRole === "subdetails"
+    )
+      return false;
+    return rows.value.every(({ fields }) => {
       const child = fields.get(column.key);
       return (
         child?.label === column.label &&
         child[nodeType] === column[nodeType] &&
         nodeReadable(child)
       );
-    }),
-  ),
+    });
+  }),
 );
 const modelError = computed(() => {
   const first = rows.value[0]?.row.members;
@@ -116,6 +124,7 @@ function select(row: ObjectNode, value: boolean | null) {
       <VTable
         density="compact"
         class="zerp-compact-table zerp-summary-table zerp-owned-table"
+        :class="{ 'zerp-window-detail-table': rowEditor }"
       >
         <thead v-if="!xs">
           <tr>
@@ -147,6 +156,11 @@ function select(row: ObjectNode, value: boolean | null) {
               :key="column.key"
               class="zerp-owned-cell"
               role="cell"
+              :title="
+                rowEditor && column[nodeType] === 'label'
+                  ? (fields.get(column.key) as LabelField).value
+                  : undefined
+              "
               :class="{
                 'zerp-owned-inline': !isGroup(column[nodeType]),
                 'zerp-owned-field--wide':
@@ -207,6 +221,26 @@ function select(row: ObjectNode, value: boolean | null) {
   min-inline-size: 7rem;
 }
 @media (min-width: 600px) {
+  .zerp-compact-table.zerp-window-detail-table :deep(tbody > tr) > td {
+    padding-block: 0;
+  }
+  .zerp-window-detail-table
+    .zerp-owned-inline
+    :deep(.v-input--density-compact .v-field) {
+    --v-input-control-height: 32px;
+  }
+  .zerp-window-detail-table .zerp-owned-inline :deep(.v-field__input) {
+    flex-wrap: nowrap;
+  }
+  .zerp-window-detail-table .zerp-owned-inline :deep(textarea) {
+    white-space: pre;
+  }
+  .zerp-window-detail-table .zerp-owned-inline :deep(.zerp-label-field__value) {
+    max-inline-size: 14rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .zerp-owned-cell.zerp-owned-inline :deep(.v-date-input),
   .zerp-owned-cell.zerp-owned-inline :deep(input[type="datetime-local"]) {
     min-inline-size: 11rem;

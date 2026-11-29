@@ -160,6 +160,26 @@ export async function recordWindowSmoke(page) {
   await button(collected, "联系人").click();
   await button(simple, "关闭").click();
   await expect(trigger).toBeFocused();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page
+    .getByRole("link", { name: "合成业务示例：首页", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "工作台", exact: true }),
+  ).toBeVisible();
+  await expect(status).toBeInViewport();
+  await expect
+    .poll(() =>
+      page
+        .locator(".zerp-status-bar")
+        .evaluate((bar) =>
+          Math.round(window.innerHeight - bar.getBoundingClientRect().bottom),
+        ),
+    )
+    .toBe(0);
+  await status.click();
+  await expect(collected).toContainText("暂无收起的窗口");
+  await page.keyboard.press("Escape");
   return [
     {
       clauses: [

@@ -97,9 +97,7 @@ const parent = computed(
     parents.value.find(({ row }) => keyOf(row) === parentKey.value) ??
     parents.value[0],
 );
-const childTab = computed(() =>
-  xs.value ? parents.value[0]?.group : undefined,
-);
+const childTab = computed(() => parents.value[0]?.group);
 
 const showDirectAbove = computed(
   () =>
@@ -179,11 +177,11 @@ watch(
   { immediate: true },
 );
 const totals = computed(() => voucher.value?.totals);
-function renderInRow(node: ModelNode) {
+function renderInRow(group: RecordsNode, node: ModelNode) {
   return (
     readable(node) &&
     !(
-      xs.value &&
+      group === details.value &&
       node[nodeType] === "records" &&
       node.voucherRole === "subdetails"
     )
@@ -346,7 +344,12 @@ async function returnToRows() {
                   </option>
                 </select>
               </label>
-              <Node :node="parent.group" :read-only="readOnly" />
+              <Node
+                :node="parent.group"
+                :read-only="readOnly"
+                :target-href="targetHref"
+                @visit="emit('visit', $event)"
+              />
             </template>
             <Node
               v-else-if="tab.kind === 'group'"
@@ -367,7 +370,9 @@ async function returnToRows() {
         <h3>{{ edit.row.label }}</h3>
         <div class="zerp-record-fields">
           <Node
-            v-for="field in edit.row.members.filter(renderInRow)"
+            v-for="field in edit.row.members.filter((field) =>
+              renderInRow(edit.group, field),
+            )"
             :key="field.key"
             :node="field"
             :data-row-field="field.key"

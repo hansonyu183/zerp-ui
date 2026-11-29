@@ -121,18 +121,16 @@ async function create(event: Event, child?: VoucherChild) {
     </template>
     <template #actions>
       <VBtn
-        v-if="mobileVoucher"
         icon="mdi-chevron-left"
         variant="text"
-        aria-label="上一单"
+        :aria-label="voucher ? '上一单' : '上一项'"
         :disabled="busy || !windows.adjacent(entry, -1)"
         @click="windows.move(entry, -1)"
       />
       <VBtn
-        v-if="mobileVoucher"
         icon="mdi-chevron-right"
         variant="text"
-        aria-label="下一单"
+        :aria-label="voucher ? '下一单' : '下一项'"
         :disabled="busy || !windows.adjacent(entry, 1)"
         @click="windows.move(entry, 1)"
       />

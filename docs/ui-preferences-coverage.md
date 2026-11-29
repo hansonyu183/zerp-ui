@@ -24,7 +24,7 @@
 | UI-THEME-04 | [unit-buttons](#unit-buttons)、[package-theme](#package-theme)、[package-auth-alignment](#package-auth-alignment) | 覆盖公开业务按钮层级、代表性主题响应及登录按钮宽度；各认证状态、业务族和弹层的按钮呈现尚未逐路径穷举。 |
 | UI-THEME-05 | [package-layout](#package-layout) | 覆盖表格12px及手机编辑输入16px；正文、菜单、导航、反馈及认证品牌字号与其他标题尚未逐类验证。 |
 | UI-THEME-06 | [package-layout](#package-layout)、[package-auth-alignment](#package-auth-alignment)、[package-mobile-detail-close](#package-mobile-detail-close)、[package-related-navigation](#package-related-navigation) | 覆盖代表性桌面动作、48px 顶栏、手机登录触控、认证与业务内容区留白、390px 客户工具栏同排、详情关闭和关联链接。登录卡片阴影、不同字段数量及窄屏换行情形另核对。 |
-| UI-SHELL-01 | [package-layout](#package-layout)、[package-application-alignment](#package-application-alignment)、[package-object-window](#package-object-window) | 合成对象窗口验证固定顶底栏与短视口。真实设备的软键盘及宿主嵌入组合另行验收。 |
+| UI-SHELL-01 | [package-layout](#package-layout)、[package-application-alignment](#package-application-alignment)、[package-object-window](#package-object-window) | 合成对象窗口验证固定顶底栏与短视口，另覆盖工作台空窗口状态。真实设备的软键盘及宿主嵌入组合另行验收。 |
 | UI-SHELL-02 | [unit-home-link](#unit-home-link) | 品牌区首页链接及库内导航有断言。顶栏完整子项顺序与品牌内容尚未逐项检查。 |
 | UI-SHELL-03 | [unit-shell](#unit-shell)、[package-application-alignment](#package-application-alignment) | 慢页面读取期间账户菜单可达有断言，独立安装场景覆盖账户菜单及账户设置页面边界。窄屏文字收起尚未定向检查。 |
 | UI-SHELL-04 | [package-related-navigation](#package-related-navigation) | 核对代表性关联目的集合的可见标题；所有导航目标和业务名称重复仍需按路径审查。 |
@@ -33,7 +33,7 @@
 | UI-SHELL-07 | [package-notice-lifecycle](#package-notice-lifecycle) | 覆盖独立安装的代表性手机与桌面合成记录编辑路径；实际 OIT 接入另验。 |
 | UI-DESKTOP-01 | [package-layout](#package-layout) | 仅代表表格存在/字号；字段完整性与超宽策略未穷举，尽量避免横滚处理方式由 Agent 按现有要求判断，见Q3。 |
 | UI-DESKTOP-02 | [unit-actions](#unit-actions)、[package-layout](#package-layout) | 第二操作列有断言；排序必须在相关表头且不占筛选栏尚无定向证据。 |
-| UI-DESKTOP-03 | [package-reference-feedback](#package-reference-feedback) | 表格内编辑简洁模式及字段校验前后行高尚无公开浏览器断言。 |
+| UI-DESKTOP-03 | [package-reference-feedback](#package-reference-feedback)、[package-vou-window](#package-vou-window) | 合成单据覆盖桌面明细单行、完整长值及编辑前后行高。各字段触发校验后的行高组合另行验收。 |
 | UI-MOBILE-01 | [package-layout](#package-layout)、[unit-actions](#unit-actions)、[package-application-alignment](#package-application-alignment)、[package-object-window](#package-object-window)、[unit-mobile-interaction-grid](#unit-mobile-interaction-grid) | 合成模型覆盖手机列表摘要表格、普通对象逐行操作和桌面明细表。其它字段组合及真实消费者另验收。 |
 | UI-MOBILE-02 | [package-vou-window](#package-vou-window) | 覆盖单据描述与数值分列。通用摘要行的多种长值与宽度组合尚未穷举。 |
 | UI-MOBILE-03 | 无自动断言 | 现有列表行操作继续可达。各选择组合、全选半选与窄屏换行尚未穷举。 |
@@ -47,12 +47,12 @@
 | UI-FORM-02 | [unit-overlay](#unit-overlay)、[package-layout](#package-layout)、[package-application-alignment](#package-application-alignment)、[package-mobile-detail-close](#package-mobile-detail-close)、[package-object-window](#package-object-window) | 手机长详情的焦点、筛选、页码及非零滚动有代表用例。弹层标题分隔线及其主题响应尚无独立断言，所有新增及复杂弹层路径未穷举。 |
 | UI-FORM-03 | [unit-login-fields](#unit-login-fields)、[package-layout](#package-layout)、[package-auth-alignment](#package-auth-alignment)、[package-field-alignment](#package-field-alignment)、[package-application-alignment](#package-application-alignment)、[package-mobile-readonly-values](#package-mobile-readonly-values)、[package-object-window](#package-object-window) | 覆盖固定登录字段顺序、认证品牌、同列输入、代表性编辑弹层标题与正文的对齐，以及合成业务导航、账户和工作台的代表性桌面手机布局。真实消费者和全部字段、尺寸及隐藏状态组合未穷举。 |
 | UI-FORM-04 | [package-vou-window](#package-vou-window)、[unit-tabs](#unit-tabs)、[package-layout](#package-layout)、[unit-review](#unit-review)、[unit-domain-tabs](#unit-domain-tabs)、[package-domain-tabs](#package-domain-tabs)、[package-object-window](#package-object-window) | 领域Tab顺序、显式查询、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。 |
-| UI-FORM-05 | [unit-tabs](#unit-tabs)、[unit-review](#unit-review)、[unit-reactivity](#unit-reactivity)、[unit-ordered-navigation](#unit-ordered-navigation)、[unit-owned-detail-members](#unit-owned-detail-members)、[package-owned-detail-members](#package-owned-detail-members)、[unit-readable-columns](#unit-readable-columns)、[package-object-window](#package-object-window) | 逐行权限差异、空值和零值、空态及结构错误反馈有公开源码入口断言。独立安装覆盖桌面列、手机编辑字段和归属操作，真实消费者及其它字段组合另验收。 |
+| UI-FORM-05 | [package-vou-window](#package-vou-window)、[unit-tabs](#unit-tabs)、[unit-review](#unit-review)、[unit-reactivity](#unit-reactivity)、[unit-ordered-navigation](#unit-ordered-navigation)、[unit-owned-detail-members](#unit-owned-detail-members)、[package-owned-detail-members](#package-owned-detail-members)、[unit-readable-columns](#unit-readable-columns)、[package-object-window](#package-object-window) | 逐行权限差异、空值和零值、空态及结构错误反馈有公开源码入口断言。独立安装覆盖桌面列、手机编辑字段和归属操作，真实消费者及其它字段组合另验收。 |
 | UI-FORM-06 | [unit-model](#unit-model)、[unit-tabs](#unit-tabs)、[unit-review](#unit-review)、[package-tab-input](#package-tab-input)、[package-full](#package-full)、[unit-domain](#unit-domain)、[unit-domain-tabs](#unit-domain-tabs)、[package-domain-tabs](#package-domain-tabs)、[package-object-window](#package-object-window) | 领域Tab顺序、按需读取、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。 |
 | UI-FORM-07 | [unit-reactivity](#unit-reactivity)、[unit-domain](#unit-domain)、[unit-domain-tabs](#unit-domain-tabs)、[package-domain-tabs](#package-domain-tabs) | 领域Tab顺序、按需读取、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。 |
 | UI-FORM-08 | [unit-model](#unit-model)、[unit-reactivity](#unit-reactivity)、[unit-overlay](#unit-overlay) | 普通输入和未知结果限制有代表性断言。记录窗口直接写入和确认切换由 UI-FORM-10 的公开入口用例覆盖。 |
 | UI-FORM-09 | [unit-record-loading](#unit-record-loading) | 永久断言覆盖合成编辑弹窗的读取和保存；真实消费者接入另验收。 |
-| UI-FORM-10 | [unit-workspace-windows](#unit-workspace-windows)、[unit-vou-window](#unit-vou-window)、[package-vou-window](#package-vou-window)、[package-object-window](#package-object-window) | 公开 App 验证状态栏收起与恢复、关闭确认、上下级窗口和手机切换。真实消费者的权限与会话联动另行验收。 |
+| UI-FORM-10 | [unit-workspace-windows](#unit-workspace-windows)、[unit-vou-window](#unit-vou-window)、[package-vou-window](#package-vou-window)、[package-object-window](#package-object-window) | 公开 App 验证状态栏收起与恢复、关闭确认、上下级窗口、两端的前后项入口和手机窗口切换。真实消费者的权限与会话联动另行验收。 |
 | UI-FORM-11 | [package-voucher-dates](#package-voucher-dates)、[package-vou-window](#package-vou-window) | 合成 VOU 验证日期选择和手机 YYYYMMDD 显示。当前紧凑日期显示限于手机记录窗口，窗口外及桌面记录窗口的统一显示待补齐。真实消费者字段格式及设备日历另行验收。 |
 | UI-FORM-12 | [package-typed-fields](#package-typed-fields) | 合成模型验证人民币和美元金额及精确值。其他币种、浏览器语言和真实业务写回另验。 |
 | UI-FORM-13 | [package-vou-window](#package-vou-window) | 公开 App 以合成模型验证按单位提供的数量合计。真实业务汇总结果另行验收。 |
@@ -468,13 +468,13 @@
 
 [scripts/voucher-window-smoke.mjs](../scripts/voucher-window-smoke.mjs) · installed-tgz/public-entry
 
-定位：`shared-voucher-window`。窄屏 VOU 的双行标题、完整区块 Tab、空反馈零占位、合计、日期和窗口操作使用公开入口验收，以及主明细和子明细摘要行的样式、数值位置、行内编辑、删除及返回焦点。
+定位：`shared-voucher-window`。窄屏 VOU 的双行标题、完整区块 Tab、空反馈零占位、合计、日期和窗口操作使用公开入口验收，以及两端主子明细 Tab、桌面单行编辑、标题栏前后项和手机摘要行的样式、数值位置、编辑、删除及返回焦点。
 
 ### package-object-window
 
 [scripts/record-window-smoke.mjs](../scripts/record-window-smoke.mjs) · installed-tgz/public-entry
 
-定位：`shared-object-record-window-and-status-popup`。普通对象复用窗口、核对两栏间视口和正文滚动、拖动、状态栏弹出恢复、未保存关闭确认、焦点恢复与桌面明细。
+定位：`shared-object-record-window-and-status-popup`。普通对象复用窗口、核对两栏间视口和正文滚动、拖动、无记录窗口时工作台状态栏、窗口弹出恢复、未保存关闭确认、焦点恢复与桌面明细。
 
 ### unit-display-label
 

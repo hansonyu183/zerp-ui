@@ -187,18 +187,32 @@ export async function voucherWindowSmoke(page) {
   await expect(
     desktopRow.getByRole("textbox", { name: "数量", exact: true }),
   ).toHaveValue("2");
-  const desktopGroup = desktopRow.getByRole("button", {
-    name: /^打开到货批次/,
-  });
-  await expect(desktopGroup).toBeVisible();
-  expect((await desktopRow.boundingBox()).height).toBeLessThanOrEqual(64);
-  await desktopGroup.click();
-  await expect(parent.locator('[data-row-field="batches"]')).toBeFocused();
+  await expect(button(parent, "上一单")).toBeInViewport();
+  await expect(button(parent, "下一单")).toBeInViewport();
   await expect(
-    parent.getByRole("textbox", { name: "批次号", exact: true }),
+    desktopRow.getByRole("button", { name: /^打开到货批次/ }),
+  ).toHaveCount(0);
+  const noteInRow = desktopRow.getByRole("textbox", { name: "明细备注" });
+  const fullNote = "首行交付要求\n第二行保留完整备注";
+  await expect(noteInRow).toHaveValue(fullNote);
+  const description = desktopRow.getByRole("cell", {
+    name: "品项描述",
+    exact: true,
+  });
+  await expect(description).toHaveAttribute("title", /第二行原文$/);
+  const rowHeight = async () => (await desktopRow.boundingBox()).height;
+  await expect.poll(rowHeight).toBeLessThanOrEqual(36);
+  const compactHeight = await rowHeight();
+  await noteInRow.fill(fullNote + "\n第三行仍可编辑");
+  await expect(noteInRow).toHaveValue(fullNote + "\n第三行仍可编辑");
+  expect(await rowHeight()).toBe(compactHeight);
+  await noteInRow.fill(fullNote);
+  await tab(parent, "到货批次").click();
+  const desktopBatches = parent.getByRole("tabpanel", { name: "到货批次" });
+  await expect(desktopBatches.getByRole("table")).toBeVisible();
+  await expect(
+    desktopBatches.getByRole("textbox", { name: "批次号", exact: true }),
   ).toHaveValue("A001");
-  await button(parent, "返回").click();
-  await expect(desktopGroup).toBeFocused();
   await tab(parent, "表头").click();
   await page.setViewportSize({ width: 390, height: 844 });
   await status.click();
