@@ -1,6 +1,12 @@
 {
   "issue": "https://github.com/hansonyu183/zerp-ui/issues/159",
   "checks": {
+    "unit-record-link-style": {
+      "file": "tests/static-target-links.spec.ts",
+      "anchor": "mdi-dock-window",
+      "surface": "unit/public-entry",
+      "assertion": "可打开记录的引用显示窗口图标，撤权后保留名称并移除打开入口"
+    },
     "unit-unreadable-home": {
       "file": "tests/static-target-links.spec.ts",
       "anchor": "keeps an unreadable configured workbench at home",
@@ -257,7 +263,7 @@
       "file": "scripts/field-alignment-smoke.mjs",
       "anchor": "readonly-reference-feedback-reachable",
       "surface": "tgz/browser",
-      "assertion": "普通只读身份的引用保持禁用、控件边界对齐，错误原因入口仍可正常点击查看"
+      "assertion": "只读引用使用可读的只读文本、控件边界对齐，错误原因入口仍可正常点击查看"
     },
     "package-application-alignment": {
       "file": "scripts/application-alignment-smoke.mjs",
@@ -377,7 +383,7 @@
       "file": "scripts/voucher-window-smoke.mjs",
       "anchor": "shared-voucher-window",
       "surface": "installed-tgz/public-entry",
-      "assertion": "窄屏 VOU 的标题栏单排、合计、紧凑日期、最小化与下级窗口使用公开入口验收"
+      "assertion": "窄屏 VOU 的双行标题、完整区块 Tab、空反馈零占位、合计、日期和窗口操作使用公开入口验收"
     },
     "package-object-window": {
       "file": "scripts/record-window-smoke.mjs",
@@ -507,6 +513,7 @@
     {
       "id": "UI-SHELL-05",
       "checks": [
+        "package-vou-window",
         "package-feedback",
         "package-full",
         "package-reference-feedback",
@@ -515,7 +522,7 @@
         "package-save-qualification"
       ],
       "remaining": "覆盖代表性保存、查询失败和长引用错误的布局、去重、正文可操作及重试；所有字段和反馈组合未穷举。",
-      "requirementSha256": "438ce11105f8a967ef86c8c8849a2fddfb2e328ea7183fc7ae0104106e789c53"
+      "requirementSha256": "3f44d5914f9c6f5701522a0d624f8b0fe9c4314e6674ed8173fe9063b418c07e"
     },
     {
       "id": "UI-SHELL-06",
@@ -620,7 +627,7 @@
       "id": "UI-ACTION-05",
       "checks": ["unit-voucher-undo", "unit-vou-window", "package-vou-window"],
       "remaining": "合成 VOU 验证上下级窗口、恢复与关闭、撤销及标题图标单排。真实单据流程和权限组合另行验收。",
-      "requirementSha256": "29510702bf7eb400c37693ba43006947ddb172e7766a0cf9e61b6edaa2f86386"
+      "requirementSha256": "07b21f29b07706f269bdf5cee5a7f43cffb43aa200fa7c141d00f3e6f7ed728a"
     },
     {
       "id": "UI-FORM-01",
@@ -663,6 +670,7 @@
     {
       "id": "UI-FORM-04",
       "checks": [
+        "package-vou-window",
         "unit-tabs",
         "package-layout",
         "unit-review",
@@ -671,7 +679,7 @@
         "package-object-window"
       ],
       "remaining": "领域Tab顺序、显式查询、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。",
-      "requirementSha256": "ccfe72e42acc1138b41c6a2044d325c650149a88e9e06ba79fb386bad060b3b8"
+      "requirementSha256": "e9d5614578f942e56ab52075b83462671413043051848aa6b78a420a6d69035f"
     },
     {
       "id": "UI-FORM-05",
@@ -796,7 +804,7 @@
       "id": "UI-NAV-05",
       "checks": ["package-full"],
       "remaining": "新普通引用按需完整目录及本地分页/过滤有包场景；树形和多选另由字段测试覆盖，真实消费者的目录有效性及作用域联动另验。同一选值在真实消费者各入口的业务名称及字段类型另核对。",
-      "requirementSha256": "b661b9bb419dbfc371a8bb77412319a1c2ca95c857aa544a2c113b00c0bc8241"
+      "requirementSha256": "923fb5dd37c1f1ce91cc8d73aff3b2af8dd4bd962ce911f063a550eeb551637a"
     },
     {
       "id": "UI-NAV-06",
@@ -825,9 +833,9 @@
     },
     {
       "id": "UI-NAV-09",
-      "checks": ["package-typed-fields"],
+      "checks": ["package-typed-fields", "unit-record-link-style"],
       "remaining": "合成单据验证打开入口和记录窗口。真实业务权限及跨会话目标另验。",
-      "requirementSha256": "0225af24deec31fba2fe541a0896b77608ddf311f702c2b2529c41f0d571437a"
+      "requirementSha256": "4460cb6e2afb9590f685014e5d46a6372c4cfeac2e48f59016e82a5817cf3c20"
     },
     {
       "id": "UI-WORK-01",

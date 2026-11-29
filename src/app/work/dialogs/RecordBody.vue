@@ -234,6 +234,7 @@ async function returnToRows() {
     <VTabs
       v-if="!rowEdit && tabs.length > 1"
       v-model="selected"
+      class="zerp-record-tabs"
       :aria-label="voucher ? '单据区块' : '记录区块'"
       density="compact"
       show-arrows
@@ -390,6 +391,10 @@ async function returnToRows() {
   flex-direction: column;
   min-block-size: 0;
   flex: 1;
+}
+.zerp-record-tabs {
+  flex: none;
+  --v-tabs-height: max(36px, var(--zerp-control-size));
 }
 .zerp-record-panel {
   min-block-size: 0;

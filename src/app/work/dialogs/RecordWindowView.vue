@@ -111,11 +111,13 @@ async function create(event: Event, child?: VoucherChild) {
     @minimize="windows.minimize(entry)"
     @close="windows.requestClose(entry)"
   >
-    <template v-if="mobileVoucher && voucher" #title-details>
-      <div class="zerp-voucher-heading-facts">
-        <span v-if="voucher.number">{{ voucher.number }}</span>
-        <span v-if="voucher.status" role="status">{{ voucher.status }}</span>
-      </div>
+    <template v-if="mobileVoucher && voucher?.status" #title-status>
+      <span class="zerp-voucher-heading-status" role="status">{{
+        voucher.status
+      }}</span>
+    </template>
+    <template v-if="mobileVoucher && voucher?.number" #title-details>
+      <div class="zerp-voucher-heading-number">{{ voucher.number }}</div>
     </template>
     <template #actions>
       <VBtn
@@ -266,18 +268,23 @@ async function create(event: Event, child?: VoucherChild) {
     <template #feedback
       ><ModelFeedback
         :target="record"
-        fixed
         :blocked="entry.mode === 'edit' && !available(record, 'update')"
     /></template>
   </RecordDialog>
 </template>
 
 <style scoped>
-.zerp-voucher-heading-facts {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  padding-block-end: 4px;
-  font-size: 0.8rem;
+.zerp-voucher-heading-number,
+.zerp-voucher-heading-status {
+  font-size: 12px;
+}
+.zerp-voucher-heading-number {
+  color: rgb(var(--v-theme-on-surface-variant));
+  overflow-wrap: anywhere;
+}
+.zerp-voucher-heading-status {
+  color: rgb(var(--v-theme-primary));
+  margin-inline-start: 6px;
+  white-space: nowrap;
 }
 </style>

@@ -85,9 +85,10 @@ export async function fieldAlignmentSmoke(scope, context) {
 export async function readonlyReferenceFeedbackSmoke(page) {
   await page.getByRole("button", { name: "查看", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await expect(
-    dialog.getByRole("combobox", { name: "客户分类", exact: true }),
-  ).toBeDisabled();
+  const value = dialog.getByRole("textbox", { name: "客户分类", exact: true });
+  await expect(value).toHaveAttribute("readonly", "");
+  await expect(value).toBeEnabled();
+  await expect(value).not.toHaveValue("");
   await fieldAlignmentSmoke(dialog, "read-only reference fields");
   await dialog
     .getByRole("button", { name: "客户分类错误详情", exact: true })

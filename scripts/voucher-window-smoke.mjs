@@ -27,6 +27,34 @@ export async function voucherWindowSmoke(page) {
     "到货批次",
     "单据附注",
   ]);
+  await page.setViewportSize({ width: 390, height: 620 });
+  await settleLayout(page);
+  const geometry = await parent
+    .locator(".zerp-workspace-dialog")
+    .evaluate((window) => {
+      const bounds = (selector) =>
+        window.querySelector(selector).getBoundingClientRect();
+      const title = bounds(".v-card-title");
+      const name = bounds(".zerp-record-dialog__name");
+      const status = bounds(".zerp-voucher-heading-status");
+      const number = bounds(".zerp-voucher-heading-number");
+      const tabs = bounds(".v-tabs .v-slide-group__container");
+      const footer = bounds(".zerp-record-footer");
+      return {
+        tabsVisible: [...window.querySelectorAll('[role="tab"]')].every(
+          (tab) => tab.getBoundingClientRect().bottom <= tabs.bottom + 1,
+        ),
+        titleHasTwoLines:
+          status.top < name.bottom &&
+          status.bottom > name.top &&
+          number.top >= title.bottom - 1,
+        footerGap: window.getBoundingClientRect().bottom - footer.bottom,
+      };
+    });
+  expect(geometry.tabsVisible).toBe(true);
+  expect(geometry.titleHasTwoLines).toBe(true);
+  expect(Math.abs(geometry.footerGap)).toBeLessThanOrEqual(1);
+  await page.setViewportSize({ width: 390, height: 844 });
   await expect(parent.locator(".zerp-voucher-totals")).toContainText("2 件");
   await expect(parent.locator(".zerp-voucher-totals")).toContainText(
     "12,345,678,901,234,567,890.25",

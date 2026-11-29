@@ -5,7 +5,7 @@ import {
   formLocked,
   readable as nodeReadable,
 } from "../../app/nodes";
-import { computed, inject } from "vue";
+import { computed, inject, useId } from "vue";
 import {
   VCheckbox,
   VDateInput,
@@ -23,6 +23,7 @@ import CascadePicker from "./CascadePicker.vue";
 import { currencySymbol, formatField, referenceLabel } from "./model-format";
 import Feedback from "../feedback/Feedback.vue";
 import FeedbackRegion from "../feedback/FeedbackRegion.vue";
+import FieldFeedback from "./FieldFeedback.vue";
 const props = defineProps<{
   node: FieldNode;
   readOnly?: boolean;
@@ -107,12 +108,14 @@ function setSecretValue(value: unknown) {
   if (!disabled.value && secret.value?.value.intent === "replace")
     secret.value.value.value = String(value ?? "");
 }
-const loadDisabled = computed(
-  () =>
-    !!reference.value?.load &&
-    (reference.value.load.disabled ||
-      (!props.publicAuth && !nodeReadable(reference.value))),
+const loadDisabledReason = computed(() =>
+  reference.value?.load &&
+  (reference.value.load.disabled ||
+    (!props.publicAuth && !nodeReadable(reference.value)))
+    ? "当前不能读取候选值。"
+    : undefined,
 );
+const feedbackId = useId();
 const adapter = computed<ReferenceAdapter>(() => {
   const node = reference.value!;
   return {
@@ -120,7 +123,8 @@ const adapter = computed<ReferenceAdapter>(() => {
     scopeKey: node.scopeKey,
     load() {
       if (!node.load) return;
-      if (loadDisabled.value) throw Error("当前不能读取候选值。");
+      const reason = loadDisabledReason.value;
+      if (reason) throw Error(reason);
       return node.load.run();
     },
   };
@@ -221,6 +225,26 @@ const dateDisplay = computed(() =>
     :disabled="disabled"
     @update:model-value="setValue"
   />
+  <VTextField
+    v-else-if="readOnly && (reference || selectField || cascadeField)"
+    :label="node.label"
+    :aria-label="node.label"
+    :model-value="display.value"
+    :aria-describedby="loadDisabledReason ? feedbackId : undefined"
+    readonly
+    hide-details
+    density="compact"
+  >
+    <template v-if="reference?.load" #append-inner>
+      <span class="zerp-reference-feedback" @click.stop @mousedown.stop>
+        <FieldFeedback
+          :id="feedbackId"
+          :label="node.label"
+          :messages="loadDisabledReason ? [loadDisabledReason] : []"
+        />
+      </span>
+    </template>
+  </VTextField>
   <ReferencePicker
     v-else-if="reference"
     :adapter="adapter"
@@ -234,7 +258,7 @@ const dateDisplay = computed(() =>
     :multiple="reference.multiple"
     :tree="reference[nodeType] === 'treeReference'"
     :disabled="disabled"
-    :disabled-reason="loadDisabled ? '当前不能读取候选值。' : undefined"
+    :disabled-reason="loadDisabledReason"
     @update:model-value="setValue"
   />
   <VSelect

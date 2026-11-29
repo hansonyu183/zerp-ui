@@ -121,6 +121,8 @@ it("keeps an off-page field reference visible while denying its revoked target",
   );
   wrapper = await render(f.model);
   const button = wrapper.get('section[aria-label="关联"] button');
+  expect(button.classes()).toContain("zerp-record-link");
+  expect(button.find(".mdi-dock-window[aria-hidden=true]").exists()).toBe(true);
   target.readable = false;
   await button.trigger("click");
   expect(read).not.toHaveBeenCalled();

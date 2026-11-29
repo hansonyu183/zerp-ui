@@ -205,15 +205,22 @@ onBeforeUnmount(() => {
             @lostpointercapture="drag = undefined"
           >
             <div class="zerp-record-dialog__title">
-              <VCardTitle>{{ title }}</VCardTitle>
+              <VCardTitle
+                :class="{
+                  'zerp-record-dialog__title-line': $slots['title-status'],
+                }"
+              >
+                <span class="zerp-record-dialog__name">{{ title }}</span>
+                <slot name="title-status" />
+              </VCardTitle>
               <slot name="title-details" />
+              <span
+                v-if="reading !== undefined"
+                class="zerp-record-dialog__status"
+                role="status"
+                >{{ reading ? "正在读取…" : "" }}</span
+              >
             </div>
-            <span
-              v-if="reading !== undefined"
-              class="zerp-record-dialog__status"
-              role="status"
-              >{{ reading ? "正在读取…" : "" }}</span
-            >
             <div v-if="workspace" class="zerp-record-dialog__actions">
               <slot name="actions" />
               <VBtn
@@ -247,7 +254,9 @@ onBeforeUnmount(() => {
             class="zerp-record-bottom"
           >
             <slot name="footer" />
-            <slot name="feedback" />
+            <div v-if="$slots.feedback" class="zerp-record-feedback">
+              <slot name="feedback" />
+            </div>
           </div>
         </FeedbackHost>
       </VCard>
@@ -312,6 +321,13 @@ onBeforeUnmount(() => {
 }
 .zerp-record-bottom {
   flex: none;
+  position: relative;
+}
+.zerp-record-feedback {
+  position: absolute;
+  inset-inline: 8px;
+  inset-block-end: 100%;
+  z-index: 1;
 }
 .zerp-workspace-dialog .zerp-record-dialog__header {
   gap: 4px;
@@ -326,6 +342,16 @@ onBeforeUnmount(() => {
 .zerp-workspace-dialog .v-card-title {
   padding: 0;
 }
+.zerp-record-dialog__title-line {
+  display: flex;
+  align-items: baseline;
+}
+.zerp-record-dialog__title-line .zerp-record-dialog__name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .zerp-workspace-dialog .zerp-record-dialog__body {
   display: flex;
   flex-direction: column;
@@ -334,8 +360,8 @@ onBeforeUnmount(() => {
 }
 .zerp-record-dialog__actions {
   display: flex;
-  flex: 0 1 auto;
-  min-inline-size: 0;
+  flex: none;
+  max-inline-size: 100%;
   overflow-x: auto;
   align-items: center;
 }
@@ -365,10 +391,9 @@ onBeforeUnmount(() => {
   .zerp-workspace-dialog {
     inline-size: min(390px, calc(100% - 12px));
   }
-}
-@media (max-width: 370px) {
   .zerp-workspace-dialog .zerp-record-dialog__header {
     flex-wrap: wrap;
+    padding-inline-start: 12px;
   }
   .zerp-record-dialog__actions {
     margin-inline-start: auto;

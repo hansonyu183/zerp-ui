@@ -14,6 +14,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ visit: [target: CollectionTarget] }>();
 const locked = inject(formLocked, undefined);
+const recordLink = computed(() => props.node[nodeType] === "recordLink");
 const text = computed(() => formatField(props.node));
 const target = computed(() => {
   const { node } = props;
@@ -52,6 +53,9 @@ function visit(event: MouseEvent) {
     :href="href"
     :data-target="targetStamp(target)"
     :disabled="locked"
+    :class="{ 'zerp-record-link': recordLink }"
+    :color="recordLink ? 'primary' : undefined"
+    :append-icon="recordLink ? 'mdi-dock-window' : undefined"
     variant="text"
     size="small"
     @click="visit"
@@ -59,3 +63,16 @@ function visit(event: MouseEvent) {
   >
   <span v-else>{{ text }}</span>
 </template>
+
+<style scoped>
+.zerp-record-link {
+  block-size: auto;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.zerp-record-link :deep(.v-btn__content) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+</style>
