@@ -4,7 +4,7 @@ import { isPending } from "../usePending";
 import { sessionScope } from "../session";
 import { allowed as nodeAllows, readable as nodeReadable } from "../nodes";
 import { computed, ref, watch } from "vue";
-import { VBtn } from "vuetify/components";
+import { VBtn, VIcon } from "vuetify/components";
 import type { ListCollection, ObjectNode } from "../../model/business-model";
 import { layoutPrintTemplate } from "../../components/printing/print-layout";
 import type { PreparedPrint } from "../../components/printing/model-print";
@@ -140,12 +140,14 @@ watch(
     <VBtn
       v-if="eligible && !(icon && autoOpen)"
       :disabled="pending"
-      :icon="icon ? 'mdi-printer' : undefined"
+      :icon="icon"
       :aria-label="icon ? (buttonLabel ?? '打印') : undefined"
       :variant="icon ? 'text' : undefined"
-      :text="icon ? undefined : record ? '单条打印' : '当前页打印'"
       @click="open = available"
-    />
+    >
+      <VIcon v-if="icon" icon="mdi-printer" aria-hidden="true" />
+      <template v-else>{{ record ? "单条打印" : "当前页打印" }}</template>
+    </VBtn>
     <FeedbackRegion v-if="!open && (!record || autoOpen)"
       ><Feedback :message="blockedReason" kind="warning"
     /></FeedbackRegion>
