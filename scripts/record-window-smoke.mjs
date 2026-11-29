@@ -172,7 +172,7 @@ export async function recordWindowSmoke(page) {
   const topBar = page.locator(".v-app-bar");
   await expect(button(topBar, "切换导航")).toHaveCount(0);
   await expect(toggle).toBeInViewport();
-  await expect(toggle).toHaveClass(/text-primary/);
+  await expect(toggle.locator(".mdi-menu")).toHaveClass(/text-primary/);
   await expect(status).toBeInViewport();
   await expect(status.locator(".mdi-dock-window")).toHaveClass(/text-primary/);
   const toggleBox = await toggle.boundingBox();

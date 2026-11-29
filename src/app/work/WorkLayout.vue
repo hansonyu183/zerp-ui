@@ -17,6 +17,7 @@ import {
   VDefaultsProvider,
   VLayout,
   VFooter,
+  VIcon,
   VMain,
   VNavigationDrawer,
   VThemeProvider,
@@ -193,11 +194,12 @@ function escapeNavigation(event: KeyboardEvent) {
               :aria-controls="navigationId"
               :aria-expanded="navigationOpen"
               aria-label="切换导航"
-              icon="mdi-menu"
-              color="primary"
+              icon
               variant="text"
               @click="toggle"
-            />
+            >
+              <VIcon icon="mdi-menu" color="primary" />
+            </VBtn>
             <slot name="status" />
           </VFooter>
         </FeedbackHost>
