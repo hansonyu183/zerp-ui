@@ -56,10 +56,7 @@ watch(
   () =>
     edits.value.findIndex(
       ({ group, row }) =>
-        !xs.value ||
-        !readable(group) ||
-        !readable(row) ||
-        !group.items.includes(row),
+        !readable(group) || !readable(row) || !group.items.includes(row),
     ),
   (invalid) => {
     if (invalid >= 0) edits.value = edits.value.slice(0, invalid);
@@ -100,9 +97,6 @@ const parent = computed(
     parents.value.find(({ row }) => keyOf(row) === parentKey.value) ??
     parents.value[0],
 );
-const childTab = computed(() =>
-  xs.value ? parents.value[0]?.group : undefined,
-);
 
 const showDirectAbove = computed(
   () =>
@@ -120,6 +114,7 @@ type Tab = { key: string; label: ModelNode["label"] } & (
 );
 const tabs = computed<Tab[]>(() => {
   const sections: Tab[] = [];
+  const childTab = parents.value[0]?.group;
   if (!voucher.value && direct.value.length)
     sections.push({
       key: "fields",
@@ -148,10 +143,10 @@ const tabs = computed<Tab[]>(() => {
     } else {
       sections.push({ key, label: node.label, kind: "group", node });
     }
-    if (node === details.value && childTab.value)
+    if (node === details.value && childTab)
       sections.push({
-        key: "subdetails:" + childTab.value.key,
-        label: childTab.value.label,
+        key: "subdetails:" + childTab.key,
+        label: childTab.label,
         kind: "child",
       });
   }
@@ -182,10 +177,14 @@ watch(
   { immediate: true },
 );
 const totals = computed(() => voucher.value?.totals);
-function renderInRow(node: ModelNode) {
+function renderInRow(group: RecordsNode, node: ModelNode) {
   return (
     readable(node) &&
-    !(node[nodeType] === "records" && node.voucherRole === "subdetails")
+    !(
+      group === details.value &&
+      node[nodeType] === "records" &&
+      node.voucherRole === "subdetails"
+    )
   );
 }
 function wideField(node: ModelNode) {
@@ -203,19 +202,23 @@ async function editRow(
   row: ObjectNode,
   trigger: HTMLElement,
   readOnly: boolean,
+  fieldKey?: string,
 ) {
   edits.value = [
     ...edits.value,
     { group, row, trigger, readOnly, scroll: panel.value?.scrollTop ?? 0 },
   ];
   await nextTick();
-  panel.value?.focus({ preventScroll: true });
-  if (panel.value) panel.value.scrollTop = 0;
+  const target = fieldKey
+    ? panel.value?.lastElementChild?.querySelector<HTMLElement>(
+        `[data-row-field="${CSS.escape(fieldKey)}"]`,
+      )
+    : undefined;
+  (target ?? panel.value)?.focus({ preventScroll: true });
+  if (target) target.scrollIntoView({ block: "nearest" });
+  else if (panel.value) panel.value.scrollTop = 0;
 }
-provide(
-  recordRowEditor,
-  computed(() => (xs.value ? editRow : undefined)),
-);
+provide(recordRowEditor, { open: editRow, mobile: xs });
 
 async function returnToRows() {
   const edit = rowEdit.value;
@@ -341,7 +344,12 @@ async function returnToRows() {
                   </option>
                 </select>
               </label>
-              <Node :node="parent.group" :read-only="readOnly" />
+              <Node
+                :node="parent.group"
+                :read-only="readOnly"
+                :target-href="targetHref"
+                @visit="emit('visit', $event)"
+              />
             </template>
             <Node
               v-else-if="tab.kind === 'group'"
@@ -362,9 +370,13 @@ async function returnToRows() {
         <h3>{{ edit.row.label }}</h3>
         <div class="zerp-record-fields">
           <Node
-            v-for="field in edit.row.members.filter(renderInRow)"
+            v-for="field in edit.row.members.filter((field) =>
+              renderInRow(edit.group, field),
+            )"
             :key="field.key"
             :node="field"
+            :data-row-field="field.key"
+            tabindex="-1"
             :class="{ 'zerp-record-field-wide': wideField(field) }"
             :read-only="readOnly || edit.readOnly || !writable(edit.row)"
             :target-href="targetHref"

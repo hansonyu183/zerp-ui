@@ -81,7 +81,7 @@ watch(foreground, (entry, previous) => {
         aria-haspopup="dialog"
         @keydown.esc="dismiss"
       >
-        <VIcon icon="mdi-dock-window" />
+        <VIcon icon="mdi-dock-window" color="primary" />
         <span v-if="collected.length" class="zerp-window-status-count">{{
           collected.length
         }}</span>

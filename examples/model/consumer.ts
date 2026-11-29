@@ -709,6 +709,19 @@ const voucher: VOU = reactive<VOU>(
               required: false,
               readOnly: false,
             }),
+            new LongTextField({
+              key: "line-note",
+              label: "明细备注",
+              value: "首行交付要求\n第二行保留完整备注",
+              readOnly: false,
+              required: false,
+            }),
+            new LabelField({
+              key: "line-description",
+              label: "品项描述",
+              value:
+                "第一行品项描述，用于核对桌面明细中的长文本超出列宽。\n第二行原文",
+            }),
             new RecordsNode({
               key: "batches",
               label: "到货批次",

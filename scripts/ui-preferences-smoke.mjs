@@ -83,6 +83,8 @@ export async function uiPreferencesSmoke(page, options = {}) {
   });
   const app = page.locator(".zerp-shell");
   await expect(app).toHaveClass(/v-theme--zerp-md3-light/);
+  const darkPrimary = new Set();
+  const darkSurfaces = new Set();
   for (const mode of ["light", "dark"]) {
     if (mode === "dark")
       await page
@@ -109,6 +111,7 @@ export async function uiPreferencesSmoke(page, options = {}) {
         const theme = getComputedStyle(element);
         return {
           color: theme.color,
+          surface: theme.getPropertyValue("--v-theme-surface").trim(),
           primary: `rgb(${theme
             .getPropertyValue("--v-theme-primary")
             .trim()
@@ -118,6 +121,10 @@ export async function uiPreferencesSmoke(page, options = {}) {
         };
       });
       expect(colors.color).toBe(colors.primary);
+      if (mode === "dark") {
+        darkPrimary.add(colors.primary);
+        darkSurfaces.add(colors.surface);
+      }
 
       await page
         .getByRole("button", { name: "切换明暗模式", exact: true })
@@ -134,9 +141,11 @@ export async function uiPreferencesSmoke(page, options = {}) {
       );
     }
   }
+  expect(darkPrimary.size).toBe(3);
+  expect(darkSurfaces.size).toBe(3);
   await page.getByRole("button", { name: "切换明暗模式", exact: true }).click();
   assertions.push({
-    clauses: ["UI-THEME-03"],
+    clauses: ["UI-THEME-02", "UI-THEME-03"],
     check: "default-and-independent-theme-transitions",
     result: "passed",
   });
@@ -175,10 +184,12 @@ export async function uiPreferencesSmoke(page, options = {}) {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("空集合");
   await expect(sectionLink).toHaveAttribute("aria-current", "page");
   await page.setViewportSize({ width: 390, height: 844 });
-  const navigationToggle = page.getByRole("button", {
-    name: "切换导航",
-    exact: true,
-  });
+  const navigationToggle = page
+    .locator(".zerp-status-bar")
+    .getByRole("button", {
+      name: "切换导航",
+      exact: true,
+    });
   await navigationToggle.click();
   await expect(sectionLink).toBeVisible();
   await sectionLink.press("Escape");
@@ -195,6 +206,7 @@ export async function uiPreferencesSmoke(page, options = {}) {
   await page.setViewportSize({ width: 1440, height: 1000 });
   assertions.push({
     clauses: [
+      "UI-SHELL-02",
       "UI-NAV-01",
       "UI-NAV-02",
       "UI-NAV-03",

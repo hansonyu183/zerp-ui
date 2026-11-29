@@ -160,9 +160,46 @@ export async function recordWindowSmoke(page) {
   await button(collected, "联系人").click();
   await button(simple, "关闭").click();
   await expect(trigger).toBeFocused();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page
+    .getByRole("link", { name: "合成业务示例：首页", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "工作台", exact: true }),
+  ).toBeVisible();
+  const bottomBar = page.locator(".zerp-status-bar");
+  const toggle = button(bottomBar, "切换导航");
+  const topBar = page.locator(".v-app-bar");
+  await expect(button(topBar, "切换导航")).toHaveCount(0);
+  await expect(toggle).toBeInViewport();
+  await expect(toggle.locator(".mdi-menu")).toHaveClass(/text-primary/);
+  await expect(status).toBeInViewport();
+  await expect(status.locator(".mdi-dock-window")).toHaveClass(/text-primary/);
+  const toggleBox = await toggle.boundingBox();
+  const statusBox = await status.boundingBox();
+  const bottomBox = await bottomBar.boundingBox();
+  expect(toggleBox.x - bottomBox.x).toBeLessThan(24);
+  expect(
+    bottomBox.x + bottomBox.width - statusBox.x - statusBox.width,
+  ).toBeLessThan(24);
+  expect(bottomBox.height).toBeCloseTo((await topBar.boundingBox()).height, 0);
+  await expect
+    .poll(() =>
+      page
+        .locator(".zerp-status-bar")
+        .evaluate((bar) =>
+          Math.round(window.innerHeight - bar.getBoundingClientRect().bottom),
+        ),
+    )
+    .toBe(0);
+  await status.click();
+  await expect(collected).toContainText("暂无收起的窗口");
+  await page.keyboard.press("Escape");
   return [
     {
       clauses: [
+        "UI-SHELL-01",
+        "UI-SHELL-02",
         "UI-MOBILE-01",
         "UI-FORM-02",
         "UI-FORM-03",

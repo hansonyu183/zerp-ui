@@ -180,11 +180,17 @@ function setDate(value: unknown) {
   else if (value instanceof Date && Number.isFinite(value.getTime()))
     setValue(calendar.toISO(value).padStart(10, "0"));
 }
-const dateDisplay = computed(() =>
-  compactRecord?.value
-    ? (date: unknown) => calendar.toISO(date).replaceAll("-", "")
-    : undefined,
-);
+function commitCompactDate(event: Event) {
+  if (!(event.target instanceof HTMLInputElement)) return;
+  const compact = /^(\d{4})(\d{2})(\d{2})$/.exec(event.target.value.trim());
+  if (!compact) return;
+  const [, year, month, day] = compact;
+  const iso = `${year}-${month}-${day}`;
+  if (calendar.toISO(calendar.parseISO(iso)) === iso) setValue(iso);
+}
+function dateDisplay(date: unknown) {
+  return calendar.toISO(date).replaceAll("-", "");
+}
 </script>
 <template>
   <LabelField v-if="labelField" :field="labelField" />
@@ -314,13 +320,16 @@ const dateDisplay = computed(() =>
     hide-details
     prepend-icon=""
     append-inner-icon="$calendar"
-    :input-format="compactRecord ? 'yyyyMMdd' : 'yyyy-MM-dd'"
+    input-format="yyyy-MM-dd"
+    placeholder="YYYYMMDD"
     :display-format="dateDisplay"
     clearable
     :label="node.label"
     :aria-label="node.label"
     :required="dateField.required"
     :model-value="dateValue"
+    @blur.capture="commitCompactDate"
+    @keydown.enter.capture="commitCompactDate"
     @update:model-value="setDate"
   />
   <div v-else>

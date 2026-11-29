@@ -152,6 +152,19 @@ export async function workbenchPresentationSmoke(page) {
   await expect(cards).toHaveCount(4);
   await expect(cards.first()).toHaveClass(/v-card--border/);
   await expect(cards.first()).toHaveClass(/v-card--variant-flat/);
+  const headers = cards.getByRole("heading", { level: 2 });
+  const borderColors = () =>
+    headers.evaluateAll((items) =>
+      items.map((el) => {
+        const style = getComputedStyle(el);
+        return [style.borderBlockEndWidth, style.borderBlockEndColor];
+      }),
+    );
+  const lightBorders = await borderColors();
+  for (const [width, color] of lightBorders) {
+    expect(parseFloat(width)).toBeGreaterThan(0);
+    expect(color).toBe(lightBorders[0][1]);
+  }
   await settleLayout(page);
   const rects = () =>
     cards.evaluateAll((items) =>
@@ -174,6 +187,8 @@ export async function workbenchPresentationSmoke(page) {
     exact: true,
   });
   await darkToggle.click();
+  await expect(cards.first()).toHaveClass(/v-theme--zerp-md3-dark/);
+  expect((await borderColors())[0][1]).not.toBe(lightBorders[0][1]);
   for (const preset of [1, 2, 3]) {
     await page.getByRole("button", { name: "主题预设", exact: true }).click();
     await page

@@ -501,11 +501,10 @@
 }
 .zerp-workbench .v-card-title {
   margin: 0;
-  padding-block: 0.75rem 0.25rem;
   font-weight: 500;
 }
 .zerp-workbench .v-card-text {
-  padding-block: 0 0.75rem;
+  padding-block: 0.25rem 0.75rem;
 }
 .zerp-workbench .zerp-workbench-links {
   padding-block: 0;

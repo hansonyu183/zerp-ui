@@ -65,13 +65,13 @@
       "file": "scripts/direct-presentation-smoke.mjs",
       "anchor": "export async function workbenchPresentationSmoke",
       "surface": "tgz/browser",
-      "assertion": "发行模型主场景和 `pnpm check:ui-preferences` 均执行。工作台四卡片桌面1+3、手机纵排，验证刷新按钮与卡片间距、卡片细边框、三主题暗色及恢复浅色"
+      "assertion": "发行模型主场景和 `pnpm check:ui-preferences` 均执行。工作台四卡片桌面1+3、手机纵排，验证刷新按钮与卡片间距、卡片细边框、标题分隔线随明暗切换、三主题暗色及恢复浅色"
     },
     "package-theme": {
       "file": "scripts/ui-preferences-smoke.mjs",
       "anchor": "default-and-independent-theme-transitions",
       "surface": "tgz/browser",
-      "assertion": "认证与业务外壳默认MD3浅色，业务外壳全部主题/明暗组合独立切换"
+      "assertion": "认证与业务外壳默认 MD3 浅色，业务外壳全部主题和明暗组合独立切换，各暗色预设实际渲染不同的主色和表面色"
     },
     "package-feedback": {
       "file": "scripts/ui-preferences-smoke.mjs",
@@ -389,13 +389,13 @@
       "file": "scripts/voucher-window-smoke.mjs",
       "anchor": "shared-voucher-window",
       "surface": "installed-tgz/public-entry",
-      "assertion": "窄屏 VOU 的双行标题、完整区块 Tab、空反馈零占位、合计、日期和窗口操作使用公开入口验收，以及主明细和子明细摘要行的样式、数值位置、行内编辑、删除及返回焦点"
+      "assertion": "窄屏 VOU 的双行标题、完整区块 Tab、空反馈零占位、合计、日期和窗口操作使用公开入口验收，以及两端主子明细 Tab、桌面单行编辑、标题栏前后项和手机摘要行的样式、数值位置、编辑、删除及返回焦点"
     },
     "package-object-window": {
       "file": "scripts/record-window-smoke.mjs",
       "anchor": "shared-object-record-window-and-status-popup",
       "surface": "installed-tgz/public-entry",
-      "assertion": "普通对象复用窗口、核对两栏间视口和正文滚动、拖动、状态栏弹出恢复、未保存关闭确认、焦点恢复与桌面明细"
+      "assertion": "普通对象复用窗口、核对两栏间视口和正文滚动、拖动、工作台底栏高度、左右入口及导航和窗口图标主题色、窗口弹出恢复、未保存关闭确认、焦点恢复与桌面明细"
     },
     "unit-display-label": {
       "file": "tests/static-fields.spec.ts",
@@ -495,14 +495,18 @@
         "package-application-alignment",
         "package-object-window"
       ],
-      "remaining": "合成对象窗口验证固定顶底栏与短视口。真实设备的软键盘及宿主嵌入组合另行验收。",
-      "requirementSha256": "c7c4288ff66fa74de42bc9e0bcdf1e105b6a8cb2a81f9bd1e57049527e256cd3"
+      "remaining": "合成对象窗口验证固定顶底栏、对齐高度和短视口，另覆盖工作台空窗口状态。真实设备的软键盘及宿主嵌入组合另行验收。",
+      "requirementSha256": "d757c2e00d2bdbcd44d0adefb62ae7b95d71ab2d97589f47ba173df78699a1f5"
     },
     {
       "id": "UI-SHELL-02",
-      "checks": ["unit-home-link"],
-      "remaining": "品牌区首页链接及库内导航有断言。顶栏完整子项顺序与品牌内容尚未逐项检查。",
-      "requirementSha256": "ad04b1a88628324bb0776f429a566cf70a7208ea7a4de22d5496a9f1fbf464a6"
+      "checks": [
+        "unit-home-link",
+        "package-object-window",
+        "package-navigation-drawer"
+      ],
+      "remaining": "品牌首页、底栏左右入口、导航和窗口图标主题色及窄窗口关闭导航后的焦点有断言。顶栏完整子项顺序与品牌内容尚未逐项检查。",
+      "requirementSha256": "ca999f72e1efe5fc8d2237426e4ff904de0f73564733bcd5ce2ffc373f8fcecd"
     },
     {
       "id": "UI-SHELL-03",
@@ -562,9 +566,9 @@
     },
     {
       "id": "UI-DESKTOP-03",
-      "checks": ["package-reference-feedback"],
-      "remaining": "表格内编辑简洁模式及字段校验前后行高尚无公开浏览器断言。",
-      "requirementSha256": "8841b35c9e76dddebffbb1283b7c0b2b4ee57b47ce9ed58ceacd997045b808bc"
+      "checks": ["package-reference-feedback", "package-vou-window"],
+      "remaining": "合成单据覆盖桌面明细单行、完整长值及编辑前后行高。各字段触发校验后的行高组合另行验收。",
+      "requirementSha256": "ebee28f82469fb9613290c88ec2340dd904006a015bd259ce0eade52e78b50ff"
     },
     {
       "id": "UI-MOBILE-01",
@@ -634,7 +638,7 @@
       "id": "UI-ACTION-05",
       "checks": ["unit-voucher-undo", "unit-vou-window", "package-vou-window"],
       "remaining": "合成 VOU 验证上下级窗口、恢复与关闭、撤销及标题图标单排。真实单据流程和权限组合另行验收。",
-      "requirementSha256": "07b21f29b07706f269bdf5cee5a7f43cffb43aa200fa7c141d00f3e6f7ed728a"
+      "requirementSha256": "1132e8e9114298a5a89f05284f94118a6a8ebc7c125acaba2cc7dabcf23ae5aa"
     },
     {
       "id": "UI-FORM-01",
@@ -691,6 +695,7 @@
     {
       "id": "UI-FORM-05",
       "checks": [
+        "package-vou-window",
         "unit-tabs",
         "unit-review",
         "unit-reactivity",
@@ -701,7 +706,7 @@
         "package-object-window"
       ],
       "remaining": "逐行权限差异、空值和零值、空态及结构错误反馈有公开源码入口断言。独立安装覆盖桌面列、手机编辑字段和归属操作，真实消费者及其它字段组合另验收。",
-      "requirementSha256": "6928333a4339a427a39e0c962156e977eb0684bf54dd684474e9ff14988aec16"
+      "requirementSha256": "4ce0a3081eacacf9fadd97433cf92f2c2c782596a2b5a94fb93a3a9e93b3d3f5"
     },
     {
       "id": "UI-FORM-06",
@@ -750,8 +755,8 @@
         "package-vou-window",
         "package-object-window"
       ],
-      "remaining": "公开 App 验证状态栏收起与恢复、关闭确认、上下级窗口和手机切换。真实消费者的权限与会话联动另行验收。",
-      "requirementSha256": "7d25b0b0c5c20d86b42fcb5e376337c55a85b54317789f0ef8e2f675ccda0aff"
+      "remaining": "公开 App 验证状态栏收起与恢复、关闭确认、上下级窗口、两端的前后项入口和手机窗口切换。真实消费者的权限与会话联动另行验收。",
+      "requirementSha256": "eb5dadc2ebbeced6c46d9c0f0b5c37f485ab052b27e37d939fdb7e2d6309958d"
     },
     {
       "id": "UI-FORM-11",
@@ -848,7 +853,7 @@
       "id": "UI-WORK-01",
       "checks": ["package-workbench"],
       "remaining": "发行模型主场景与独立安装的 UI 定向场景覆盖四角色桌面和手机布局、主题及细边框。首页集合统一定位及首次读取见相关源码断言。各主题具体表面色和空角色等业务状态另验收。",
-      "requirementSha256": "f6df2847bf01094410f499cb01bb3750c1914ea79426c625099e90a3bd5ca252"
+      "requirementSha256": "4245b55926d3bca56c0364691efb208eda9076465d27fe764c0ec7f3ec1e4fd3"
     },
     {
       "id": "UI-WORK-02",

@@ -182,6 +182,38 @@ export async function voucherWindowSmoke(page) {
   await page.mouse.click(parentBox.x + 8, parentBox.y + parentBox.height / 2);
   await expect(parent).toBeVisible();
   await expect(child).toBeHidden();
+  await tab(parent, "单据明细").click();
+  const desktopRow = parent.locator(".zerp-owned-table tbody > tr").first();
+  await expect(
+    desktopRow.getByRole("textbox", { name: "数量", exact: true }),
+  ).toHaveValue("2");
+  await expect(button(parent, "上一单")).toBeInViewport();
+  await expect(button(parent, "下一单")).toBeInViewport();
+  await expect(
+    desktopRow.getByRole("button", { name: /^打开到货批次/ }),
+  ).toHaveCount(0);
+  const noteInRow = desktopRow.getByRole("textbox", { name: "明细备注" });
+  const fullNote = "首行交付要求\n第二行保留完整备注";
+  await expect(noteInRow).toHaveValue(fullNote);
+  const description = desktopRow.getByRole("cell", {
+    name: "品项描述",
+    exact: true,
+  });
+  await expect(description).toHaveAttribute("title", /第二行原文$/);
+  const rowHeight = async () => (await desktopRow.boundingBox()).height;
+  await expect.poll(rowHeight).toBeLessThanOrEqual(36);
+  const compactHeight = await rowHeight();
+  await noteInRow.fill(fullNote + "\n第三行仍可编辑");
+  await expect(noteInRow).toHaveValue(fullNote + "\n第三行仍可编辑");
+  expect(await rowHeight()).toBe(compactHeight);
+  await noteInRow.fill(fullNote);
+  await tab(parent, "到货批次").click();
+  const desktopBatches = parent.getByRole("tabpanel", { name: "到货批次" });
+  await expect(desktopBatches.getByRole("table")).toBeVisible();
+  await expect(
+    desktopBatches.getByRole("textbox", { name: "批次号", exact: true }),
+  ).toHaveValue("A001");
+  await tab(parent, "表头").click();
   await page.setViewportSize({ width: 390, height: 844 });
   await status.click();
   await collected.getByRole("button", { name: /^采购入库单 AB/ }).click();
@@ -223,6 +255,7 @@ export async function voucherWindowSmoke(page) {
   return [
     {
       clauses: [
+        "UI-DESKTOP-03",
         "UI-MOBILE-04",
         "UI-ACTION-05",
         "UI-FORM-10",
