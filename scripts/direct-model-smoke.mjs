@@ -306,7 +306,14 @@ export async function directModelSmoke(page) {
     const previousViewport = page.viewportSize();
     await expect(
       detail.locator("thead").first().getByRole("columnheader"),
-    ).toHaveText(["选择", "数量", "交货日期", "交货时间", "到货批次"]);
+    ).toHaveText([
+      "选择",
+      "数量",
+      "交货日期",
+      "交货时间",
+      "明细备注",
+      "品项描述",
+    ]);
     await dateField.click();
     await calendar.locator('[data-v-date="2026-11-20"]').click();
     await expect(dateField).toHaveValue("20261120");
