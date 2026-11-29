@@ -167,7 +167,21 @@ export async function recordWindowSmoke(page) {
   await expect(
     page.getByRole("heading", { name: "工作台", exact: true }),
   ).toBeVisible();
+  const bottomBar = page.locator(".zerp-status-bar");
+  const toggle = button(bottomBar, "切换导航");
+  const topBar = page.locator(".v-app-bar");
+  await expect(button(topBar, "切换导航")).toHaveCount(0);
+  await expect(toggle).toBeInViewport();
   await expect(status).toBeInViewport();
+  await expect(status.locator(".mdi-dock-window")).toHaveClass(/text-primary/);
+  const toggleBox = await toggle.boundingBox();
+  const statusBox = await status.boundingBox();
+  const bottomBox = await bottomBar.boundingBox();
+  expect(toggleBox.x - bottomBox.x).toBeLessThan(24);
+  expect(
+    bottomBox.x + bottomBox.width - statusBox.x - statusBox.width,
+  ).toBeLessThan(24);
+  expect(bottomBox.height).toBeCloseTo((await topBar.boundingBox()).height, 0);
   await expect
     .poll(() =>
       page
@@ -183,6 +197,8 @@ export async function recordWindowSmoke(page) {
   return [
     {
       clauses: [
+        "UI-SHELL-01",
+        "UI-SHELL-02",
         "UI-MOBILE-01",
         "UI-FORM-02",
         "UI-FORM-03",

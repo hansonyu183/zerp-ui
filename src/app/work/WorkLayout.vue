@@ -13,6 +13,7 @@ import {
 } from "vue";
 import { useDisplay } from "vuetify";
 import {
+  VBtn,
   VDefaultsProvider,
   VLayout,
   VFooter,
@@ -155,12 +156,7 @@ function escapeNavigation(event: KeyboardEvent) {
         @keydown="escapeNavigation"
       >
         <FeedbackHost>
-          <slot
-            name="toolbar"
-            :controls="{ navigationId, toggleId, navigationOpen }"
-            :blocked="blocked"
-            :toggle="toggle"
-          />
+          <slot name="toolbar" :blocked="blocked" />
           <VNavigationDrawer
             v-model="drawer"
             :width="224"
@@ -192,6 +188,15 @@ function escapeNavigation(event: KeyboardEvent) {
             :inert="blocked || undefined"
             class="zerp-status-bar"
           >
+            <VBtn
+              :id="toggleId"
+              :aria-controls="navigationId"
+              :aria-expanded="navigationOpen"
+              aria-label="切换导航"
+              icon="mdi-menu"
+              variant="text"
+              @click="toggle"
+            />
             <slot name="status" />
           </VFooter>
         </FeedbackHost>

@@ -20,13 +20,9 @@ const props = defineProps<{
   accountLabel: string;
   accountActions: readonly AccountIntent[];
   theme: ThemeChoice;
-  navigationId: string;
-  navigationOpen: boolean;
-  toggleId: string;
 }>();
 const emit = defineEmits<{
   home: [];
-  toggle: [];
   "update:theme": [ThemeChoice];
   "account-action": [AccountIntent];
 }>();
@@ -59,16 +55,6 @@ function preset(value: ThemeChoice["preset"]) {
 <template>
   <VAppBar absolute name="app-bar" :order="0" :height="appBarHeight">
     <div class="zerp-shell-toolbar">
-      <VBtn
-        :id="toggleId"
-        :aria-controls="navigationId"
-        :aria-expanded="navigationOpen"
-        aria-label="切换导航"
-        icon
-        size="default"
-        @click="emit('toggle')"
-        >☰</VBtn
-      >
       <a
         :href="homeHref"
         class="zerp-shell-brand"

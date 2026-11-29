@@ -337,9 +337,8 @@ watch(
 
 <template>
   <WorkLayout ref="layout" :theme="theme" :blocked="!!windows.confirm.value">
-    <template #toolbar="{ controls, toggle, blocked }">
+    <template #toolbar="{ blocked }">
       <WorkToolbar
-        v-bind="controls"
         :inert="blocked || undefined"
         :brand="brand"
         :home-href="homeHref"
@@ -347,7 +346,6 @@ watch(
         :account-label="model.account.label"
         :account-actions="accountActions"
         :theme="theme"
-        @toggle="toggle"
         @home="visitHome"
         @update:theme="emit('update:theme', $event)"
         @account-action="accountAction"

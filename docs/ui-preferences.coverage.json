@@ -395,7 +395,7 @@
       "file": "scripts/record-window-smoke.mjs",
       "anchor": "shared-object-record-window-and-status-popup",
       "surface": "installed-tgz/public-entry",
-      "assertion": "普通对象复用窗口、核对两栏间视口和正文滚动、拖动、无记录窗口时工作台状态栏、窗口弹出恢复、未保存关闭确认、焦点恢复与桌面明细"
+      "assertion": "普通对象复用窗口、核对两栏间视口和正文滚动、拖动、工作台底栏高度、左右入口及窗口图标主题色、窗口弹出恢复、未保存关闭确认、焦点恢复与桌面明细"
     },
     "unit-display-label": {
       "file": "tests/static-fields.spec.ts",
@@ -495,14 +495,18 @@
         "package-application-alignment",
         "package-object-window"
       ],
-      "remaining": "合成对象窗口验证固定顶底栏与短视口，另覆盖工作台空窗口状态。真实设备的软键盘及宿主嵌入组合另行验收。",
-      "requirementSha256": "c7c4288ff66fa74de42bc9e0bcdf1e105b6a8cb2a81f9bd1e57049527e256cd3"
+      "remaining": "合成对象窗口验证固定顶底栏、对齐高度和短视口，另覆盖工作台空窗口状态。真实设备的软键盘及宿主嵌入组合另行验收。",
+      "requirementSha256": "d757c2e00d2bdbcd44d0adefb62ae7b95d71ab2d97589f47ba173df78699a1f5"
     },
     {
       "id": "UI-SHELL-02",
-      "checks": ["unit-home-link"],
-      "remaining": "品牌区首页链接及库内导航有断言。顶栏完整子项顺序与品牌内容尚未逐项检查。",
-      "requirementSha256": "ad04b1a88628324bb0776f429a566cf70a7208ea7a4de22d5496a9f1fbf464a6"
+      "checks": [
+        "unit-home-link",
+        "package-object-window",
+        "package-navigation-drawer"
+      ],
+      "remaining": "品牌首页、底栏左右入口、窗口图标主题色及窄窗口关闭导航后的焦点有断言。顶栏完整子项顺序与品牌内容尚未逐项检查。",
+      "requirementSha256": "07adad46478debcd0c3c0cce0a5daa3bdf7149c768de7e5991726aeffe8c1112"
     },
     {
       "id": "UI-SHELL-03",
