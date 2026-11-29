@@ -26,7 +26,7 @@ export async function mobileDetailSmoke(page) {
   const pagination = page.getByRole("navigation", { name: "分页" });
   await expect(pagination).toContainText("第 2 页");
   const trigger = page
-    .getByRole("article", { name: "记录 5", exact: true })
+    .getByRole("row", { name: "记录 5", exact: true })
     .filter({ hasText: "MD017" })
     .getByRole("button", { name: "查看", exact: true });
   await trigger.scrollIntoViewIfNeeded();

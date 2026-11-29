@@ -551,6 +551,18 @@ const quantity: FieldNode = reactive(
   }),
 );
 const voucherStatus = text("status", "单据状态", "草稿", true);
+function voucherBatch(key: string, label: string, lot = "", quantity = "") {
+  return object(key, label, [
+    text("lot", "批次号", lot),
+    new DecimalField({
+      key: "batch-quantity",
+      label: "批次数量",
+      value: quantity,
+      required: false,
+      readOnly: false,
+    }),
+  ]);
+}
 const voucher: VOU = reactive<VOU>(
   new VOU({
     printable: false,
@@ -702,18 +714,14 @@ const voucher: VOU = reactive<VOU>(
               label: "到货批次",
               voucherRole: "subdetails",
               readOnly: false,
-              items: [
-                object("batch-1", "批次 A", [text("lot", "批次号", "A001")]),
-              ],
+              items: [voucherBatch("batch-1", "批次 A", "A001", "2")],
               selected: null,
               operations: {
                 create: {
                   disabled: false,
                   run: (group) => {
                     group.items.push(
-                      object("batch-" + ++voucherSequence, "新批次", [
-                        text("lot", "批次号"),
-                      ]),
+                      voucherBatch("batch-" + ++voucherSequence, "新批次"),
                     );
                   },
                 },

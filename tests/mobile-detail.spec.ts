@@ -38,6 +38,41 @@ it("presents a mobile read-only text value in a wrapping labeled field", async (
   expect(value).toBeInstanceOf(HTMLTextAreaElement);
 }, 30_000);
 
+it("presents a business prompt grid as labeled table rows on a phone", async () => {
+  viewport(390);
+  const { model, record } = fixture();
+  record.members.push(
+    new InteractionNode({
+      key: "result",
+      label: "核对结果",
+      readOnly: true,
+      value: {},
+      items: [
+        {
+          id: "result",
+          kind: "grid",
+          label: "可用库存",
+          columns: [
+            { key: "warehouse", label: "仓库" },
+            { key: "quantity", label: "数量" },
+          ],
+          rows: [{ key: "one", values: { warehouse: "成品仓", quantity: 0 } }],
+        },
+      ],
+    }),
+  );
+  wrapper = await render(model);
+  await click("编辑");
+
+  const caption = document.querySelector('[role="dialog"] table caption');
+  expect(caption?.textContent?.trim()).toBe("可用库存");
+  expect(
+    Array.from(caption!.parentElement!.querySelectorAll("tbody td"), (cell) =>
+      cell.textContent?.trim().replace(/\s+/g, ""),
+    ),
+  ).toEqual(["仓库成品仓", "数量0"]);
+});
+
 it("shows the target collection title after following a related link inside a domain", async () => {
   const { model, record, rows } = fixture();
   const invoices: ListCollection = reactive(

@@ -15,7 +15,7 @@ export async function recordWindowSmoke(page) {
     scope.getByRole("button", { name, exact: true });
   const dialog = page.getByRole("dialog", { name: "客户", exact: true });
   await button(
-    page.getByRole("article").filter({ hasText: "合成客户甲" }),
+    page.getByRole("row").filter({ hasText: "合成客户甲" }),
     "编辑",
   ).click();
   await expect(dialog.getByRole("tab")).toHaveText([
@@ -147,7 +147,7 @@ export async function recordWindowSmoke(page) {
   await page.getByRole("tab", { name: "联系人", exact: true }).click();
   const simple = page.getByRole("dialog", { name: "联系人", exact: true });
   const trigger = button(
-    page.getByRole("article").filter({ hasText: "合成联系人" }),
+    page.getByRole("row").filter({ hasText: "合成联系人" }),
     "查看",
   );
   await trigger.click();

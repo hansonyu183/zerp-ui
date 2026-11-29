@@ -7,7 +7,7 @@ import {
 } from "../../app/nodes";
 import { computed } from "vue";
 import { useDisplay } from "vuetify";
-import { VTable, VCard, VCheckboxBtn } from "vuetify/components";
+import { VTable, VCheckboxBtn } from "vuetify/components";
 import type {
   RecordsNode,
   ObjectNode,
@@ -90,52 +90,17 @@ function select(row: ObjectNode, value: boolean | null) {
       v-if="rowEditor"
       :group="node"
       :rows="rows"
-      :columns="node.voucherRole ? [] : columns"
+      :columns="columns"
       :read-only="readOnly"
       @open="(row, trigger) => rowEditor!(node, row, trigger, !!readOnly)"
     />
     <p v-else-if="!rows.length">暂无记录</p>
-    <template v-else-if="xs">
-      <VCard
-        v-for="({ row, fields }, index) in rows"
-        :key="row.identity ?? row.key"
-        class="zerp-owned-card"
-        tag="article"
-        variant="flat"
-        border
-        :aria-label="row.label ?? `第 ${index + 1} 项`"
-      >
-        <VCheckboxBtn
-          v-if="selectable"
-          :aria-label="`选择第 ${index + 1} 项`"
-          :model-value="node.selected === row"
-          :disabled="readOnly || !nodeWritable(node)"
-          @update:model-value="select(row, $event)"
-        />
-        <div class="zerp-owned-fields">
-          <div
-            v-for="column in columns"
-            :key="column.key"
-            class="zerp-owned-field"
-            :class="{
-              'zerp-owned-field--wide':
-                column[nodeType] === 'longText' || isGroup(column[nodeType]),
-              'zerp-owned-inline': !isGroup(column[nodeType]),
-            }"
-          >
-            <span>{{ column.label }}</span
-            ><Node
-              :target-href="targetHref"
-              @visit="emit('visit', $event)"
-              :node="fields.get(column.key)!"
-              :read-only="readOnly"
-            />
-          </div>
-        </div>
-      </VCard>
-    </template>
-    <VTable v-else density="compact" class="zerp-compact-table">
-      <thead>
+    <VTable
+      v-else
+      density="compact"
+      class="zerp-compact-table zerp-summary-table zerp-owned-table"
+    >
+      <thead v-if="!xs">
         <tr>
           <th v-if="selectable" class="zerp-owned-selection" scope="col">
             选择
@@ -145,12 +110,14 @@ function select(row: ObjectNode, value: boolean | null) {
           </th>
         </tr>
       </thead>
-      <tbody>
+      <tbody role="rowgroup">
         <tr
           v-for="({ row, fields }, index) in rows"
           :key="row.identity ?? row.key"
+          role="row"
+          :aria-label="xs ? row.label : undefined"
         >
-          <td v-if="selectable">
+          <td v-if="selectable" role="cell">
             <VCheckboxBtn
               :aria-label="`选择第 ${index + 1} 项`"
               :model-value="node.selected === row"
@@ -162,8 +129,14 @@ function select(row: ObjectNode, value: boolean | null) {
             v-for="column in columns"
             :key="column.key"
             class="zerp-owned-cell"
-            :class="{ 'zerp-owned-inline': !isGroup(column[nodeType]) }"
+            role="cell"
+            :class="{
+              'zerp-owned-inline': !isGroup(column[nodeType]),
+              'zerp-owned-field--wide':
+                column[nodeType] === 'longText' || isGroup(column[nodeType]),
+            }"
           >
+            <span v-if="xs" class="zerp-summary-label">{{ column.label }}</span>
             <Node
               :target-href="targetHref"
               @visit="emit('visit', $event)"
@@ -177,35 +150,24 @@ function select(row: ObjectNode, value: boolean | null) {
   </div>
 </template>
 <style scoped>
-.zerp-owned-card {
-  padding: 8px;
-  margin-block: 8px;
-  min-width: 0;
-}
-.zerp-owned-fields {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-}
-.zerp-owned-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1 1 12rem;
-  min-width: 0;
-  max-width: 100%;
-}
-.zerp-owned-field > span {
-  flex: 0 0 auto;
-  max-inline-size: 40%;
-  overflow-wrap: anywhere;
-}
-.zerp-owned-field--wide {
-  flex-basis: 100%;
-}
-.zerp-owned-field > section {
-  flex: 1;
-  min-width: 0;
+@media (max-width: 599px) {
+  .zerp-owned-table .zerp-owned-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 12rem;
+    min-inline-size: 0;
+  }
+  .zerp-owned-table .zerp-owned-field--wide {
+    flex-basis: 100%;
+  }
+  .zerp-owned-cell > span {
+    max-inline-size: 40%;
+  }
+  .zerp-owned-cell > section {
+    flex: 1;
+    min-inline-size: 0;
+  }
 }
 .zerp-owned-selection {
   width: 1%;
@@ -214,9 +176,11 @@ function select(row: ObjectNode, value: boolean | null) {
 .zerp-owned-cell {
   min-inline-size: 7rem;
 }
-.zerp-owned-cell.zerp-owned-inline :deep(.v-date-input),
-.zerp-owned-cell.zerp-owned-inline :deep(input[type="datetime-local"]) {
-  min-inline-size: 11rem;
+@media (min-width: 600px) {
+  .zerp-owned-cell.zerp-owned-inline :deep(.v-date-input),
+  .zerp-owned-cell.zerp-owned-inline :deep(input[type="datetime-local"]) {
+    min-inline-size: 11rem;
+  }
 }
 .zerp-owned-cell.zerp-owned-inline :deep(.v-field__outline) {
   display: none;

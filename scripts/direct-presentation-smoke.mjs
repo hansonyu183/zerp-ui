@@ -97,12 +97,16 @@ export async function directPresentationSmoke(page) {
     exact: true,
   });
   await expect(domainTabs).toBeVisible();
-  expect((await domainTabs.boundingBox()).width).toBeLessThanOrEqual(390);
+  await expect
+    .poll(async () => (await domainTabs.boundingBox())?.width)
+    .toBeLessThanOrEqual(390);
 
-  const mobileRecord = page.getByRole("article", { name: "记录 1" });
+  const mobileRecord = page.getByRole("row", { name: "记录 1" });
   await expect(mobileRecord).toBeVisible();
-  await expect(mobileRecord).toHaveClass(/v-card--border/);
-  await expect(mobileRecord).toHaveClass(/v-card--variant-flat/);
+  await expect(mobileRecord).toHaveCSS("border-bottom-style", "solid");
+  await expect(
+    mobileRecord.getByText("客户名称", { exact: true }),
+  ).toBeVisible();
   const mobileRecordBox = await mobileRecord.boundingBox();
   expect(mobileRecordBox.x).toBeGreaterThan(8);
   expect(390 - mobileRecordBox.x - mobileRecordBox.width).toBeGreaterThan(8);

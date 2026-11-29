@@ -5,7 +5,7 @@ import {
   RecordsNode,
   VOU,
 } from "../src/model";
-import { flushPromises } from "@vue/test-utils";
+import { DOMWrapper, flushPromises } from "@vue/test-utils";
 import { reactive } from "vue";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
@@ -125,7 +125,11 @@ it("uses business group labels, edits and removes owned rows, and preserves inpu
   expect(tabs()[0]?.textContent).toBe("收货信息");
   expect(tabs()[0]?.getAttribute("aria-selected")).toBe("true");
   await click("采购商品");
-  await click("商品一");
+  const detailRow = document.querySelector<HTMLButtonElement>(
+    'table[aria-label="采购商品"] .zerp-record-row-open',
+  )!;
+  expect(detailRow.textContent).toContain("商品一");
+  await new DOMWrapper(detailRow).trigger("click");
   await input("数量").setValue("3");
   await click("返回");
   await click("最小化窗口");

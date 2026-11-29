@@ -199,7 +199,7 @@ it("keeps an open action menu attached to its original row when an ordinary list
   }
 });
 
-it("switches phone records to cards with exact cells, groups or authoritative totals", async () => {
+it("keeps phone records in a summary table with exact cells, groups and authoritative totals", async () => {
   const width = window.innerWidth;
   Object.defineProperty(window, "innerWidth", {
     configurable: true,
@@ -241,18 +241,18 @@ it("switches phone records to cards with exact cells, groups or authoritative to
   });
   try {
     await flushPromises();
-    const card = wrapper.get('article[aria-label="记录 1"]');
-    const toolbar = card.get(".zerp-record-card__toolbar");
-    expect(toolbar.get('[aria-label="查看"]').text()).toContain("查看");
-    expect(wrapper.find("table").exists()).toBe(false);
-    expect(card.text()).toContain("金额9007199254740993.0100");
+    const row = wrapper.get('table tr[aria-label="记录 1"]');
+    const actions = row.get("td.zerp-list__actions");
+    expect(actions.get('[aria-label="查看"]').text()).toContain("查看");
+    expect(wrapper.find("thead").exists()).toBe(false);
+    expect(row.text()).toContain("金额9007199254740993.0100");
     expect(wrapper.text()).toContain("客户组（续）");
     expect(wrapper.text()).toContain("组小计（续）");
     expect(wrapper.text()).toContain("1234.5000");
     expect(wrapper.get('[aria-label="权威合计"]').text()).toContain(
       "123456789.9900",
     );
-    await card.get('[aria-label="查看"]').trigger("click");
+    await row.get('[aria-label="查看"]').trigger("click");
     expect(wrapper.emitted("action")?.[0]).toEqual(["view", record]);
     expect(wrapper.get('[aria-label="分页"]').text()).toContain(
       "第 2 页 / 3 页",
@@ -264,9 +264,11 @@ it("switches phone records to cards with exact cells, groups or authoritative to
     window.dispatchEvent(new Event("resize"));
     await wrapper.setProps({ actions: () => ["edit", "delete"] });
     await flushPromises();
-    expect(card.get('[aria-label="编辑"]').text()).toContain("编辑");
-    expect(card.get('[aria-label="删除"]').text()).toContain("删除");
-    expect(card.find('[aria-label="更多操作"]').exists()).toBe(false);
+    expect(row.get('[aria-label="编辑"]').text()).toContain("编辑");
+    expect(row.get('[aria-label="删除"]').text()).toContain("删除");
+    expect(row.find('[aria-label="更多操作"]').exists()).toBe(false);
+    await wrapper.setProps({ actions: () => [] });
+    expect(row.find("td.zerp-list__actions").exists()).toBe(false);
     Object.defineProperty(window, "innerWidth", {
       configurable: true,
       value: 1280,
@@ -274,7 +276,7 @@ it("switches phone records to cards with exact cells, groups or authoritative to
     window.dispatchEvent(new Event("resize"));
     await flushPromises();
     expect(wrapper.find("table").exists()).toBe(true);
-    expect(wrapper.find("article").exists()).toBe(false);
+    expect(wrapper.get("thead").text()).toContain("名称操作金额");
   } finally {
     wrapper.unmount();
     Object.defineProperty(window, "innerWidth", {

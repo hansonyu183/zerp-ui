@@ -297,77 +297,58 @@
   padding-inline-start: 1rem;
 }
 
-/* Phone records retain the same data and actions, presented as Material cards. */
-.zerp-record-cards {
-  display: grid;
-  gap: 0.5rem;
-  min-inline-size: 0;
-}
-.zerp-record-card,
-.zerp-list--cards .zerp-report-group-summary {
-  padding: 0.5rem;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-}
-.zerp-record-card [data-label],
-.zerp-list--cards .zerp-report-group-summary [data-label],
-.zerp-list--cards section[aria-label] [data-label] {
-  padding-block: 0.35rem;
-  min-inline-size: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.zerp-record-card__label {
-  display: inline;
-  font-size: 12px;
-  font-weight: 500;
-  margin-inline-end: 0.35rem;
-}
-.zerp-record-card__label::after {
-  content: "：";
-}
-.zerp-record-card {
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  column-gap: 0.5rem;
-}
-.zerp-record-card > [data-label] {
-  max-inline-size: 100%;
-}
-.zerp-record-card__toolbar {
-  flex: 0 0 100%;
-}
 .zerp-record-dialog {
   margin: 0;
   max-block-size: 100%;
   overflow-y: auto;
 }
-.zerp-record-card__toolbar {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  min-block-size: var(--zerp-control-size);
-  margin-block-end: 0.5rem;
-  padding-block-end: 0.5rem;
-  border-block-end: thin solid
-    rgba(var(--v-border-color), var(--v-border-opacity));
-}
-.zerp-record-card__toolbar > .zerp-row-actions {
-  margin-inline-start: auto;
-}
 @media (max-width: 599px) {
   .zerp-shell .v-main {
     transition: none;
   }
-}
-.zerp-record-card .v-btn:not(.v-btn--icon) {
-  max-inline-size: 100%;
-  white-space: normal;
-}
-.zerp-list--cards section[aria-label] {
-  margin-block-start: 0.75rem;
-  padding: 0.5rem;
+  .zerp-summary-table > .v-table__wrapper > table > :is(tbody, tfoot) {
+    display: block;
+  }
+  .zerp-summary-table > .v-table__wrapper > table > :is(tbody, tfoot) > tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 12px;
+    min-block-size: var(--zerp-control-size);
+    border-block-end: thin solid
+      rgba(var(--v-border-color), var(--v-border-opacity));
+  }
+  .zerp-summary-table
+    > .v-table__wrapper
+    > table
+    > :is(tbody, tfoot)
+    > tr
+    > :is(th, td) {
+    block-size: auto;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    padding: 4px 0;
+    border: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .zerp-summary-table .zerp-report-group th {
+    flex: 1;
+  }
+  .zerp-summary-table .zerp-list__actions {
+    margin-inline-start: auto;
+  }
+  .zerp-summary-table .v-btn:not(.v-btn--icon) {
+    max-inline-size: 100%;
+    white-space: normal;
+  }
+  .zerp-summary-label {
+    font-weight: 500;
+    margin-inline-end: 0.35rem;
+  }
+  .zerp-summary-label::after {
+    content: "：";
+  }
 }
 .zerp-reference .v-field__input {
   overflow: hidden;

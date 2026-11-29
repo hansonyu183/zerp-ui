@@ -7,7 +7,7 @@
     K extends string | number = string | number
   "
 >
-// 渲染投影后的列表，在桌面使用表格、手机使用卡片，并处理行操作和报表呈现。
+// 渲染投影后的列表，在桌面使用表格、手机使用摘要表格，并处理行操作和报表呈现。
 import {
   plainClick,
   renderedHref,
@@ -15,7 +15,7 @@ import {
 } from "../../../../components/links";
 import Feedback from "../../../../components/feedback/Feedback.vue";
 import FeedbackRegion from "../../../../components/feedback/FeedbackRegion.vue";
-import { VBtn, VCard, VTable } from "vuetify/components";
+import { VBtn, VTable } from "vuetify/components";
 import { computed } from "vue";
 import { useDisplay } from "vuetify";
 import RowActions from "./RowActions.vue";
@@ -133,13 +133,19 @@ const rowActions = computed(() =>
 type DisplayColumn =
   | { kind: "data"; key: string; column: Column<R> }
   | { kind: "actions"; key: string };
-const displayColumns = computed(() => {
-  const data: DisplayColumn[] = props.columns.map((column) => ({
+const dataColumns = computed(() =>
+  props.columns.map((column) => ({
     kind: "data" as const,
     key: `field:${column.key}`,
     column,
-  }));
-  if (!xs.value) data.splice(1, 0, { kind: "actions", key: "actions" });
+  })),
+);
+const displayColumns = computed(() => {
+  const data: DisplayColumn[] = [...dataColumns.value];
+  data.splice(xs.value ? data.length : 1, 0, {
+    kind: "actions",
+    key: "actions",
+  });
   return data;
 });
 function dispatch(action: RowAction, row: R) {
@@ -183,21 +189,16 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
 }
 </script>
 <template>
-  <div
-    class="zerp-list"
-    :class="{ 'zerp-list--cards': xs }"
-    :aria-busy="loading"
-  >
+  <div class="zerp-list" :aria-busy="loading">
     <FeedbackRegion
       ><Feedback :message="report.error" kind="error"
     /></FeedbackRegion>
     <template v-if="!report.error && (!loading || result.items.length)">
       <p v-if="summary">{{ summary.caption }}</p>
-      <component
-        :is="xs ? 'div' : VTable"
+      <VTable
         :hover="!xs"
         density="compact"
-        class="zerp-compact-table"
+        class="zerp-compact-table zerp-summary-table"
       >
         <thead v-if="!xs">
           <tr>
@@ -212,47 +213,29 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
             </th>
           </tr>
         </thead>
-        <component
-          :is="xs ? 'div' : 'tbody'"
-          :class="{ 'zerp-record-cards': xs }"
-        >
+        <tbody role="rowgroup">
           <template v-for="(row, index) in result.items" :key="rowKey(row)">
-            <component
-              :is="xs ? 'div' : 'tr'"
+            <tr
               v-for="group in groups(row, true)"
               :key="'group-start:' + group.id"
               class="zerp-report-group"
+              role="row"
             >
-              <component
-                :is="xs ? 'h2' : 'th'"
-                :colspan="xs ? undefined : colspan"
-                :scope="xs ? undefined : 'rowgroup'"
-              >
+              <th :colspan="colspan" scope="rowgroup" role="rowheader">
                 {{ group.label }}{{ group.continuedBefore ? "（续）" : "" }}
-              </component>
-            </component>
-            <component
-              :is="xs ? VCard : 'tr'"
-              :tag="xs ? 'article' : undefined"
+              </th>
+            </tr>
+            <tr
               :data-record-key="String(rowKey(row))"
-              :variant="xs ? 'flat' : undefined"
-              :border="xs || undefined"
-              :class="{ 'zerp-record-card': xs }"
+              role="row"
               :aria-label="xs ? `记录 ${index + 1}` : undefined"
               :style="presentationStyle(row)"
             >
-              <div v-if="xs" class="zerp-record-card__toolbar">
-                <RowActions
-                  :actions="rowActions[index]!"
-                  :show-all="showAllActions?.(row)"
-                  :reasons="disabledActions?.(row, rowActions[index]!)"
-                  :busy="loading"
-                  @action="dispatch($event, row)"
-                />
-              </div>
-              <component
-                :is="xs ? 'div' : 'td'"
-                v-for="entry in displayColumns"
+              <td
+                v-for="entry in xs && !rowActions[index]!.length
+                  ? dataColumns
+                  : displayColumns"
+                role="cell"
                 :key="entry.key"
                 :data-label="
                   entry.kind === 'data' ? entry.column.label : '操作'
@@ -273,7 +256,7 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
                   @action="dispatch($event, row)"
                 />
                 <template v-else>
-                  <span v-if="xs" class="zerp-record-card__label">{{
+                  <span v-if="xs" class="zerp-summary-label">{{
                     entry.column.label
                   }}</span>
                   <template
@@ -305,26 +288,24 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
                     }}</template>
                   </template>
                 </template>
-              </component>
-            </component>
-            <component
-              :is="xs ? VCard : 'tr'"
-              :tag="xs ? 'section' : undefined"
-              :variant="xs ? 'tonal' : undefined"
+              </td>
+            </tr>
+            <tr
+              role="row"
               v-for="group in groups(row, false)"
               :key="'group-end:' + group.id"
               class="zerp-report-group-summary"
             >
-              <component
-                :is="xs ? 'div' : 'td'"
-                v-for="entry in displayColumns"
+              <td
+                v-for="entry in xs ? dataColumns : displayColumns"
+                role="cell"
                 :key="entry.key"
                 :data-label="
                   entry.kind === 'data' ? entry.column.label : undefined
                 "
               >
                 <template v-if="entry.kind === 'data'">
-                  <span v-if="xs" class="zerp-record-card__label">{{
+                  <span v-if="xs" class="zerp-summary-label">{{
                     entry.column.label
                   }}</span>
                   <span v-if="entry.column === columns[0]"
@@ -336,36 +317,30 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
                       : ""
                   }}
                 </template>
-              </component>
-            </component>
+              </td>
+            </tr>
           </template>
-        </component>
-        <component
-          :is="xs ? VCard : 'tfoot'"
-          :tag="xs ? 'section' : undefined"
-          :variant="xs ? 'tonal' : undefined"
-          v-if="summary"
-          :aria-label="summary.caption"
-        >
-          <component :is="xs ? 'div' : 'tr'">
-            <component
-              :is="xs ? 'div' : 'td'"
-              v-for="entry in displayColumns"
+        </tbody>
+        <tfoot v-if="summary" :aria-label="summary.caption" role="rowgroup">
+          <tr role="row">
+            <td
+              v-for="entry in xs ? dataColumns : displayColumns"
+              role="cell"
               :key="entry.key"
               :data-label="
                 entry.kind === 'data' ? entry.column.label : undefined
               "
             >
               <template v-if="entry.kind === 'data'"
-                ><span v-if="xs" class="zerp-record-card__label">{{
+                ><span v-if="xs" class="zerp-summary-label">{{
                   entry.column.label
                 }}</span
                 >{{ display(summary.values, entry.column.key) }}</template
               >
-            </component>
-          </component>
-        </component>
-      </component>
+            </td>
+          </tr>
+        </tfoot>
+      </VTable>
       <p v-if="resultState === 'success' && !loading && !result.items.length">
         暂无记录
       </p>

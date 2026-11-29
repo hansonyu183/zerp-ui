@@ -193,7 +193,7 @@ it.each([1440, 390])(
           ".zerp-record-row-open",
         )!;
         expect(
-          Array.from(row.querySelectorAll("span"), (label) =>
+          Array.from(row.querySelectorAll("span > span"), (label) =>
             label.textContent?.trim(),
           ),
         ).toEqual(["备注", "数量 0"]);

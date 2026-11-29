@@ -341,7 +341,7 @@ interface ObjectBase extends NodeBase, ObjectCapabilities {
   members: Node[];
   /** 仅在单据直属的分组中使用。 */
   voucherRole?: "header" | "tail";
-  /** 单据明细卡片的补充摘要；由消费者提供。 */
+  /** 单据明细摘要行的补充文本；由消费者提供。 */
   voucherSummary?: readonly string[];
 }
 

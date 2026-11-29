@@ -21,7 +21,7 @@ export async function fieldAlignmentSmoke(scope, context) {
           owner: rect(owner),
           modelField:
             owner.parentElement?.matches(
-              ".zerp-direct-form, .zerp-record-fields, td, .zerp-owned-field",
+              ".zerp-direct-form, .zerp-record-fields, td",
             ) ?? false,
           // File inputs intentionally place a Material prepend icon outside the field.
           file: input.classList.contains("v-file-input"),

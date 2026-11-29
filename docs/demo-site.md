@@ -11,7 +11,7 @@
 3. 在本次复验生成的 `.scratch/release/<源码SHA>/distribution-evidence.json` 中查找 `slices[]` 内 `name` 为 `model` 的记录，读取其 `consumer` 路径。部署该路径下本次复验生成的 `dist/`。`distribution-evidence.json` 由原包复验在本机生成，Release 随附的 `evidence.json` 记录发行时的环境和路径。
 4. 使用 `wrangler pages deployment list --project-name zerp-ui-demo --environment production` 查询生产部署，记录当前部署 ID、URL、源码 SHA 及本次待部署目录的逐文件 SHA-256。复用既有 Cloudflare 登录态或受控凭证，凭证仅传给本次 Wrangler 进程。
 5. 使用 `wrangler pages deploy <consumer>/dist --project-name zerp-ui-demo --branch main --commit-hash <源码SHA> --commit-message <版本说明> --commit-dirty=false`。不部署到 ZERP/oit-go 项目。
-6. 独立核对 Pages 正式部署元数据以及在线 HTML、JS、CSS 和字体的字节哈希。直达 `/app/customers` 并刷新，确认认证后仍打开客户集合。检查默认收起导航、主题菜单和手机卡片。将部署 ID、Release 链接和验证结果记入对应 GitHub Issue。
+6. 独立核对 Pages 正式部署元数据以及在线 HTML、JS、CSS 和字体的字节哈希。直达 `/app/customers` 并刷新，确认认证后仍打开客户集合。检查默认收起导航、主题菜单和手机摘要表格。将部署 ID、Release 链接和验证结果记入对应 GitHub Issue。
 
 Cloudflare 默认凭证位于 `/Users/hansonyu/.secrets/cloudflare/`，部署进程通过环境变量读取；该目录及其内容不随工件分发。
 

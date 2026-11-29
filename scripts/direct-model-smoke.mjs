@@ -313,7 +313,7 @@ export async function directModelSmoke(page) {
     await expect(calendar).toBeHidden();
     await page.setViewportSize({ width: 390, height: previousViewport.height });
     await dialog.getByRole("tab", { name: "单据明细", exact: true }).click();
-    await dialog.getByRole("button", { name: "明细", exact: true }).click();
+    await dialog.getByRole("button", { name: /^明细 / }).click();
     await dateField.click();
     await calendar.locator('[data-v-date="2026-11-21"]').click();
     await expect(dateField).toHaveValue("20261121");

@@ -17,37 +17,41 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ open: [row: ObjectNode, trigger: HTMLElement] }>();
 const editable = computed(() => !props.readOnly && writable(props.group));
+const numbered = computed(() => props.group.voucherRole === "details");
 const keyOf = (row: ObjectNode) => row.identity ?? row.key;
 
 function summary({ row, fields }: RecordRow) {
-  if (props.group.voucherRole) return row.voucherSummary ?? [];
-  return props.columns.flatMap(({ key }) => {
+  const facts = props.group.voucherRole ? [...(row.voucherSummary ?? [])] : [];
+  const numbers: string[] = [];
+  for (const { key } of props.columns) {
     const field = fields.get(key)!;
+    const type = field[nodeType];
     if (
-      field[nodeType] === "object" ||
-      field[nodeType] === "records" ||
-      field[nodeType] === "output" ||
-      field[nodeType] === "interactions" ||
-      field[nodeType] === "password" ||
-      field[nodeType] === "secret"
+      type === "object" ||
+      type === "records" ||
+      type === "output" ||
+      type === "interactions" ||
+      type === "password" ||
+      type === "secret"
     )
-      return [];
+      continue;
     try {
       const value =
-        field[nodeType] === "date"
-          ? field.value.replaceAll("-", "")
-          : formatField(field);
-      return [
-        field.label && value
-          ? field.label + " " + value
-          : (field.label ?? value),
-      ];
+        type === "date" ? field.value.replaceAll("-", "") : formatField(field);
+      const text = [field.label, value].filter(Boolean).join(" ");
+      if (type === "integer" || type === "decimal" || type === "money")
+        numbers.push(text);
+      else facts.push(text);
     } catch {
       // The full row editor presents the field's validation feedback.
-      return [];
     }
-  });
+  }
+  return { facts, numbers };
 }
+
+const summarizedRows = computed(() =>
+  props.rows.map((entry) => ({ row: entry.row, ...summary(entry) })),
+);
 
 async function remove(row: ObjectNode) {
   const group = props.group;
@@ -78,31 +82,51 @@ async function remove(row: ObjectNode) {
     >
   </div>
   <p v-if="!rows.length">暂无记录</p>
-  <div
-    v-for="(entry, index) in rows"
-    :key="keyOf(entry.row)"
-    class="zerp-record-row"
-  >
-    <button
-      type="button"
-      class="zerp-record-row-open"
-      @click="emit('open', entry.row, $event.currentTarget as HTMLElement)"
-    >
-      <strong>{{ entry.row.label ?? `第 ${index + 1} 项` }}</strong>
-      <span v-for="(value, position) in summary(entry)" :key="position">{{
-        value
-      }}</span>
-    </button>
-    <VBtn
-      v-if="editable && available(group, 'remove')"
-      :disabled="isPending(group)"
-      :aria-label="'删除 ' + (entry.row.label ?? `第 ${index + 1} 项`)"
-      icon="mdi-delete-outline"
-      variant="text"
-      color="error"
-      @click="remove(entry.row)"
-    />
-  </div>
+  <table v-else class="zerp-record-rows" :aria-label="group.label">
+    <tbody>
+      <tr
+        v-for="({ row, facts, numbers }, index) in summarizedRows"
+        :key="keyOf(row)"
+        class="zerp-record-row"
+      >
+        <td>
+          <button
+            type="button"
+            class="zerp-record-row-open"
+            @click="emit('open', row, $event.currentTarget as HTMLElement)"
+          >
+            <span v-if="numbered" aria-hidden="true">{{ index + 1 }}</span>
+            <span class="zerp-record-row-facts">
+              <strong :class="{ 'zerp-sr-only': numbered && !row.label }">{{
+                row.label || `第 ${index + 1} 项`
+              }}</strong>
+              <span v-for="(value, position) in facts" :key="position">{{
+                value
+              }}</span>
+            </span>
+            <span v-if="numbers.length" class="zerp-record-row-numbers">
+              <span v-for="(value, position) in numbers" :key="position">{{
+                value
+              }}</span>
+            </span>
+          </button>
+        </td>
+        <td
+          v-if="editable && available(group, 'remove')"
+          class="zerp-record-row-remove"
+        >
+          <VBtn
+            :disabled="isPending(group)"
+            :aria-label="'删除 ' + (row.label || `第 ${index + 1} 项`)"
+            icon="mdi-delete-outline"
+            variant="text"
+            color="error"
+            @click="remove(row)"
+          />
+        </td>
+      </tr>
+    </tbody>
+  </table>
 </template>
 
 <style scoped>
@@ -110,22 +134,53 @@ async function remove(row: ObjectNode) {
   display: flex;
   justify-content: flex-end;
 }
+.zerp-record-rows {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
 .zerp-record-row {
-  display: flex;
-  align-items: center;
   border-block-end: thin solid
     rgba(var(--v-border-color), var(--v-border-opacity));
 }
+.zerp-record-row-remove {
+  inline-size: var(--zerp-control-size);
+}
+.zerp-record-row-remove .v-btn {
+  inline-size: var(--zerp-control-size);
+  block-size: var(--zerp-control-size);
+}
 .zerp-record-row-open {
-  flex: 1;
-  min-inline-size: 0;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  inline-size: 100%;
+  min-block-size: var(--zerp-control-size);
+  padding: 6px 0;
   text-align: start;
-  padding-block: 8px;
-  min-block-size: 48px;
   overflow-wrap: anywhere;
 }
-.zerp-record-row-open span {
+.zerp-record-row-open:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.zerp-record-row-facts {
+  flex: 1;
+  min-inline-size: 0;
+}
+.zerp-record-row-facts > span,
+.zerp-record-row-numbers > span {
   display: block;
+}
+.zerp-record-row-facts > span {
   font-size: 0.85em;
+}
+.zerp-record-row-numbers {
+  max-inline-size: 50%;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
 </style>

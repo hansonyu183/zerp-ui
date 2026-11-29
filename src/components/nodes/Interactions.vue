@@ -150,51 +150,34 @@ onBeforeUnmount(() => {
           </VList></VCardText
         >
       </VCard>
-      <div v-else-if="item.kind === 'grid'" class="zerp-table-scroll">
-        <component
-          :is="xs ? 'div' : VTable"
-          :aria-label="item.label"
-          density="compact"
-          class="zerp-compact-table"
-        >
-          <component :is="xs ? 'h3' : 'caption'">
-            {{ item.label }}
-          </component>
-          <thead v-if="!xs">
-            <tr>
-              <th v-for="column in item.columns" :key="column.key" scope="col">
-                {{ column.label }}
-              </th>
-            </tr>
-          </thead>
-          <component
-            :is="xs ? 'div' : 'tbody'"
-            :class="{ 'zerp-record-cards': xs }"
-          >
-            <component
-              :is="xs ? VCard : 'tr'"
-              :tag="xs ? 'article' : undefined"
-              :variant="xs ? 'flat' : undefined"
-              :border="xs || undefined"
-              :class="{ 'zerp-record-card': xs }"
-              v-for="row in item.rows"
-              :key="row.key"
-            >
-              <component
-                :is="xs ? 'div' : 'td'"
-                v-for="column in item.columns"
-                :key="column.key"
-                :data-label="column.label"
-              >
-                <span v-if="xs" class="zerp-record-card__label">{{
-                  column.label
-                }}</span>
-                {{ row.values[column.key] ?? "—" }}
-              </component>
-            </component>
-          </component>
-        </component>
-      </div>
+      <VTable
+        v-else-if="item.kind === 'grid'"
+        density="compact"
+        class="zerp-compact-table zerp-summary-table"
+      >
+        <caption>
+          {{
+            item.label
+          }}
+        </caption>
+        <thead v-if="!xs">
+          <tr>
+            <th v-for="column in item.columns" :key="column.key" scope="col">
+              {{ column.label }}
+            </th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          <tr v-for="row in item.rows" :key="row.key" role="row">
+            <td v-for="column in item.columns" :key="column.key" role="cell">
+              <span v-if="xs" class="zerp-summary-label">{{
+                column.label
+              }}</span>
+              {{ row.values[column.key] ?? "—" }}
+            </td>
+          </tr>
+        </tbody>
+      </VTable>
       <VBtn
         v-else-if="item.kind === 'related' || item.kind === 'download'"
         :class="{ 'zerp-interactions__related': item.kind === 'related' }"

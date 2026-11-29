@@ -2,7 +2,7 @@
 
 由 `docs/ui-preferences.coverage.json` 与原规范生成；修改清单后运行 `pnpm check:ui-preferences:inventory --write`。本文件不维护第二套规范或正式实施状态，工单见 [#159](https://github.com/hansonyu183/zerp-ui/issues/159)。
 
-共 65 条：51 条有自动断言映射（均为部分覆盖），14 条尚无自动断言。映射存在不代表本次执行通过，也不代表整条符合；执行结果以本次命令退出码、Vitest 报告及 tgz evidence.json 为准。
+共 65 条：52 条有自动断言映射（均为部分覆盖），13 条尚无自动断言。映射存在不代表本次执行通过，也不代表整条符合；执行结果以本次命令退出码、Vitest 报告及 tgz evidence.json 为准。
 
 验证策略：流程条款由任务审查；消费者专属条款由真实消费者验收；文案及常规 UI 语义审查由 Agent 按现有要求判断，不逐项询问用户；仅业务含义不明或需改变已确认要求时，在完成其余开发后按 UI-GOV-06 留一份交付清单。本库检查使用合成模型，不是实际 OIT/ZERP API/E2E。定向检查不是数学证明或全状态穷举。
 
@@ -34,9 +34,9 @@
 | UI-DESKTOP-01 | [package-layout](#package-layout) | 仅代表表格存在/字号；字段完整性与超宽策略未穷举，尽量避免横滚处理方式由 Agent 按现有要求判断，见Q3。 |
 | UI-DESKTOP-02 | [unit-actions](#unit-actions)、[package-layout](#package-layout) | 第二操作列有断言；排序必须在相关表头且不占筛选栏尚无定向证据。 |
 | UI-DESKTOP-03 | [package-reference-feedback](#package-reference-feedback) | 表格内编辑简洁模式及字段校验前后行高尚无公开浏览器断言。 |
-| UI-MOBILE-01 | [package-layout](#package-layout)、[unit-actions](#unit-actions)、[package-application-alignment](#package-application-alignment)、[package-object-window](#package-object-window) | 合成模型覆盖列表卡片、普通对象逐行操作和桌面明细表。各主题表面色、全部权限及设备组合未穷举。 |
-| UI-MOBILE-02 | 无自动断言 | 流式短字段同排、长值换行、名称和值同行尚无几何断言；样本由 Agent 按现有要求选择，见Q3。 |
-| UI-MOBILE-03 | 无自动断言 | 首行左右对齐/缺省稳定、全选文字/数量/半选/禁用尚无直接宿主定向证据。 |
+| UI-MOBILE-01 | [package-layout](#package-layout)、[unit-actions](#unit-actions)、[package-application-alignment](#package-application-alignment)、[package-object-window](#package-object-window)、[unit-mobile-interaction-grid](#unit-mobile-interaction-grid) | 合成模型覆盖手机列表摘要表格、普通对象逐行操作和桌面明细表。其它字段组合及真实消费者另验收。 |
+| UI-MOBILE-02 | [package-vou-window](#package-vou-window) | 覆盖单据描述与数值分列。通用摘要行的多种长值与宽度组合尚未穷举。 |
+| UI-MOBILE-03 | 无自动断言 | 现有列表行操作继续可达。各选择组合、全选半选与窄屏换行尚未穷举。 |
 | UI-MOBILE-04 | [unit-vou-window](#unit-vou-window)、[package-vou-window](#package-vou-window) | 公开 App 的合成 VOU 验证移动窗口、业务区块标签、所属明细及窗口状态。真实业务字段与权限组合另行验收。 |
 | UI-ACTION-01 | [unit-actions](#unit-actions)、[unit-mobile-action-overflow](#unit-mobile-action-overflow) | 操作可用性、手机详情主操作与更多入口有代表性证据；图标语义及各类宽度和流程组合未穷举。 |
 | UI-ACTION-02 | [unit-actions](#unit-actions)、[package-layout](#package-layout) | 手机短文字已验，桌面图标及hover/focus hint尚未完整验证。 |
@@ -138,7 +138,7 @@
 
 [scripts/direct-presentation-smoke.mjs](../scripts/direct-presentation-smoke.mjs) · tgz/browser
 
-定位：`export async function directPresentationSmoke`。发行模型主场景和 `pnpm check:ui-preferences` 均执行。代表性客户页包括业务区留白、四列筛选/三列编辑、第二操作列、12px表格、32/48px动作、16px手机输入、手机查询与新增同排、手机记录卡片的 Material 细边框、弹层标题与正文对齐、弹层边界/焦点、手机无溢出。
+定位：`export async function directPresentationSmoke`。发行模型主场景和 `pnpm check:ui-preferences` 均执行。代表性客户页包括业务区留白、四列筛选/三列编辑、第二操作列、12px表格、32/48px动作、16px手机输入、手机查询与新增同排、手机摘要行分隔线、弹层标题与正文对齐、弹层边界/焦点、手机无溢出。
 
 ### package-workbench
 
@@ -332,11 +332,17 @@
 
 定位：`offers only sign-in when anonymous`。匿名时只提供登录按钮并调用登录回调。
 
+### unit-mobile-interaction-grid
+
+[tests/mobile-detail.spec.ts](../tests/mobile-detail.spec.ts) · source/public-entry
+
+定位：`presents a business prompt grid as labeled table rows on a phone`。手机业务提示只读表使用表格行，保留字段标签和数量零值。
+
 ### package-field-alignment
 
 [scripts/field-alignment-smoke.mjs](../scripts/field-alignment-smoke.mjs) · tgz/browser
 
-定位：`export async function fieldAlignmentSmoke`。筛选、编辑/只读、所属明细表格与手机卡片的可见字段匹配所属容器；错误按钮位于控件内且不遮挡下拉箭头。
+定位：`export async function fieldAlignmentSmoke`。筛选、编辑/只读、所属明细表格与手机摘要表格的可见字段匹配所属容器；错误按钮位于控件内且不遮挡下拉箭头。
 
 ### package-readonly-reference-feedback
 
@@ -462,7 +468,7 @@
 
 [scripts/voucher-window-smoke.mjs](../scripts/voucher-window-smoke.mjs) · installed-tgz/public-entry
 
-定位：`shared-voucher-window`。窄屏 VOU 的双行标题、完整区块 Tab、空反馈零占位、合计、日期和窗口操作使用公开入口验收。
+定位：`shared-voucher-window`。窄屏 VOU 的双行标题、完整区块 Tab、空反馈零占位、合计、日期和窗口操作使用公开入口验收，以及主明细和子明细摘要行的样式、数值位置、行内编辑、删除及返回焦点。
 
 ### package-object-window
 

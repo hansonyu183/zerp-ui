@@ -59,7 +59,7 @@
       "file": "scripts/direct-presentation-smoke.mjs",
       "anchor": "export async function directPresentationSmoke",
       "surface": "tgz/browser",
-      "assertion": "发行模型主场景和 `pnpm check:ui-preferences` 均执行。代表性客户页包括业务区留白、四列筛选/三列编辑、第二操作列、12px表格、32/48px动作、16px手机输入、手机查询与新增同排、手机记录卡片的 Material 细边框、弹层标题与正文对齐、弹层边界/焦点、手机无溢出"
+      "assertion": "发行模型主场景和 `pnpm check:ui-preferences` 均执行。代表性客户页包括业务区留白、四列筛选/三列编辑、第二操作列、12px表格、32/48px动作、16px手机输入、手机查询与新增同排、手机摘要行分隔线、弹层标题与正文对齐、弹层边界/焦点、手机无溢出"
     },
     "package-workbench": {
       "file": "scripts/direct-presentation-smoke.mjs",
@@ -253,11 +253,17 @@
       "surface": "source/public-entry",
       "assertion": "匿名时只提供登录按钮并调用登录回调"
     },
+    "unit-mobile-interaction-grid": {
+      "file": "tests/mobile-detail.spec.ts",
+      "anchor": "presents a business prompt grid as labeled table rows on a phone",
+      "surface": "source/public-entry",
+      "assertion": "手机业务提示只读表使用表格行，保留字段标签和数量零值"
+    },
     "package-field-alignment": {
       "file": "scripts/field-alignment-smoke.mjs",
       "anchor": "export async function fieldAlignmentSmoke",
       "surface": "tgz/browser",
-      "assertion": "筛选、编辑/只读、所属明细表格与手机卡片的可见字段匹配所属容器；错误按钮位于控件内且不遮挡下拉箭头"
+      "assertion": "筛选、编辑/只读、所属明细表格与手机摘要表格的可见字段匹配所属容器；错误按钮位于控件内且不遮挡下拉箭头"
     },
     "package-readonly-reference-feedback": {
       "file": "scripts/field-alignment-smoke.mjs",
@@ -383,7 +389,7 @@
       "file": "scripts/voucher-window-smoke.mjs",
       "anchor": "shared-voucher-window",
       "surface": "installed-tgz/public-entry",
-      "assertion": "窄屏 VOU 的双行标题、完整区块 Tab、空反馈零占位、合计、日期和窗口操作使用公开入口验收"
+      "assertion": "窄屏 VOU 的双行标题、完整区块 Tab、空反馈零占位、合计、日期和窗口操作使用公开入口验收，以及主明细和子明细摘要行的样式、数值位置、行内编辑、删除及返回焦点"
     },
     "package-object-window": {
       "file": "scripts/record-window-smoke.mjs",
@@ -566,28 +572,29 @@
         "package-layout",
         "unit-actions",
         "package-application-alignment",
-        "package-object-window"
+        "package-object-window",
+        "unit-mobile-interaction-grid"
       ],
-      "remaining": "合成模型覆盖列表卡片、普通对象逐行操作和桌面明细表。各主题表面色、全部权限及设备组合未穷举。",
-      "requirementSha256": "cb49253c22a527b4a569c1c518e41e9abb29e5f0ea61f598355434673bd6328f"
+      "remaining": "合成模型覆盖手机列表摘要表格、普通对象逐行操作和桌面明细表。其它字段组合及真实消费者另验收。",
+      "requirementSha256": "5ca54148fc74dc500a1bc9401d343007aed0c1258dcc7431cacaa43b5be822e4"
     },
     {
       "id": "UI-MOBILE-02",
-      "checks": [],
-      "remaining": "流式短字段同排、长值换行、名称和值同行尚无几何断言；样本由 Agent 按现有要求选择，见Q3。",
-      "requirementSha256": "3a7182d5c9689e013df51ce7b3a1797e9b77d52f13447fff1366cc9b5bb81bfe"
+      "checks": ["package-vou-window"],
+      "remaining": "覆盖单据描述与数值分列。通用摘要行的多种长值与宽度组合尚未穷举。",
+      "requirementSha256": "10c9605fc9c73d9c4c2dcca553f9f0cd2527abec73afb73b761ad0abc852fe6a"
     },
     {
       "id": "UI-MOBILE-03",
       "checks": [],
-      "remaining": "首行左右对齐/缺省稳定、全选文字/数量/半选/禁用尚无直接宿主定向证据。",
-      "requirementSha256": "48106a6f48091c3eb6b27f9986e75278979dbeb6f0fd453170dcd39aef607252"
+      "remaining": "现有列表行操作继续可达。各选择组合、全选半选与窄屏换行尚未穷举。",
+      "requirementSha256": "1fb81a68922fd1028b68178c08231c157c5428ce83e54b5a988591cfcc3d8ee1"
     },
     {
       "id": "UI-MOBILE-04",
       "checks": ["unit-vou-window", "package-vou-window"],
       "remaining": "公开 App 的合成 VOU 验证移动窗口、业务区块标签、所属明细及窗口状态。真实业务字段与权限组合另行验收。",
-      "requirementSha256": "589bceec6f3c3afda54a8e9f4ebf24661b7e977b177dd11821ccc11584ac371f"
+      "requirementSha256": "43af2b24ff157f46c76450649f235b636738590110c301698e3c89959dc430c1"
     },
     {
       "id": "UI-ACTION-01",
@@ -694,7 +701,7 @@
         "package-object-window"
       ],
       "remaining": "逐行权限差异、空值和零值、空态及结构错误反馈有公开源码入口断言。独立安装覆盖桌面列、手机编辑字段和归属操作，真实消费者及其它字段组合另验收。",
-      "requirementSha256": "af4cb5ae57435553faf89ec728a591d664b4e6743b0de302f3899cd770c72331"
+      "requirementSha256": "6928333a4339a427a39e0c962156e977eb0684bf54dd684474e9ff14988aec16"
     },
     {
       "id": "UI-FORM-06",

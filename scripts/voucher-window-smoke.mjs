@@ -12,7 +12,7 @@ export async function voucherWindowSmoke(page) {
     .fill("synthetic-only");
   await page.getByRole("button", { name: "登录", exact: true }).click();
   await page
-    .getByRole("article")
+    .getByRole("row")
     .filter({ hasText: "V001" })
     .getByRole("button", { name: "编辑", exact: true })
     .click();
@@ -88,7 +88,22 @@ export async function voucherWindowSmoke(page) {
   await tab(parent, "表头").click();
   await note.fill("草稿保留");
   await tab(parent, "单据明细").click();
-  await button(parent, "明细").click();
+  const details = parent.getByRole("table", { name: "单据明细" });
+  const detailRow = details.getByRole("row");
+  const detailOpen = detailRow.getByRole("button", { name: /^明细 / });
+  const detailNumber = detailOpen.getByText("数量 2");
+  const detailDate = detailOpen.getByText("交货日期 20261112");
+  const detailRemove = button(detailRow, "删除 明细");
+  await expect(detailNumber).toBeVisible();
+  await expect(detailOpen).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(detailRow).toHaveCSS("border-bottom-style", "solid");
+  expect((await detailNumber.boundingBox()).x).toBeGreaterThan(
+    (await detailDate.boundingBox()).x,
+  );
+  const removeBounds = await detailRemove.boundingBox();
+  expect(removeBounds.width).toBeGreaterThanOrEqual(48);
+  expect(removeBounds.height).toBeGreaterThanOrEqual(48);
+  await detailOpen.click();
   const date = parent.getByRole("textbox", { name: "交货日期", exact: true });
   const quantity = parent.getByRole("textbox", { name: "数量", exact: true });
   await expect(date).toHaveValue("20261112");
@@ -98,6 +113,31 @@ export async function voucherWindowSmoke(page) {
     );
   expect(await height(date)).toBe(await height(quantity));
   await button(parent, "返回").click();
+  await expect(detailOpen).toBeFocused();
+  await tab(parent, "到货批次").click();
+  const batches = parent.getByRole("table", { name: "到货批次" });
+  const batchOpen = batches.getByRole("button", { name: /^批次 A / });
+  await expect(batchOpen).toContainText("A001");
+  const batchNumber = batchOpen.getByText("批次数量 2");
+  const batchLot = batchOpen.getByText("批次号 A001");
+  expect((await batchNumber.boundingBox()).x).toBeGreaterThan(
+    (await batchLot.boundingBox()).x,
+  );
+  await expect(batchOpen).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await batchOpen.click();
+  await expect(
+    parent.getByRole("textbox", { name: "批次号", exact: true }),
+  ).toHaveValue("A001");
+  await button(parent, "返回").click();
+  await expect(batchOpen).toBeFocused();
+  await button(
+    parent.getByRole("tabpanel", { name: "到货批次" }),
+    "新增",
+  ).click();
+  await expect(batches.getByRole("row")).toHaveCount(2);
+  await button(batches, "删除 新批次").click();
+  await expect(batches.getByRole("row")).toHaveCount(1);
+  await tab(parent, "单据明细").click();
   await button(parent, "最小化窗口").click();
   const status = button(page, "窗口");
   const collected = page.getByRole("dialog", { name: "收起的窗口" });
@@ -171,6 +211,10 @@ export async function voucherWindowSmoke(page) {
     const box = await parent.locator(".zerp-workspace-dialog").boundingBox();
     expect(box.height).toBeLessThanOrEqual(844);
   }
+  await tab(parent, "单据明细").click();
+  await detailRemove.click();
+  await expect(details).toHaveCount(0);
+  await expect(tab(parent, "到货批次")).toHaveCount(0);
   await button(parent, "关闭单据窗口").click();
   await button(
     page.getByRole("dialog", { name: "关闭窗口？" }),
