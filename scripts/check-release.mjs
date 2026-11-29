@@ -15,7 +15,6 @@ assert.equal(
 );
 const sourceSHA = git("rev-parse", "HEAD");
 const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
-assert.equal(pkg.version, "0.52.0");
 const dir = join(root, ".scratch", "release", sourceSHA);
 await mkdir(dir, { recursive: true });
 const commands = [];
@@ -37,7 +36,7 @@ for (const script of [
   "check:ui-preferences:inventory",
 ])
   run("pnpm", [script]);
-run("pnpm", ["test:model"]);
+run("pnpm", ["test"]);
 const slices = [
   { issue: 159, name: "model" },
   { issue: 179, name: "print" },

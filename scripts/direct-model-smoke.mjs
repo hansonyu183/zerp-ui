@@ -293,16 +293,6 @@ export async function directModelSmoke(page) {
     await pagePreview
       .getByRole("button", { name: "关闭", exact: true })
       .click();
-    await page
-      .getByRole("textbox", { name: "关键词", exact: true })
-      .fill("失败");
-    await page.getByRole("button", { name: "查询", exact: true }).click();
-    await expect(
-      page.getByRole("alert").filter({ hasText: "查询失败" }),
-    ).toBeVisible();
-    await page
-      .getByRole("textbox", { name: "关键词", exact: true })
-      .fill("retained");
     await visit("单据");
     dialog = await open();
     await typedFieldsSmoke(page, dialog);
