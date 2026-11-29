@@ -25,6 +25,24 @@ export const defaultThemeChoice: ThemeChoice = Object.freeze({
   mode: "light",
 });
 const blueprints = { md1, md2, md3 };
+// Vuetify 4.1 blueprints supply light palettes. M2/M3 dark use the Material baseline colors.
+const darkColors: Partial<
+  Record<ThemeChoice["preset"], ThemeDefinition["colors"]>
+> = {
+  md2: {
+    primary: "#BB86FC",
+    secondary: "#03DAC6",
+    surface: "#121212",
+  },
+  md3: {
+    primary: "#D0BCFF",
+    secondary: "#CCC2DC",
+    background: "#141218",
+    surface: "#141218",
+    "on-background": "#E6E0E9",
+    "on-surface": "#E6E0E9",
+  },
+};
 export function shellDefaults(choice: ThemeChoice) {
   const defaults = blueprints[choice.preset].defaults;
   return {
@@ -74,17 +92,19 @@ export function createShellThemes(colors: BrandColors = {}) {
   for (const preset of ["md1", "md2", "md3"] as const) {
     for (const mode of ["light", "dark"] as const) {
       const official = (blueprints[preset].theme || undefined)?.themes?.[mode];
+      const palette =
+        official?.colors ?? (mode === "dark" ? darkColors[preset] : undefined);
       const primary =
         colors.primary ??
-        (typeof official?.colors?.primary === "string"
-          ? official.colors.primary
+        (typeof palette?.primary === "string"
+          ? palette.primary
           : mode === "dark"
             ? "#2196F3"
             : "#1867C0");
       const secondary =
         colors.secondary ??
-        (typeof official?.colors?.secondary === "string"
-          ? official.colors.secondary
+        (typeof palette?.secondary === "string"
+          ? palette.secondary
           : mode === "dark"
             ? "#54B6B2"
             : "#48A9A6");
@@ -99,7 +119,7 @@ export function createShellThemes(colors: BrandColors = {}) {
         ...official,
         dark: mode === "dark",
         colors: {
-          ...official?.colors,
+          ...palette,
           muted: mode === "dark" ? "#aeb7c5" : "#667085",
           "on-primary": foreground(primary),
           "on-secondary": foreground(secondary),

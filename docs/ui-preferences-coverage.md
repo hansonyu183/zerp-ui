@@ -150,7 +150,7 @@
 
 [scripts/ui-preferences-smoke.mjs](../scripts/ui-preferences-smoke.mjs) · tgz/browser
 
-定位：`default-and-independent-theme-transitions`。认证与业务外壳默认MD3浅色，业务外壳全部主题/明暗组合独立切换。
+定位：`default-and-independent-theme-transitions`。认证与业务外壳默认 MD3 浅色，业务外壳全部主题和明暗组合独立切换，各暗色预设实际渲染不同的主色和表面色。
 
 ### package-feedback
 

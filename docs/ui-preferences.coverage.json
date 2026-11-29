@@ -71,7 +71,7 @@
       "file": "scripts/ui-preferences-smoke.mjs",
       "anchor": "default-and-independent-theme-transitions",
       "surface": "tgz/browser",
-      "assertion": "认证与业务外壳默认MD3浅色，业务外壳全部主题/明暗组合独立切换"
+      "assertion": "认证与业务外壳默认 MD3 浅色，业务外壳全部主题和明暗组合独立切换，各暗色预设实际渲染不同的主色和表面色"
     },
     "package-feedback": {
       "file": "scripts/ui-preferences-smoke.mjs",
