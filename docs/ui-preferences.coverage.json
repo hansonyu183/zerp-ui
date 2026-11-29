@@ -65,7 +65,7 @@
       "file": "scripts/direct-presentation-smoke.mjs",
       "anchor": "export async function workbenchPresentationSmoke",
       "surface": "tgz/browser",
-      "assertion": "发行模型主场景和 `pnpm check:ui-preferences` 均执行。工作台四卡片桌面1+3、手机纵排，验证刷新按钮与卡片间距、卡片细边框、三主题暗色及恢复浅色"
+      "assertion": "发行模型主场景和 `pnpm check:ui-preferences` 均执行。工作台四卡片桌面1+3、手机纵排，验证刷新按钮与卡片间距、卡片细边框、标题分隔线随明暗切换、三主题暗色及恢复浅色"
     },
     "package-theme": {
       "file": "scripts/ui-preferences-smoke.mjs",
@@ -853,7 +853,7 @@
       "id": "UI-WORK-01",
       "checks": ["package-workbench"],
       "remaining": "发行模型主场景与独立安装的 UI 定向场景覆盖四角色桌面和手机布局、主题及细边框。首页集合统一定位及首次读取见相关源码断言。各主题具体表面色和空角色等业务状态另验收。",
-      "requirementSha256": "f6df2847bf01094410f499cb01bb3750c1914ea79426c625099e90a3bd5ca252"
+      "requirementSha256": "4245b55926d3bca56c0364691efb208eda9076465d27fe764c0ec7f3ec1e4fd3"
     },
     {
       "id": "UI-WORK-02",

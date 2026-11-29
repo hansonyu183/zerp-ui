@@ -144,7 +144,7 @@
 
 [scripts/direct-presentation-smoke.mjs](../scripts/direct-presentation-smoke.mjs) · tgz/browser
 
-定位：`export async function workbenchPresentationSmoke`。发行模型主场景和 `pnpm check:ui-preferences` 均执行。工作台四卡片桌面1+3、手机纵排，验证刷新按钮与卡片间距、卡片细边框、三主题暗色及恢复浅色。
+定位：`export async function workbenchPresentationSmoke`。发行模型主场景和 `pnpm check:ui-preferences` 均执行。工作台四卡片桌面1+3、手机纵排，验证刷新按钮与卡片间距、卡片细边框、标题分隔线随明暗切换、三主题暗色及恢复浅色。
 
 ### package-theme
 

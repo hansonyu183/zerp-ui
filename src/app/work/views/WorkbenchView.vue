@@ -149,7 +149,9 @@ function refresh() {
           'zerp-workbench-information': section.role === 'information',
         }"
       >
-        <VCardTitle tag="h2">{{ section.node.label }}</VCardTitle>
+        <VCardTitle tag="h2" class="border-b">{{
+          section.node.label
+        }}</VCardTitle>
         <VCardText
           ><VList v-if="section.rows.length" class="zerp-workbench-links">
             <VListItem
