@@ -97,7 +97,6 @@ const parent = computed(
     parents.value.find(({ row }) => keyOf(row) === parentKey.value) ??
     parents.value[0],
 );
-const childTab = computed(() => parents.value[0]?.group);
 
 const showDirectAbove = computed(
   () =>
@@ -115,6 +114,7 @@ type Tab = { key: string; label: ModelNode["label"] } & (
 );
 const tabs = computed<Tab[]>(() => {
   const sections: Tab[] = [];
+  const childTab = parents.value[0]?.group;
   if (!voucher.value && direct.value.length)
     sections.push({
       key: "fields",
@@ -143,10 +143,10 @@ const tabs = computed<Tab[]>(() => {
     } else {
       sections.push({ key, label: node.label, kind: "group", node });
     }
-    if (node === details.value && childTab.value)
+    if (node === details.value && childTab)
       sections.push({
-        key: "subdetails:" + childTab.value.key,
-        label: childTab.value.label,
+        key: "subdetails:" + childTab.key,
+        label: childTab.label,
         kind: "child",
       });
   }

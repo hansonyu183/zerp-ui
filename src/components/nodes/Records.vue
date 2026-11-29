@@ -171,7 +171,7 @@ function select(row: ObjectNode, value: boolean | null) {
                 column.label
               }}</span>
               <VBtn
-                v-if="!xs && rowEditor && isGroup(column[nodeType])"
+                v-if="rowEditor && isGroup(column[nodeType])"
                 variant="text"
                 :aria-label="`打开${column.label} ${row.label || `第 ${index + 1} 项`}`"
                 @click="
@@ -228,6 +228,12 @@ function select(row: ObjectNode, value: boolean | null) {
     .zerp-owned-inline
     :deep(.v-input--density-compact .v-field) {
     --v-input-control-height: 32px;
+  }
+  .zerp-window-detail-table
+    .zerp-owned-inline
+    :deep(.v-field--variant-plain .v-field__append-inner) {
+    align-items: center;
+    padding-block: 0;
   }
   .zerp-window-detail-table .zerp-owned-inline :deep(.v-field__input) {
     flex-wrap: nowrap;
