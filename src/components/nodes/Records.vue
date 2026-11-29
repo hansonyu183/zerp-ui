@@ -7,7 +7,12 @@ import {
 } from "../../app/nodes";
 import { computed } from "vue";
 import { useDisplay } from "vuetify";
-import { VTable, VCheckboxBtn } from "vuetify/components";
+import {
+  VTable,
+  VBtn,
+  VCheckboxBtn,
+  VDefaultsProvider,
+} from "vuetify/components";
 import type {
   RecordsNode,
   ObjectNode,
@@ -70,6 +75,18 @@ const modelError = computed(() => {
 });
 const selectable = computed(() => nodeAvailable(props.node, "remove"));
 const isGroup = (kind: string) => kind === "object" || kind === "records";
+const plain = { variant: "plain" };
+const desktopCells = {
+  VTextField: plain,
+  VDateInput: plain,
+  VSelect: plain,
+  VAutocomplete: plain,
+  VFileInput: plain,
+  VTextarea: { ...plain, rows: 1, noResize: true },
+};
+function open(row: ObjectNode, trigger: HTMLElement, fieldKey?: string) {
+  props.rowEditor?.(props.node, row, trigger, !!props.readOnly, fieldKey);
+}
 function select(row: ObjectNode, value: boolean | null) {
   if (
     props.readOnly ||
@@ -87,66 +104,79 @@ function select(row: ObjectNode, value: boolean | null) {
       <Feedback :message="modelError" kind="error" />
     </FeedbackRegion>
     <RecordRows
-      v-if="rowEditor"
+      v-if="xs && rowEditor"
       :group="node"
       :rows="rows"
       :columns="columns"
       :read-only="readOnly"
-      @open="(row, trigger) => rowEditor!(node, row, trigger, !!readOnly)"
+      @open="open"
     />
     <p v-else-if="!rows.length">暂无记录</p>
-    <VTable
-      v-else
-      density="compact"
-      class="zerp-compact-table zerp-summary-table zerp-owned-table"
-    >
-      <thead v-if="!xs">
-        <tr>
-          <th v-if="selectable" class="zerp-owned-selection" scope="col">
-            选择
-          </th>
-          <th v-for="column in columns" :key="column.key" scope="col">
-            {{ column.label }}
-          </th>
-        </tr>
-      </thead>
-      <tbody role="rowgroup">
-        <tr
-          v-for="({ row, fields }, index) in rows"
-          :key="row.identity ?? row.key"
-          role="row"
-          :aria-label="xs ? row.label : undefined"
-        >
-          <td v-if="selectable" role="cell">
-            <VCheckboxBtn
-              :aria-label="`选择第 ${index + 1} 项`"
-              :model-value="node.selected === row"
-              :disabled="readOnly || !nodeWritable(node)"
-              @update:model-value="select(row, $event)"
-            />
-          </td>
-          <td
-            v-for="column in columns"
-            :key="column.key"
-            class="zerp-owned-cell"
-            role="cell"
-            :class="{
-              'zerp-owned-inline': !isGroup(column[nodeType]),
-              'zerp-owned-field--wide':
-                column[nodeType] === 'longText' || isGroup(column[nodeType]),
-            }"
+    <VDefaultsProvider v-else :defaults="xs ? undefined : desktopCells">
+      <VTable
+        density="compact"
+        class="zerp-compact-table zerp-summary-table zerp-owned-table"
+      >
+        <thead v-if="!xs">
+          <tr>
+            <th v-if="selectable" class="zerp-owned-selection" scope="col">
+              选择
+            </th>
+            <th v-for="column in columns" :key="column.key" scope="col">
+              {{ column.label }}
+            </th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          <tr
+            v-for="({ row, fields }, index) in rows"
+            :key="row.identity ?? row.key"
+            role="row"
+            :aria-label="xs ? row.label : undefined"
           >
-            <span v-if="xs" class="zerp-summary-label">{{ column.label }}</span>
-            <Node
-              :target-href="targetHref"
-              @visit="emit('visit', $event)"
-              :node="fields.get(column.key)!"
-              :read-only="readOnly"
-            />
-          </td>
-        </tr>
-      </tbody>
-    </VTable>
+            <td v-if="selectable" role="cell">
+              <VCheckboxBtn
+                :aria-label="`选择第 ${index + 1} 项`"
+                :model-value="node.selected === row"
+                :disabled="readOnly || !nodeWritable(node)"
+                @update:model-value="select(row, $event)"
+              />
+            </td>
+            <td
+              v-for="column in columns"
+              :key="column.key"
+              class="zerp-owned-cell"
+              role="cell"
+              :class="{
+                'zerp-owned-inline': !isGroup(column[nodeType]),
+                'zerp-owned-field--wide':
+                  column[nodeType] === 'longText' || isGroup(column[nodeType]),
+              }"
+            >
+              <span v-if="xs" class="zerp-summary-label">{{
+                column.label
+              }}</span>
+              <VBtn
+                v-if="!xs && rowEditor && isGroup(column[nodeType])"
+                variant="text"
+                :aria-label="`打开${column.label} ${row.label || `第 ${index + 1} 项`}`"
+                @click="
+                  open(row, $event.currentTarget as HTMLElement, column.key)
+                "
+                >打开</VBtn
+              >
+              <Node
+                v-else
+                :target-href="targetHref"
+                @visit="emit('visit', $event)"
+                :node="fields.get(column.key)!"
+                :read-only="readOnly"
+              />
+            </td>
+          </tr>
+        </tbody>
+      </VTable>
+    </VDefaultsProvider>
   </div>
 </template>
 <style scoped>

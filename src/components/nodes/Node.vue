@@ -118,7 +118,7 @@ const runs = computed(() => {
     <Records
       v-else-if="node[nodeType] === 'records'"
       :node="records"
-      :row-editor="rowEditor"
+      :row-editor="rowEditor?.open"
       :target-href="targetHref"
       @visit="emit('visit', $event)"
       :read-only="readOnly"
@@ -143,7 +143,7 @@ const runs = computed(() => {
       :scope="sessionScope"
     />
     <NodeActions
-      v-if="!(node[nodeType] === 'records' && rowEditor)"
+      v-if="!(node[nodeType] === 'records' && rowEditor?.mobile.value)"
       :node="node"
       :read-only="readOnly"
       :editing="editing"

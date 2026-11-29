@@ -6,10 +6,12 @@ export type RecordRowEditor = (
   row: ObjectNode,
   trigger: HTMLElement,
   readOnly: boolean,
+  fieldKey?: string,
 ) => void;
-export const recordRowEditor: InjectionKey<
-  Readonly<Ref<RecordRowEditor | undefined>>
-> = Symbol();
+export const recordRowEditor: InjectionKey<{
+  open: RecordRowEditor;
+  mobile: Readonly<Ref<boolean>>;
+}> = Symbol();
 
 export type RecordRow = {
   row: ObjectNode;

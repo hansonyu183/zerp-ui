@@ -56,10 +56,7 @@ watch(
   () =>
     edits.value.findIndex(
       ({ group, row }) =>
-        !xs.value ||
-        !readable(group) ||
-        !readable(row) ||
-        !group.items.includes(row),
+        !readable(group) || !readable(row) || !group.items.includes(row),
     ),
   (invalid) => {
     if (invalid >= 0) edits.value = edits.value.slice(0, invalid);
@@ -185,7 +182,11 @@ const totals = computed(() => voucher.value?.totals);
 function renderInRow(node: ModelNode) {
   return (
     readable(node) &&
-    !(node[nodeType] === "records" && node.voucherRole === "subdetails")
+    !(
+      xs.value &&
+      node[nodeType] === "records" &&
+      node.voucherRole === "subdetails"
+    )
   );
 }
 function wideField(node: ModelNode) {
@@ -203,19 +204,23 @@ async function editRow(
   row: ObjectNode,
   trigger: HTMLElement,
   readOnly: boolean,
+  fieldKey?: string,
 ) {
   edits.value = [
     ...edits.value,
     { group, row, trigger, readOnly, scroll: panel.value?.scrollTop ?? 0 },
   ];
   await nextTick();
-  panel.value?.focus({ preventScroll: true });
-  if (panel.value) panel.value.scrollTop = 0;
+  const target = fieldKey
+    ? panel.value?.lastElementChild?.querySelector<HTMLElement>(
+        `[data-row-field="${CSS.escape(fieldKey)}"]`,
+      )
+    : undefined;
+  (target ?? panel.value)?.focus({ preventScroll: true });
+  if (target) target.scrollIntoView({ block: "nearest" });
+  else if (panel.value) panel.value.scrollTop = 0;
 }
-provide(
-  recordRowEditor,
-  computed(() => (xs.value ? editRow : undefined)),
-);
+provide(recordRowEditor, { open: editRow, mobile: xs });
 
 async function returnToRows() {
   const edit = rowEdit.value;
@@ -365,6 +370,8 @@ async function returnToRows() {
             v-for="field in edit.row.members.filter(renderInRow)"
             :key="field.key"
             :node="field"
+            :data-row-field="field.key"
+            tabindex="-1"
             :class="{ 'zerp-record-field-wide': wideField(field) }"
             :read-only="readOnly || edit.readOnly || !writable(edit.row)"
             :target-href="targetHref"
