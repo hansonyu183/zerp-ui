@@ -36,7 +36,9 @@ const actions = computed(() => {
           (props.allowVoucherRecordActions &&
             node[nodeType] === "object" &&
             node.family === "voucher" &&
-            ["undo", "approve", "unapprove"].includes(name)) ||
+            ["undo", "send", "withdraw", "approve", "unapprove"].includes(
+              name,
+            )) ||
           [
             "get",
             "reconcile",

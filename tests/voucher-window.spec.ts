@@ -277,6 +277,33 @@ it.each([
   15000,
 );
 
+it("shows the authorized send and withdraw actions on a read-only mobile voucher", async () => {
+  const { model, rows } = fixture();
+  const record = voucher("BB01", "销售单", "BB", [field("note", "备注")]);
+  const send = operation();
+  const withdraw = operation();
+  record.readOnly = true;
+  record.forwardAction = "send";
+  record.operations = { send, withdraw };
+  rows.items = [record];
+  route(rows);
+  wrapper = await render(model);
+  await click("查看");
+  await click("送审");
+  expect(send.run).toHaveBeenCalledOnce();
+  await click("更多单据操作");
+  const action = await vi.waitFor(() => {
+    const item = [
+      ...document.querySelectorAll<HTMLElement>(".v-list-item"),
+    ].find((element) => element.textContent?.trim() === "撤回");
+    expect(item).toBeDefined();
+    return item!;
+  });
+  await new DOMWrapper(action).trigger("click");
+  await flushPromises();
+  expect(withdraw.run).toHaveBeenCalledOnce();
+}, 15_000);
+
 it("keeps the owned-row deletion target stable during a pending callback", async () => {
   const { model, rows } = fixture();
   const record = voucher("AA01", "采购单", "AA", []);
