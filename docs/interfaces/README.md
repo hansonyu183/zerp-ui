@@ -184,3 +184,9 @@ UI 只显示可读节点上已配置且 `disabled` 为 false 的业务操作按�
 Workbench.targets 是从快捷行到 CollectionTarget 的可选 ReadonlyMap，manageReports 提供“管理常用报表”入口。目标只保存已有业务节点引用；外页记录经当前公开有限目标关系归属到其独立集合，定义目标时不预取，也不把记录加入当前页。实际打开记录窗口时更新目标集合的 `selected`。实际成员归属优先，已属于另一个根的记录目标拒绝；权限仍沿当前 owner/集合/记录授权。移除目标边、撤权或切换身份后旧链接失效。无可打开目标的可读行只呈现摘要。
 
 按钮、密度、主题和领域 Tab 的呈现要求见 [UI 规范](../ui-preferences.md)。
+
+## 已发布脚本执行
+
+`@zerp/ui/model` 的 `runPublishedScript` 接收消费者已授权取得的单个 JavaScript 模块正文、输入、取消信号和 API 调用回调。TypeScript 与多模块源码由发布端编译打包为单个模块。模块默认导出函数，接收 `{ input, api }` 并返回可结构化克隆的结果。脚本通过 `api(method, path, input)` 请求消费者调用服务。消费者负责服务端授权、会话、凭据和写入结果核对。
+
+模块在独立 Worker 中运行。部署页面的内容安全策略需要允许该同源 Worker 及 Worker 加载发布正文的 Blob 模块。发布程序来自受信源码。退出或切换会话时，消费者取消运行并丢弃迟到的业务结果。
