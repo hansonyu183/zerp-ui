@@ -264,65 +264,70 @@ it("keeps the primary record action in reach on phones and gathers secondary act
 }, 30_000);
 
 it.each([
-  ["undo", "撤销"],
-  ["approve", "审批"],
-  ["unapprove", "取消审批"],
-])(
-  "runs voucher %s from a read-only record and uses the consumer result",
-  async (action, label) => {
-    const { model, record, rows, name } = fixture();
-    let finish!: () => void;
-    const command = operation(
-      vi.fn(async () => {
-        await new Promise<void>((resolve) => {
-          finish = resolve;
-        });
-        name.value = "操作后的记录";
-        command.disabled = true;
-      }),
-    );
-    const voucher: ObjectNode = new VOU({
-      ...record,
+  ["runs available voucher undo from a read-only record", "undo", "撤销"],
+  [
+    "runs available voucher approval from a read-only record",
+    "approve",
+    "审批",
+  ],
+  [
+    "runs available voucher approval reversal from a read-only record",
+    "unapprove",
+    "取消审批",
+  ],
+])("%s", async (_title, action, label) => {
+  const { model, record, rows, name } = fixture();
+  let finish!: () => void;
+  const command = operation(
+    vi.fn(async () => {
+      await new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      name.value = "操作后的记录";
+      command.disabled = true;
+    }),
+  );
+  const voucher: ObjectNode = new VOU({
+    ...record,
 
-      type: "AA",
-      businessType: "voucher.AA",
-      number: "AA",
-      members: [
-        new ObjectNode({
-          key: "header",
-          label: "表头",
-          voucherRole: "header",
-          identity: null,
-          readOnly: false,
-          printable: false,
-          members: [],
-          operations: {},
-        }),
-        ...record.members,
-      ],
-      operations: { [action]: command },
-    });
-    rows.items = [voucher];
-    wrapper = await render(model);
-    await click("查看");
-    const window = document.querySelector('[role="dialog"]')!;
-    const button = [...window.querySelectorAll("button")].find(
+    type: "AA",
+    businessType: "voucher.AA",
+    number: "AA",
+    members: [
+      new ObjectNode({
+        key: "header",
+        label: "表头",
+        voucherRole: "header",
+        identity: null,
+        readOnly: false,
+        printable: false,
+        members: [],
+        operations: {},
+      }),
+      ...record.members,
+    ],
+    operations: { [action]: command },
+  });
+  rows.items = [voucher];
+  wrapper = await render(model);
+  await click("查看");
+  const window = document.querySelector('[role="dialog"]')!;
+  const button = [...window.querySelectorAll("button")].find(
+    (element) => element.textContent?.trim() === label,
+  )!;
+  expect(button).toBeTruthy();
+  expect(input("名称").attributes("readonly")).toBeDefined();
+  button.click();
+  button.click();
+  await flushPromises();
+  expect(command.run).toHaveBeenCalledOnce();
+  expect(input("名称").element.value).toBe("initial");
+  finish();
+  await flushPromises();
+  expect(input("名称").element.value).toBe("操作后的记录");
+  expect(
+    [...window.querySelectorAll("button")].some(
       (element) => element.textContent?.trim() === label,
-    )!;
-    expect(button).toBeTruthy();
-    expect(input("名称").attributes("readonly")).toBeDefined();
-    button.click();
-    button.click();
-    await flushPromises();
-    expect(command.run).toHaveBeenCalledOnce();
-    expect(input("名称").element.value).toBe("initial");
-    finish();
-    await flushPromises();
-    expect(input("名称").element.value).toBe("操作后的记录");
-    expect(
-      [...window.querySelectorAll("button")].some(
-        (element) => element.textContent?.trim() === label,
-      ),
-    ).toBe(false);
-  },
-);
+    ),
+  ).toBe(false);
+});
