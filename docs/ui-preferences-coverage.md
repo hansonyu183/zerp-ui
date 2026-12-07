@@ -75,7 +75,7 @@
 | UI-SCOPE-02 | [unit-domain](#unit-domain)、[unit-domain-tabs](#unit-domain-tabs)、[package-domain-tabs](#package-domain-tabs) | 领域Tab顺序、按需读取、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。 |
 | UI-SCOPE-03 | [unit-workflow-actions](#unit-workflow-actions) | 合成流程动作直接可达有代表证据；真实ZERP放行意见契约由消费者验收，不泛化免确认。 |
 | UI-BOUND-01 | 无自动断言 | 人工规范审查：不恢复失效要求；不擅自固定品牌色/字体族。 |
-| UI-BOUND-02 | [unit-model](#unit-model)、[unit-passive-record](#unit-passive-record) | 公开入口的合成用例覆盖直接模型、同根会话切换、迟到反馈隔离和打开记录窗口时调用可选 load。oit-go 历史接入验收见 #155。消费者的当前版本与生产行为按各自交付记录验收。 |
+| UI-BOUND-02 | [unit-model](#unit-model)、[unit-passive-record](#unit-passive-record) | 公开入口的合成用例覆盖直接模型、同根会话切换、迟到反馈隔离和打开记录窗口时调用可选 load。oit-go 历史接入验收见 #155。脚本加载运行尚无自动断言，后续用公开入口和实际消费者验证获准版本、会话切换和调用结果。消费者的当前版本与生产行为按各自交付记录验收。 |
 | UI-BOUND-03 | [unit-business-constructors](#unit-business-constructors) | 按消费者版本分别核对构造完整结构不依赖网络、响应不能改变结构及启动和实际业务路径。库的合成模型与包测试只覆盖库入口。 |
 
 ## 断言入口
