@@ -267,6 +267,8 @@ it.each([
   ["runs available voucher undo from a read-only record", "undo", "撤销"],
   ["sends a read-only voucher", "send", "发送"],
   ["withdraws a read-only voucher", "withdraw", "撤回"],
+  ["completes a read-only voucher", "complete", "完成"],
+  ["reopens a read-only voucher", "uncomplete", "取消完成"],
   [
     "runs available voucher approval from a read-only record",
     "approve",
