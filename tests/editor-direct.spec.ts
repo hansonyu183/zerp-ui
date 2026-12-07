@@ -265,6 +265,8 @@ it("keeps the primary record action in reach on phones and gathers secondary act
 
 it.each([
   ["runs available voucher undo from a read-only record", "undo", "撤销"],
+  ["sends a read-only voucher", "send", "发送"],
+  ["withdraws a read-only voucher", "withdraw", "撤回"],
   [
     "runs available voucher approval from a read-only record",
     "approve",
