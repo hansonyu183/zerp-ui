@@ -14,7 +14,7 @@ import ActionGroup from "./ActionGroup.vue";
 const props = defineProps<{
   node: Node;
   readOnly?: boolean;
-  allowVoucherUndo?: boolean;
+  allowVoucherRecordActions?: boolean;
   editing?: boolean;
   profile?: boolean;
   formAction?: { name: string; disabled: boolean; run: () => unknown };
@@ -33,10 +33,10 @@ const actions = computed(() => {
         !(name === "print" && node[nodeType] === "output") &&
         (!props.readOnly ||
           node[nodeType] === "output" ||
-          (props.allowVoucherUndo &&
+          (props.allowVoucherRecordActions &&
             node[nodeType] === "object" &&
             node.family === "voucher" &&
-            name === "undo") ||
+            ["undo", "approve", "unapprove"].includes(name)) ||
           [
             "get",
             "reconcile",
