@@ -211,6 +211,55 @@ it("opens a model-created child with the same component and restores the parent 
   expect(input("供应商").element.value).toBe("保留草稿");
 });
 
+it.each([
+  {
+    adopted: true,
+    outcome: "closes an adopted read-only voucher without a false prompt",
+  },
+  {
+    adopted: false,
+    outcome: "keeps changes on a draft the collection did not adopt",
+  },
+])("$outcome", async ({ adopted }) => {
+  const { model, rows } = fixture();
+  const note = field("note", "备注");
+  const draft = voucher("new", "存取款单", "FA", [note]);
+  draft.identity = null;
+  draft.operations.update = operation(
+    vi.fn(async () => {
+      draft.identity = "FA01";
+      draft.readOnly = true;
+      delete draft.operations.update;
+      if (adopted) rows.items.push(draft);
+      rows.draft = null;
+      rows.selected = draft;
+    }),
+  );
+  rows.operations.create = operation(
+    vi.fn(async () => {
+      rows.draft = draft;
+    }),
+  );
+
+  wrapper = await render(model);
+  await click("新增");
+  await input("备注").setValue("本次存取款");
+  await click("保存");
+  await flushPromises();
+  expect(rows.items.includes(draft)).toBe(adopted);
+  expect(note.value).toBe("本次存取款");
+
+  await click("关闭单据窗口");
+  const confirmation = document.querySelector('[aria-label="关闭窗口？"]');
+  if (adopted) {
+    expect(confirmation).toBeNull();
+    expect(rows.selected).toBeNull();
+  } else {
+    expect(confirmation).not.toBeNull();
+    expect(rows.selected).toBe(draft);
+  }
+});
+
 it("keeps the owned-row deletion target stable during a pending callback", async () => {
   const { model, rows } = fixture();
   const record = voucher("AA01", "采购单", "AA", []);

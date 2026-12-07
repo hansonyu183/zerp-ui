@@ -322,6 +322,17 @@ export function useRecordWindows() {
     )
       return;
     const identity = node.identity;
+    const raw = toRaw(node);
+    // Some draft saves return an adopted record whose contents can only be read.
+    const adoptedReadOnly = () =>
+      identity === null &&
+      !!node.identity &&
+      node.readOnly &&
+      !node.operations.update &&
+      toRaw(entry.record) === raw &&
+      toRaw(entry.collection.selected) === raw &&
+      toRaw(entry.collection.draft) !== raw &&
+      entry.collection.items.some((item) => toRaw(item) === raw);
     entry.saving = true;
     try {
       const result = await runWithFeedback(
@@ -330,13 +341,15 @@ export function useRecordWindows() {
         () =>
           windows.get(entry.type) === entry &&
           (identity === null || node.identity === identity) &&
-          node.operations.update === operation &&
+          (node.operations.update === operation || adoptedReadOnly()) &&
           readable(node),
         node,
         true,
       );
-      if (result && windows.get(entry.type) === entry)
+      if (result && windows.get(entry.type) === entry) {
         entry.baseline = updateBaseline(entry.record, baseline, node);
+        if (adoptedReadOnly()) entry.mode = "read";
+      }
     } finally {
       entry.saving = false;
     }
