@@ -263,16 +263,28 @@ it("keeps the primary record action in reach on phones and gathers secondary act
   }
 }, 30_000);
 
-it("runs available voucher undo from a read-only record and uses the consumer result", async () => {
+it.each([
+  ["runs available voucher undo from a read-only record", "undo", "撤销"],
+  [
+    "runs available voucher approval from a read-only record",
+    "approve",
+    "审批",
+  ],
+  [
+    "runs available voucher approval reversal from a read-only record",
+    "unapprove",
+    "取消审批",
+  ],
+])("%s", async (_title, action, label) => {
   const { model, record, rows, name } = fixture();
   let finish!: () => void;
-  const undo = operation(
+  const command = operation(
     vi.fn(async () => {
       await new Promise<void>((resolve) => {
         finish = resolve;
       });
-      name.value = "回退后的记录";
-      undo.disabled = true;
+      name.value = "操作后的记录";
+      command.disabled = true;
     }),
   );
   const voucher: ObjectNode = new VOU({
@@ -294,28 +306,28 @@ it("runs available voucher undo from a read-only record and uses the consumer re
       }),
       ...record.members,
     ],
-    operations: { undo },
+    operations: { [action]: command },
   });
   rows.items = [voucher];
   wrapper = await render(model);
   await click("查看");
   const window = document.querySelector('[role="dialog"]')!;
   const button = [...window.querySelectorAll("button")].find(
-    (element) => element.textContent?.trim() === "撤销",
+    (element) => element.textContent?.trim() === label,
   )!;
   expect(button).toBeTruthy();
   expect(input("名称").attributes("readonly")).toBeDefined();
   button.click();
   button.click();
   await flushPromises();
-  expect(undo.run).toHaveBeenCalledOnce();
+  expect(command.run).toHaveBeenCalledOnce();
   expect(input("名称").element.value).toBe("initial");
   finish();
   await flushPromises();
-  expect(input("名称").element.value).toBe("回退后的记录");
+  expect(input("名称").element.value).toBe("操作后的记录");
   expect(
     [...window.querySelectorAll("button")].some(
-      (element) => element.textContent?.trim() === "撤销",
+      (element) => element.textContent?.trim() === label,
     ),
   ).toBe(false);
 });

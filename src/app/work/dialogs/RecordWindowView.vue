@@ -259,7 +259,7 @@ async function create(event: Event, child?: VoucherChild) {
         :node="record"
         :read-only="readOnly"
         :editing="entry.mode === 'edit'"
-        allow-voucher-undo
+        allow-voucher-record-actions
         :save="(node) => windows.save(entry, node)"
       />
     </template>
