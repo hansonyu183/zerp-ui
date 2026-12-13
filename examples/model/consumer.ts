@@ -35,29 +35,12 @@ import {
   bindFamilyQueries,
   clearFamilyInputs,
   familyCollections,
+  operation,
   reports,
+  trace,
+  text,
 } from "./families";
 
-export const trace = (name: string) => console.log(`synthetic-call:${name}`);
-const operation = (run: () => Promise<void>) => ({
-  disabled: false,
-  run,
-});
-const text = (
-  key: string,
-  label: string,
-  value = "",
-  readOnly = false,
-): TextField =>
-  reactive(
-    new TextField({
-      key,
-      label,
-      value,
-      required: false,
-      readOnly,
-    }),
-  );
 const object = (
   key: string,
   label: string,
@@ -1095,7 +1078,6 @@ function resetBusiness() {
       if ("value" in condition && typeof condition.value === "string")
         condition.value = "";
   }
-  filter.value = "";
   retryableCustomerQueryFailed = false;
   resetFeedbackForm();
   name.value = "";

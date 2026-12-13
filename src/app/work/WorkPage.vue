@@ -374,7 +374,6 @@ watch(
       v-else-if="target && isCollection(target)"
       :key="`collection-${pageGeneration}`"
       :collection="target"
-      :target-href="targetHref"
       @open="openCurrentRecord"
       @visit="visitTarget"
     />

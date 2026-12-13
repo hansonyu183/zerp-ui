@@ -73,8 +73,9 @@ const columns = computed<Column<Values>[]>(() =>
     }),
   ),
 );
+// 仅投影可读行和已按成员权限筛选的列。
 function display(node: NodeOrCollection | undefined): Values[string] {
-  if (!node || !nodeReadable(node) || !("value" in node)) return null;
+  if (!node || !("value" in node)) return null;
   try {
     return formatField(node as FieldNode);
   } catch (error) {
@@ -204,7 +205,7 @@ const aggregateColumns = computed(() =>
   columns.value.filter((column) =>
     props.node.items.every((row) => {
       const member = field(row, column.key);
-      return nodeReadable(row) && !!member && nodeReadable(member);
+      return nodeReadable(row) && !!member;
     }),
   ),
 );

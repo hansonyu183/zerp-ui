@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nodeType } from "../../model/node-type";
-import { runWithFeedback } from "../../app/feedback";
+import { feedbackForApplication, runWithFeedback } from "../../app/feedback";
 import { runOperation } from "../../app/node-actions";
 import { isPending } from "../../app/usePending";
 import {
@@ -9,7 +9,7 @@ import {
   readable as nodeReadable,
   writable as nodeWritable,
 } from "../../app/nodes";
-import { computed, inject, onBeforeUnmount } from "vue";
+import { computed, inject, onBeforeUnmount, watchSyncEffect } from "vue";
 import Interactions from "./Interactions.vue";
 import type { Interaction } from "../../model/collaboration";
 import PrintPreview from "../printing/PrintPreview.vue";
@@ -33,6 +33,11 @@ onBeforeUnmount(() => {
 const questions = computed(() =>
   props.node[nodeType] === "interactions" ? props.node : null,
 );
+watchSyncEffect(() => {
+  const node = questions.value;
+  if (node && nodeReadable(node))
+    feedbackForApplication().presentMessages(node);
+});
 const output = computed(() =>
   props.node[nodeType] === "output" ? props.node : null,
 );
@@ -71,7 +76,6 @@ function menuEntry(entry: Menu["items"][number], current: () => boolean) {
     if (blocked()) return null;
     return {
       ...entry,
-      disabled: busy.value,
       target: { kind: "action" as const, operation, blocked },
     };
   }
@@ -106,7 +110,6 @@ const interactions = computed<readonly Interaction<Intent>[]>(
           return [
             {
               ...item,
-              disabled: busy.value,
               target: { kind: "fileDownload", operation, blocked },
             },
           ];
@@ -180,7 +183,6 @@ const interactions = computed<readonly Interaction<Intent>[]>(
         return items.length ? [{ ...item, items }] : [];
       }
       if (
-        item.kind === "message" ||
         item.kind === "confirm" ||
         item.kind === "input" ||
         item.kind === "grid"

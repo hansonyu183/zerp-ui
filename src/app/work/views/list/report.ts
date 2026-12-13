@@ -46,6 +46,7 @@ export function validateReportColumns<R>(columns: readonly Column<R>[]) {
       throw new Error("报表列定义不正确或重复。");
     seen.add(column.key);
   }
+  return seen;
 }
 
 export function validateReportSummary<R extends object>(

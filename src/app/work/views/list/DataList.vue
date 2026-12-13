@@ -63,8 +63,7 @@ const { xs } = useDisplay();
 const loading = computed(() => props.resultState === "loading");
 const report = computed(() => {
   try {
-    validateReportColumns(props.columns);
-    const fields = new Set(props.columns.map(({ key }) => key));
+    const fields = validateReportColumns(props.columns);
     const groups = resolveReportGroups(
       fields,
       props.result.items,
@@ -337,9 +336,7 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
           </tr>
         </tfoot>
       </VTable>
-      <p v-if="resultState === 'success' && !loading && !result.items.length">
-        暂无记录
-      </p>
+      <p v-if="resultState === 'success' && !result.items.length">暂无记录</p>
       <nav
         v-if="
           result.items.length ||

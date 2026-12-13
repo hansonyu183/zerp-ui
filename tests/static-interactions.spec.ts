@@ -11,6 +11,7 @@ let wrapper: ReturnType<typeof mount> | undefined;
 afterEach(() => {
   wrapper?.unmount();
   wrapper = undefined;
+  vi.useRealTimers();
   document.body.innerHTML = "";
 });
 function setup(run = vi.fn(async () => {})) {
@@ -335,4 +336,46 @@ it("reports a current action failure and preserves navigation and downloads", as
   await flushPromises();
   await click("下载");
   expect(download).toHaveBeenCalledTimes(1);
+});
+
+it("shares the latest three-second notice with script messages", async () => {
+  const { model, node } = setup();
+  await flushPromises();
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  node.items = [
+    { kind: "message", id: "first", message: "第一条" },
+    { kind: "message", id: "second", message: "第二条", level: "warning" },
+    { kind: "confirm", id: "confirm", label: "保留确认" },
+  ];
+  await flushPromises();
+  const notices = wrapper!.get('[aria-label="页面消息"]');
+  expect(notices.text()).toContain("第二条");
+  expect(notices.text()).not.toContain("第一条");
+  model.messages.push({
+    id: "saved",
+    text: "已保存",
+    level: "info",
+    target: null,
+  });
+  await flushPromises();
+  expect(notices.text()).toContain("已保存");
+  expect(notices.text()).not.toContain("第二条");
+  node.items = [
+    ...node.items,
+    { kind: "message", id: "third", message: "第三条" },
+  ];
+  await flushPromises();
+  await vi.advanceTimersByTimeAsync(2999);
+  expect(notices.text()).toContain("第三条");
+  expect(notices.text()).not.toContain("已保存");
+  await vi.advanceTimersByTimeAsync(1);
+  expect(notices.text()).toBe("");
+  node.readable = false;
+  await flushPromises();
+  node.readable = true;
+  await flushPromises();
+  expect(notices.text()).toBe("");
+  expect(wrapper!.get('[aria-label="业务提示"]').text()).toContain("保留确认");
+  expect(node.items).toHaveLength(4);
+  expect(model.messages).toHaveLength(1);
 });

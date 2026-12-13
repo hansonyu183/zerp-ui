@@ -6,7 +6,7 @@ import type {
   ListCollection,
 } from "../../model/business-model";
 import { collectionEntries } from "./structure";
-import { readableTarget } from "../target";
+import { readableTarget, hasTargetType } from "../target";
 
 export const workHome = "/app/";
 const activeRouter = shallowRef<Router>();
@@ -55,7 +55,7 @@ export function collectionHref(collection: ListCollection) {
 export function resolveTarget(target: CollectionTarget) {
   if (!readableTarget(target)) return;
   return {
-    available: !target.record || !!target.record.businessType,
+    available: hasTargetType(target),
     href: target.record ? undefined : collectionHref(target.collection),
   };
 }

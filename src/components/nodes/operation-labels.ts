@@ -1,5 +1,4 @@
 export const labels: Record<string, string> = {
-  get: "刷新",
   update: "保存",
   delete: "删除",
   reconcile: "核对结果",
@@ -26,10 +25,8 @@ export const labels: Record<string, string> = {
   run: "运行",
   stop: "停止",
   import: "导入",
-  query: "查询",
   create: "新增",
   export: "导出",
-  signOut: "退出",
   changePassword: "修改密码",
   submit: "提交",
   approve: "审批",
@@ -45,7 +42,6 @@ export const labels: Record<string, string> = {
   executeBatch: "执行批次",
   preview: "预览",
   print: "打印",
-  itemPrint: "打印",
   confirmPrinted: "确认已打印",
   confirmNotPrinted: "确认未打印",
 };

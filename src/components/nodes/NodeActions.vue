@@ -28,7 +28,6 @@ const actions = computed(() => {
       ([name, operation]) =>
         !!operation &&
         !operation.disabled &&
-        name !== "query" &&
         name !== formAction?.name &&
         !(name === "print" && node[nodeType] === "output") &&
         (!props.readOnly ||
@@ -46,7 +45,6 @@ const actions = computed(() => {
               "uncomplete",
             ].includes(name)) ||
           [
-            "get",
             "reconcile",
             "preview",
             "print",

@@ -1,12 +1,9 @@
 import {
   BusinessModel,
   DomainGroup,
-  type FieldNode,
-  InteractionNode,
   ListCollection,
   type Node,
   ObjectNode,
-  OutputNode,
   TextField,
 } from "../../src/model";
 import { reactive } from "vue";
@@ -115,13 +112,4 @@ export function fixture() {
     term,
     owner,
   };
-}
-export function asField(node: Node): FieldNode {
-  if (
-    "value" in node &&
-    !(node instanceof InteractionNode) &&
-    !(node instanceof OutputNode)
-  )
-    return node;
-  throw Error("Expected field");
 }

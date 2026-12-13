@@ -28,9 +28,6 @@
     "vue-router": "~5.2.0",
     "vuetify": "~4.1.5"
   },
-  "dependencies": {
-    "@mdi/font": "7.4.47"
-  },
   "scripts": {
     "typecheck": "pnpm build && vue-tsc --noEmit",
     "build": "vite build && vue-tsc -p tsconfig.build.json && node scripts/build-assets.mjs",
@@ -49,6 +46,7 @@
     "check:ui-preferences": "pnpm check:ui-preferences:inventory && pnpm test:ui-preferences && pnpm build && pnpm build:model && node scripts/check-package.mjs --ui-preferences"
   },
   "devDependencies": {
+    "@mdi/font": "7.4.47",
     "@napi-rs/canvas": "1.1.0",
     "@playwright/test": "1.61.1",
     "@types/node": "^26.1.1",

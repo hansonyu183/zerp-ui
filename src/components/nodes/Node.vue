@@ -25,7 +25,6 @@ const props = defineProps<{
   targetHref?: (target: CollectionTarget) => string | undefined;
   readOnly?: boolean;
   filter?: boolean;
-  editing?: boolean;
   profile?: boolean;
   formAction?: { name: string; disabled: boolean; run: () => unknown };
   save?: (node: ObjectNode) => Promise<void>;
@@ -144,10 +143,13 @@ const runs = computed(() => {
       :scope="sessionScope"
     />
     <NodeActions
-      v-if="!(node[nodeType] === 'records' && rowEditor?.mobile.value)"
+      v-if="
+        node[nodeType] === 'object' ||
+        node[nodeType] === 'output' ||
+        (node[nodeType] === 'records' && !rowEditor?.mobile.value)
+      "
       :node="node"
       :read-only="readOnly"
-      :editing="editing"
       :profile="profile"
       :form-action="formAction"
       :save="save"

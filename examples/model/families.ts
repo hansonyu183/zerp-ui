@@ -10,12 +10,17 @@ import {
   TextField,
 } from "@zerp/ui/model";
 import { reactive } from "vue";
-const trace = (name: string) => console.log(`synthetic-call:${name}`);
-const operation = (run: () => void | Promise<void>) => ({
+export const trace = (name: string) => console.log(`synthetic-call:${name}`);
+export const operation = (run: () => void | Promise<void>) => ({
   disabled: false,
   run,
 });
-const text = (key: string, label: string, value: string, readOnly = false) =>
+export const text = (
+  key: string,
+  label: string,
+  value = "",
+  readOnly = false,
+): TextField =>
   reactive(
     new TextField({
       key,
@@ -62,7 +67,7 @@ const collection = (
     }),
   );
 const documentStatus = text("status", "资料状态", "草稿", true);
-export const documentRecord = object("document", "资料", [
+const documentRecord = object("document", "资料", [
   text("title", "资料标题", "候选资料"),
   documentStatus,
 ]);
@@ -78,9 +83,9 @@ documentRecord.document = {
     }),
   },
 };
-export const documents = collection("documents", "资料办理", documentRecord);
+const documents = collection("documents", "资料办理", documentRecord);
 const workflowStatus = text("state", "流程状态", "待启动", true);
-export const workflowRecord = object("workflow", "流程", [workflowStatus]);
+const workflowRecord = object("workflow", "流程", [workflowStatus]);
 workflowRecord.workflow = {
   operations: {
     start: operation(async () => {
@@ -93,9 +98,9 @@ workflowRecord.workflow = {
     }),
   },
 };
-export const workflows = collection("workflows", "流程办理", workflowRecord);
+const workflows = collection("workflows", "流程办理", workflowRecord);
 const batchResult = text("result", "项结果", "待执行", true);
-export const batchRecord = object("batch", "批次", [
+const batchRecord = object("batch", "批次", [
   new RecordsNode({
     key: "entries",
     label: "批次项",
@@ -113,11 +118,9 @@ batchRecord.batch = {
     }),
   },
 };
-export const batches = collection("batches", "批量办理", batchRecord);
+const batches = collection("batches", "批量办理", batchRecord);
 const processingStatus = text("state", "处理状态", "待执行", true);
-export const processingRecord = object("processing", "处理", [
-  processingStatus,
-]);
+const processingRecord = object("processing", "处理", [processingStatus]);
 processingRecord.processing = {
   operations: {
     validate: operation(async () => {
@@ -130,11 +133,7 @@ processingRecord.processing = {
     }),
   },
 };
-export const processing = collection(
-  "processing",
-  "业务处理",
-  processingRecord,
-);
+const processing = collection("processing", "业务处理", processingRecord);
 const questions: InteractionNode = reactive(
   new InteractionNode({
     key: "questions",
@@ -146,7 +145,7 @@ const questions: InteractionNode = reactive(
 );
 const quantity = text("quantity", "查询数量", "2");
 const result = text("result", "查询合计", "0.00", true);
-export const reportRecord = object("report", "业务查询", [
+const reportRecord = object("report", "业务查询", [
   quantity,
   result,
   questions,
@@ -248,7 +247,7 @@ questions.items = [
 const detailRecord = object("detail", "合成凭证详情", [
   text("number", "关联凭证编号", "S-001", true),
 ]);
-export const details = collection("details", "关联凭证", detailRecord);
+const details = collection("details", "关联凭证", detailRecord);
 const firstSaleName = text("name", "销售名称", "合成销售");
 const sales = [
   object("sale-1", "销售记录", [
@@ -274,7 +273,7 @@ const sales = [
     ]),
   ),
 ];
-export const structuredReport: ListCollection = reactive(
+const structuredReport: ListCollection = reactive(
   new ListCollection({
     ...collection("structured", "结构化报表", sales[0]!),
     items: sales,
@@ -385,7 +384,7 @@ const sheet: OutputNode = reactive(
     },
   }),
 );
-export const outputRecord = object("output", "打印办理", [outputResult, sheet]);
+const outputRecord = object("output", "打印办理", [outputResult, sheet]);
 outputRecord.output = {
   operations: {
     preview: operation(async () => {
@@ -415,7 +414,7 @@ outputRecord.output = {
     }),
   },
 };
-export const outputs = collection("outputs", "打印办理", outputRecord);
+const outputs = collection("outputs", "打印办理", outputRecord);
 export const familyCollections = {
   documents,
   workflows,

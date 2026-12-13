@@ -8,12 +8,11 @@ import FeedbackRegion from "../feedback/FeedbackRegion.vue";
 const props = defineProps<{
   document: PrintDocument;
   preparedMarkup?: string;
-  actionAvailable?: () => boolean;
+  actionAvailable: () => boolean;
   disabled?: boolean;
-  confirmResult?: boolean;
 }>();
 const emit = defineEmits<{ opened: [] }>();
-const actionVisible = computed(() => props.actionAvailable?.() ?? true);
+const actionVisible = computed(() => props.actionAvailable());
 const frame = ref<HTMLIFrameElement>(),
   ready = ref(false),
   error = ref("");
@@ -96,9 +95,6 @@ function print() {
     >
       打开打印窗口
     </VBtn>
-    <p v-if="confirmResult !== false">
-      打印后请选择“已打印”或“未打印”。关闭窗口不会登记。
-    </p>
     <iframe
       v-if="markup"
       :key="markup"
