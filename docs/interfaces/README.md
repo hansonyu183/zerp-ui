@@ -1,12 +1,12 @@
 # 静态响应式业务模型接口
 
-静态模型规格见 [#152](https://github.com/hansonyu183/zerp-ui/issues/152)，窗口及构造器的本地验收见 [#22](https://github.com/hansonyu183/zerp-ui/issues/22)。本文描述自 0.52.0 起的静态模型接口，固定安装 `0.51.1` 请查阅[该版本的接口](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.51.1/docs/interfaces/README.md)。
+静态模型规格见 [#152](https://github.com/hansonyu183/zerp-ui/issues/152)，窗口及构造器的本地验收见 [#22](https://github.com/hansonyu183/zerp-ui/issues/22)。本文描述当前源码。使用 [0.52.0 原包或修复包](../../README.md#固定版本安装)时，按对应发行证据的 `sourceSHA` 查阅接口。相较于 [0.52.0 原包](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/docs/interfaces/README.md)，当前源码扩展了桌面分组、可编辑日期显示和只读单据操作。三个 0.52.0 包均不含 `valueScale` 和 `runPublishedScript`。固定安装 `0.51.1` 请查阅[该版本的接口](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.51.1/docs/interfaces/README.md)。
 
 - [完整类型](../../src/model/business-model.ts)：固定普通属性、字段、统一对象、所属明细、独立集合、领域分组、打印、权限、工作台及应用生命周期。
 - [完整合成对象](../../examples/model-contract/static-application.type-example.ts)：直接定义客户、AA、AB、子明细、引用、格式、模板、工作台及完整匿名应用。
 - [类型验收](../../examples/model-contract/static-application.type-test.ts)：拒绝旧属性、错误值和错误操作层级，只参加编译。
 
-model 入口提供纯模型构造器和类型，可在无 Vue、Vuetify 或 CSS 的环境中使用。完整静态示例只参加编译，不作为可运行应用导入；可运行的合成消费者位于 examples/model。下述行为的验收以 #159 及关联工单的确切提交、公开入口与独立安装证据为准，类型编译本身不证明行为。
+`@zerp/ui/model` 导出的构造器和类型，可在无 Vue、Vuetify 或 CSS 的环境中使用。完整静态示例只参加编译，不作为可运行应用导入；可运行的合成消费者位于 examples/model。下述行为的验收以 #159 及关联工单的确切提交、公开入口与独立安装证据为准，类型编译本身不证明行为。
 
 ## 应用、认证与工作区
 
@@ -98,7 +98,9 @@ UI 依次从当前选中对象、当前页 `items` 和可选的 `ListCollection.
 
 UI 只显示可读节点上已配置且 `disabled` 为 false 的业务操作按钮。入口隐藏时不得调用 `run`。UI 调用前读取当前模型状态并防止同一目标重复执行。`Operation.run(input)` 同步返回 `void` 时直接结束，返回 `Promise<void>` 时由 UI 自动管理忙碌状态直到 Promise 完成。发起请求的回调返回代表请求完成的 Promise。需要解释业务阻塞或核实结果时，由模型 `messages` 提供信息。实现及验证状态见 [UI 规范验证覆盖](../ui-preferences-coverage.md)。
 
-单据可以通过 `VoucherOperations.undo` 提供「撤销」。UI 按可用操作规则调用回调，消费者决定是否允许回退、回退的业务范围及结果，并把确认后的状态和值写回原模型。普通记录窗口的表单只读状态也可呈现已获准的撤销操作。打印窗口不呈现撤销。
+单据可以通过 `VoucherOperations.undo` 提供「撤销」。UI 按可用操作规则调用回调，消费者决定是否允许回退、回退的业务范围及结果，并把确认后的状态和值写回原模型。打印窗口不呈现撤销。
+
+桌面单据窗口的表单只读时，仍可显示已配置且启用的 `undo`、`send`、`withdraw`、`approve`、`unapprove`、`complete` 和 `uncomplete`。这些操作不会授予字段编辑权限。手机单据窗口通过 `forwardAction` 从 `submit`、`send`、`approve`、`complete` 中指定一项可用的主流程操作，这四项不进入更多菜单。
 
 `messages` 中设置 `blocking: true` 的消息逐条以模态弹窗呈现。用户点击「确定」后结束这次提示；等待确认时应用背后的界面不可操作。确认只处理消息呈现，实际业务操作及资格仍由消费方模型决定。同一目标、级别和文案同时待确认时合并为一次。普通消息在界面顶部逐条替换，到时自动退出呈现。当前操作的阻塞原因或待核实提示保留就近入口，最多显示最近一条。提示消失后不会因界面重新挂载而重播同一条消息；消费方仍持有和管理 `messages` 数组。
 
@@ -149,7 +151,7 @@ UI 只显示可读节点上已配置且 `disabled` 为 false 的业务操作按�
 
 ## 打印 JSON
 
-`itemPrintTemple` 为满足资格的记录行及只读详情提供单条打印入口，只使用当前读取到且 `printable` 为 true 的正式记录，排除 `draft`。`printTemple` 为满足资格的当前页提供集合打印入口，只使用 `items`。缺少模板、没有可打印记录或资格不满足时，入口隐藏。符合资格且相关操作正在处理时，入口禁用。模板采用可序列化的有限 JSON。
+`itemPrintTemple` 为满足资格的记录行及只读详情提供单条打印入口，只使用当前读取到且 `printable` 为 true 的正式记录，排除 `draft`。`printTemple` 为满足资格的当前页提供集合打印入口，只使用 `items`。缺少模板、没有可打印记录或资格不满足时，入口隐藏。符合资格且相关操作正在处理时，入口禁用。模板采用可序列化的有限 JSON。[UI-PRINT-01 的 XLSX 设计输入](../ui-preferences.md#打印)尚未实现。
 
 `ObjectNode.printable` 是消费者对正式对象及所属明细当前值的权威确认。新增、未确认的模型值、提交中和未知结果应为 `false`，经有效读取、保存或核实后的权威值才可置为 `true`。窗口编辑直接更新模型值，消费者监听变更并更新 `printable`。打印读取正式记录及当前页既有结果。当前页中任一获权记录不可打印时，整页入口不可用。预览及系统打印调用前再次重检，具体业务原因由消费者通过 `messages` 提供。
 
@@ -190,5 +192,7 @@ Workbench.targets 是从快捷行到 CollectionTarget 的可选 ReadonlyMap，ma
 ## 已发布脚本执行
 
 `@zerp/ui/model` 的 `runPublishedScript` 接收消费者已授权取得的单个 JavaScript 模块正文、输入、取消信号和 API 调用回调。TypeScript 与多模块源码由发布端编译打包为单个模块。模块默认导出函数，接收 `{ input, api }` 并返回可结构化克隆的结果。脚本通过 `api(method, path, input)` 请求消费者调用服务。消费者负责服务端授权、会话、凭据和写入结果核对。
+
+调用签名为 `runPublishedScript(run: PublishedScriptRun): Promise<unknown>`，参数类型也从 `@zerp/ui/model` 导出。传入 `source`、`input`、`signal` 和异步回调 `call(method, path, input, signal)`。脚本输入及 API 往返数据须可结构化克隆。运行前已取消时不会创建 Worker。运行结束或取消时，库中止传给 `call` 的信号、终止 Worker 并释放模块 URL。消费者负责响应取消信号，已发出的业务请求仍须核实结果。
 
 模块在独立 Worker 中运行。部署页面的内容安全策略需要允许该同源 Worker 及 Worker 加载发布正文的 Blob 模块。发布程序来自受信源码。退出或切换会话时，消费者取消运行并丢弃迟到的业务结果。
