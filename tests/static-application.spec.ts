@@ -335,7 +335,7 @@ it("edits the selected record directly, preserves failed input, and prevents dis
   expect(wrapper.text()).toContain("操作失败");
   wrapper.unmount();
 });
-it("hides null-label detail nodes while preserving explicit list columns and ordered Material groups", async () => {
+it("hides null-label detail nodes while preserving explicit list columns and ordered desktop groups", async () => {
   const { model, collection } = fixture();
   const row = object("customer", "客户详情");
   row.identity = "c1";
@@ -384,18 +384,16 @@ it("hides null-label detail nodes while preserving explicit list columns and ord
   expect(
     dialog.findAll("input").map((input) => input.attributes("aria-label")),
   ).not.toContain("编号");
-  const tabs = dialog.findAll('[role="tab"]');
-  expect(tabs.map((tab) => tab.text())).toEqual(["第一组", "第二组"]);
-  (tabs[0]!.element as HTMLElement).focus();
-  await tabs[0]!.trigger("keydown", { key: "ArrowRight" });
-  await flushPromises();
-  expect(tabs[1]!.attributes("aria-selected")).toBe("true");
+  expect(dialog.findAll("h3").map((heading) => heading.text())).toEqual([
+    "第一组",
+    "第二组",
+  ]);
   collection.selected!.members = [first];
   await flushPromises();
-  expect(dialog.find('[role="tablist"]').exists()).toBe(false);
+  expect(dialog.find("nav").exists()).toBe(false);
   collection.selected!.members = [];
   await flushPromises();
-  expect(dialog.find('[role="tablist"]').exists()).toBe(false);
+  expect(dialog.find("h3").exists()).toBe(false);
   wrapper.unmount();
 });
 it("suppresses stale query feedback after a session change and lets the consumer reject old writes", async () => {
@@ -990,8 +988,6 @@ it("keeps a nested object own update boundary editable from a view-only parent w
   expect(
     dialog.get('input[aria-label="父字段"]').attributes("readonly"),
   ).toBeDefined();
-  await dialog.get('[role="tab"]:last-of-type').trigger("click");
-  await flushPromises();
   expect(
     dialog.get('input[aria-label="子字段"]').attributes("readonly"),
   ).toBeUndefined();

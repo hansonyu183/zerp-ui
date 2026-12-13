@@ -148,21 +148,26 @@ export async function directModelSmoke(page) {
     await recentCustomer.click();
     await expect(page).toHaveURL(new URL("/app/", page.url()).href);
     const recentDialog = page.getByRole("dialog");
-    const recentTabs = recentDialog.getByRole("tab");
-    await expect(recentTabs).toHaveText(["基本信息", "基本信息"]);
-    await expect(recentTabs.first()).toHaveAttribute("aria-selected", "true");
-    await expect(
-      recentDialog.getByRole("textbox", { name: "编号", exact: true }),
-    ).toHaveValue("C2");
-    await recentTabs.nth(1).click();
-    await expect(
-      recentDialog.getByRole("textbox", { name: "客户名称", exact: true }),
-    ).toHaveValue("外页合成客户");
     for (const viewport of [
       { width: 390, height: 844 },
       { width: 1440, height: 1000 },
     ]) {
       await page.setViewportSize(viewport);
+      if (viewport.width === 390) {
+        const recentTabs = recentDialog.getByRole("tab");
+        await expect(recentTabs).toHaveText(["基本信息", "基本信息"]);
+        await expect(recentTabs.first()).toHaveAttribute(
+          "aria-selected",
+          "true",
+        );
+        await expect(
+          recentDialog.getByRole("textbox", { name: "编号", exact: true }),
+        ).toHaveValue("C2");
+        await recentTabs.nth(1).click();
+        await expect(
+          recentDialog.getByRole("textbox", { name: "客户名称", exact: true }),
+        ).toHaveValue("外页合成客户");
+      }
       await settleLayout(page);
       const bounds = (name) =>
         recentDialog
@@ -240,6 +245,7 @@ export async function directModelSmoke(page) {
     await dialog
       .getByRole("textbox", { name: "客户名称", exact: true })
       .click();
+    await page.setViewportSize({ width: 390, height: 844 });
     const settlement = dialog.getByRole("tab", { name: "结算", exact: true }),
       contacts = dialog.getByRole("tab", { name: "联系人", exact: true });
     await expect(dialog.getByRole("tab", { name: "基本信息" })).toHaveAttribute(
@@ -251,12 +257,14 @@ export async function directModelSmoke(page) {
     await settlement.press("ArrowRight");
     await page.keyboard.press("Enter");
     await expect(contacts).toHaveAttribute("aria-selected", "true");
+    await page.setViewportSize({ width: 1440, height: 1000 });
     const contact = dialog
       .getByRole("textbox", { name: "联系人姓名", exact: true })
       .first();
     await contact.fill("更新联系人");
-    await settlement.click();
-    await contacts.click();
+    const directory = dialog.getByRole("navigation", { name: "记录区块" });
+    await directory.getByRole("link", { name: "结算", exact: true }).click();
+    await directory.getByRole("link", { name: "联系人", exact: true }).click();
     await expect(contact).toHaveValue("更新联系人");
     const rowPrint = page
       .getByRole("table")

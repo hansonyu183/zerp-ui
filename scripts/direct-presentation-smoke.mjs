@@ -17,6 +17,24 @@ export async function settleLayout(page) {
   });
 }
 
+async function expectFilterRows(page, columns) {
+  const labels = ["关键词", "地区条件", "负责人条件", "状态条件", "联系条件"];
+  const boxes = await Promise.all(
+    labels.map((name) =>
+      page.getByRole("textbox", { name, exact: true }).boundingBox(),
+    ),
+  );
+  for (const [index, box] of boxes.entries()) {
+    if (index % columns) {
+      expect(box.y).toBeCloseTo(boxes[index - 1].y, 0);
+      expect(box.x).toBeGreaterThan(boxes[index - 1].x);
+    } else if (index) {
+      expect(box.y).toBeGreaterThan(boxes[index - 1].y);
+      expect(box.x).toBeCloseTo(boxes[0].x, 0);
+    }
+  }
+}
+
 // Runs against the independently installed public package; no model or VM access.
 export async function directPresentationSmoke(page) {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -31,17 +49,7 @@ export async function directPresentationSmoke(page) {
       "desktop filters",
     ),
   ];
-  const firstFilter = await page
-    .getByRole("textbox", { name: "关键词", exact: true })
-    .boundingBox();
-  const fourthFilter = await page
-    .getByRole("textbox", { name: "状态条件", exact: true })
-    .boundingBox();
-  const fifthFilter = await page
-    .getByRole("textbox", { name: "联系条件", exact: true })
-    .boundingBox();
-  expect(Math.abs(firstFilter.y - fourthFilter.y)).toBeLessThan(2);
-  expect(fifthFilter.y).toBeGreaterThan(firstFilter.y);
+  await expectFilterRows(page, 4);
   const table = page.getByRole("table").filter({ hasText: "合成客户甲" });
   await expect(table.locator("thead th").nth(1)).toHaveText("操作");
   await expect(table).toHaveCSS("font-size", "12px");
@@ -86,8 +94,12 @@ export async function directPresentationSmoke(page) {
     .boundingBox();
   expect(Math.abs(codeBox.y - thirdField.y)).toBeLessThan(2);
   expect(fourthField.y).toBeGreaterThan(codeBox.y);
-  await dialog.getByRole("tab", { name: "联系人", exact: true }).click();
-  alignment.push(await fieldAlignmentSmoke(dialog, "desktop owned records"));
+  const owned = dialog
+    .getByRole("region", { name: "联系人", exact: true })
+    .getByRole("table");
+  await expect(
+    owned.getByRole("textbox", { name: "联系人姓名", exact: true }),
+  ).toBeVisible();
 
   await dialog.getByRole("button", { name: "关闭", exact: true }).click();
 
@@ -101,6 +113,7 @@ export async function directPresentationSmoke(page) {
     .poll(async () => (await domainTabs.boundingBox())?.width)
     .toBeLessThanOrEqual(390);
 
+  await expectFilterRows(page, 2);
   const mobileRecord = page.getByRole("row", { name: "记录 1" });
   await expect(mobileRecord).toBeVisible();
   await expect(mobileRecord).toHaveCSS("border-bottom-style", "solid");

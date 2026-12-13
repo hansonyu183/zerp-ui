@@ -2,7 +2,7 @@
 
 由 `docs/ui-preferences.coverage.json` 与原规范生成；修改清单后运行 `pnpm check:ui-preferences:inventory --write`。本文件不维护第二套规范或正式实施状态，工单见 [#159](https://github.com/hansonyu183/zerp-ui/issues/159)。
 
-共 65 条：52 条有自动断言映射（均为部分覆盖），13 条尚无自动断言。映射存在不代表本次执行通过，也不代表整条符合；执行结果以本次命令退出码、Vitest 报告及 tgz evidence.json 为准。
+共 66 条：53 条有自动断言映射（均为部分覆盖），13 条尚无自动断言。映射存在不代表本次执行通过，也不代表整条符合；执行结果以本次命令退出码、Vitest 报告及 tgz evidence.json 为准。
 
 验证策略：流程条款由任务审查；消费者专属条款由真实消费者验收；文案及常规 UI 语义审查由 Agent 按现有要求判断，不逐项询问用户；仅业务含义不明或需改变已确认要求时，在完成其余开发后按 UI-GOV-06 留一份交付清单。本库检查使用合成模型，不是实际 OIT/ZERP API/E2E。定向检查不是数学证明或全状态穷举。
 
@@ -46,7 +46,7 @@
 | UI-FORM-01 | [unit-model](#unit-model)、[unit-review](#unit-review)、[package-mobile-readonly-values](#package-mobile-readonly-values)、[unit-display-label](#unit-display-label)、[package-vou-window](#package-vou-window) | 直接编辑、复杂结构和手机只读长值有代表用例；查看、新增与编辑的完整字段顺序组合未穷举。 |
 | UI-FORM-02 | [unit-overlay](#unit-overlay)、[package-layout](#package-layout)、[package-application-alignment](#package-application-alignment)、[package-mobile-detail-close](#package-mobile-detail-close)、[package-object-window](#package-object-window) | 手机长详情的焦点、筛选、页码及非零滚动有代表用例。弹层标题分隔线及其主题响应尚无独立断言，所有新增及复杂弹层路径未穷举。 |
 | UI-FORM-03 | [unit-login-fields](#unit-login-fields)、[package-layout](#package-layout)、[package-auth-alignment](#package-auth-alignment)、[package-field-alignment](#package-field-alignment)、[package-application-alignment](#package-application-alignment)、[package-mobile-readonly-values](#package-mobile-readonly-values)、[package-object-window](#package-object-window) | 覆盖固定登录字段顺序、认证品牌、同列输入、代表性编辑弹层标题与正文的对齐，以及合成业务导航、账户和工作台的代表性桌面手机布局。真实消费者和全部字段、尺寸及隐藏状态组合未穷举。 |
-| UI-FORM-04 | [package-vou-window](#package-vou-window)、[unit-tabs](#unit-tabs)、[package-layout](#package-layout)、[unit-review](#unit-review)、[unit-domain-tabs](#unit-domain-tabs)、[package-domain-tabs](#package-domain-tabs)、[package-object-window](#package-object-window) | 领域Tab顺序、显式查询、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。 |
+| UI-FORM-04 | [package-vou-window](#package-vou-window)、[unit-tabs](#unit-tabs)、[package-layout](#package-layout)、[unit-review](#unit-review)、[unit-domain-tabs](#unit-domain-tabs)、[package-domain-tabs](#package-domain-tabs)、[package-object-window](#package-object-window) | 领域Tab顺序、显式查询、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。 合成普通对象覆盖桌面同页分组、目录焦点定位和手机 Tab 恢复，真实消费者另验收。 |
 | UI-FORM-05 | [package-vou-window](#package-vou-window)、[unit-tabs](#unit-tabs)、[unit-review](#unit-review)、[unit-reactivity](#unit-reactivity)、[unit-ordered-navigation](#unit-ordered-navigation)、[unit-owned-detail-members](#unit-owned-detail-members)、[package-owned-detail-members](#package-owned-detail-members)、[unit-readable-columns](#unit-readable-columns)、[package-object-window](#package-object-window) | 逐行权限差异、空值和零值、空态及结构错误反馈有公开源码入口断言。独立安装覆盖桌面列、手机编辑字段和归属操作，真实消费者及其它字段组合另验收。 |
 | UI-FORM-06 | [unit-model](#unit-model)、[unit-tabs](#unit-tabs)、[unit-review](#unit-review)、[package-tab-input](#package-tab-input)、[package-full](#package-full)、[unit-domain](#unit-domain)、[unit-domain-tabs](#unit-domain-tabs)、[package-domain-tabs](#package-domain-tabs)、[package-object-window](#package-object-window) | 领域Tab顺序、按需读取、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。 |
 | UI-FORM-07 | [unit-reactivity](#unit-reactivity)、[unit-domain](#unit-domain)、[unit-domain-tabs](#unit-domain-tabs)、[package-domain-tabs](#package-domain-tabs) | 领域Tab顺序、按需读取、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。 |
@@ -56,6 +56,7 @@
 | UI-FORM-11 | [package-voucher-dates](#package-voucher-dates)、[package-vou-window](#package-vou-window) | 合成 VOU 验证日期选择和手机 YYYYMMDD 显示。当前紧凑日期显示限于手机记录窗口，窗口外及桌面记录窗口的统一显示待补齐。真实消费者字段格式及设备日历另行验收。 |
 | UI-FORM-12 | [package-typed-fields](#package-typed-fields) | 合成模型验证人民币和美元金额及精确值。其他币种、浏览器语言和真实业务写回另验。 |
 | UI-FORM-13 | [package-vou-window](#package-vou-window) | 公开 App 以合成模型验证按单位提供的数量合计。真实业务汇总结果另行验收。 |
+| UI-FORM-14 | [unit-value-scale](#unit-value-scale)、[package-value-scale](#package-value-scale) | 覆盖合成对象列表与表单、独立安装移动单据窗口，打印沿用相同格式入口。真实消费者及 API 另验。 |
 | UI-NAV-01 | [unit-domain](#unit-domain)、[package-navigation-drawer](#package-navigation-drawer) | 覆盖分组默认收起及独立入口的实际链接。不显示导航标题及切换提示仍需定向检查。 |
 | UI-NAV-02 | [unit-navigation-icons](#unit-navigation-icons)、[unit-home-link](#unit-home-link)、[package-navigation-drawer](#package-navigation-drawer) | 覆盖代表性语义图标、未知文本、首页修饰键和手机选择后关闭抽屉。桌面收起和全部导航链接的新标签行为仍需逐项检查。 |
 | UI-NAV-03 | [unit-model](#unit-model)、[unit-reactivity](#unit-reactivity)、[package-full](#package-full)、[unit-domain](#unit-domain)、[package-domain-tabs](#package-domain-tabs)、[unit-open-url](#unit-open-url)、[unit-unreadable-home](#unit-unreadable-home) | 公开源码覆盖领域单链接、切换高亮、授权裁剪、旧链接失效、工作台首页入口及 `App.openUrl`。公开源码验证无工作台时回退、不可读工作台保留首页空态及增权后读取。 当前侧栏只显示可读工作台入口，品牌始终返回首页。真实 OIT 的静态菜单、部署深链和权限另验。 |
@@ -138,7 +139,7 @@
 
 [scripts/direct-presentation-smoke.mjs](../scripts/direct-presentation-smoke.mjs) · tgz/browser
 
-定位：`export async function directPresentationSmoke`。发行模型主场景和 `pnpm check:ui-preferences` 均执行。代表性客户页包括业务区留白、四列筛选/三列编辑、第二操作列、12px表格、32/48px动作、16px手机输入、手机查询与新增同排、手机摘要行分隔线、弹层标题与正文对齐、弹层边界/焦点、手机无溢出。
+定位：`export async function directPresentationSmoke`。发行模型主场景和 `pnpm check:ui-preferences` 均执行。代表性客户页包括业务区留白、桌面四列及手机两列筛选、桌面三列编辑、第二操作列、12px表格、32/48px动作、16px手机输入、手机查询与新增同排、手机摘要行分隔线、弹层标题与正文对齐、弹层边界/焦点、手机无溢出。
 
 ### package-workbench
 
@@ -458,6 +459,18 @@
 
 定位：`2026-11-20T13:25:30`。合成单据明细可打开日历、选取日期并编辑日期时间。
 
+### unit-value-scale
+
+[tests/editor-direct.spec.ts](../tests/editor-direct.spec.ts) · 公开源码入口
+
+定位：`scales prices and amounts exactly before display and reverses edits before save`。合成价格和金额在列表先缩放再舍入，表单保留原精度并反向缩放后调用保存。
+
+### package-value-scale
+
+[scripts/voucher-window-smoke.mjs](../scripts/voucher-window-smoke.mjs) · 独立安装浏览器
+
+定位：`foreignAmount.fill`。移动单据窗口验证缩放后的只读金额、可编辑金额及切换后回显。
+
 ### unit-vou-window
 
 [tests/voucher-window.spec.ts](../tests/voucher-window.spec.ts) · source/public-entry
@@ -474,7 +487,7 @@
 
 [scripts/record-window-smoke.mjs](../scripts/record-window-smoke.mjs) · installed-tgz/public-entry
 
-定位：`shared-object-record-window-and-status-popup`。普通对象复用窗口、核对两栏间视口和正文滚动、拖动、工作台底栏高度、左右入口及导航和窗口图标主题色、窗口弹出恢复、未保存关闭确认、焦点恢复与桌面明细。
+定位：`shared-object-record-window-and-status-popup`。普通对象复用窗口、核对两栏间视口和正文滚动、拖动、工作台底栏高度、左右入口及导航和窗口图标主题色、窗口弹出恢复、未保存关闭确认、焦点恢复、桌面同页分组与明细、键盘目录定位、窗口缩小时的正文滚动及两端切换保留输入和区块状态。
 
 ### unit-display-label
 

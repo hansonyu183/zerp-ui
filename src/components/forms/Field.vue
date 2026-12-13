@@ -5,7 +5,7 @@ import {
   formLocked,
   readable as nodeReadable,
 } from "../../app/nodes";
-import { computed, inject, useId } from "vue";
+import { computed, inject, shallowRef, useId } from "vue";
 import {
   VCheckbox,
   VDateInput,
@@ -20,7 +20,12 @@ import type { ReferenceAdapter } from "./reference-directory";
 import LabelField from "./LabelField.vue";
 import ReferencePicker from "./ReferencePicker.vue";
 import CascadePicker from "./CascadePicker.vue";
-import { currencySymbol, formatField, referenceLabel } from "./model-format";
+import {
+  currencySymbol,
+  formatField,
+  referenceLabel,
+  scaleDecimal,
+} from "./model-format";
 import Feedback from "../feedback/Feedback.vue";
 import FeedbackRegion from "../feedback/FeedbackRegion.vue";
 import FieldFeedback from "./FieldFeedback.vue";
@@ -82,6 +87,18 @@ const reference = computed(() =>
 const fixedOptions = computed<
   readonly (ReferenceValue & { selectable?: boolean })[]
 >(() => selectField.value?.options ?? []);
+const scaledField = computed(() => {
+  const node = props.node;
+  if (node[nodeType] !== "decimal" && node[nodeType] !== "money") return;
+  if (node.valueScale !== undefined && node.valueScale !== 1) return node;
+});
+const scaledDraft = shallowRef<{
+  node: FieldNode;
+  scale: number;
+  modelValue: string;
+  text: string;
+  error?: string;
+}>();
 const display = computed(() => {
   const node = props.node;
   try {
@@ -90,8 +107,18 @@ const display = computed(() => {
       return { value: node.value.replaceAll("-", "") };
     }
     if (disabled.value) return { value: formatField(node) };
-    if (node[nodeType] === "money") return { symbol: currencySymbol(node) };
-    return {};
+    const symbol =
+      node[nodeType] === "money" ? currencySymbol(node) : undefined;
+    const field = scaledField.value;
+    if (!field) return { symbol };
+    const draft = scaledDraft.value;
+    if (
+      draft?.node === field &&
+      draft.scale === field.valueScale &&
+      draft.modelValue === field.value
+    )
+      return { value: draft.text, symbol, error: draft.error };
+    return { value: scaleDecimal(field.value, field.valueScale), symbol };
   } catch (cause) {
     return {
       value: "",
@@ -131,6 +158,24 @@ const adapter = computed<ReferenceAdapter>(() => {
 });
 function setValue(value: unknown) {
   if (disabled.value) return;
+  const field = scaledField.value;
+  if (field) {
+    const text = String(value ?? "");
+    const scale = field.valueScale!;
+    let modelValue = field.value;
+    let error: string | undefined;
+    try {
+      const partial = /^[+-]?\.?$/.test(text) && text !== "";
+      if (!partial) {
+        modelValue = scaleDecimal(text, scale, true);
+        field.value = modelValue;
+      }
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : "十进制值无效";
+    }
+    scaledDraft.value = { node: field, scale, modelValue, text, error };
+    return;
+  }
   const node = props.node;
   if (node[nodeType] === "boolean") node.value = Boolean(value);
   else if (node[nodeType] === "datetime") {
@@ -339,8 +384,9 @@ function dateDisplay(date: unknown) {
       :label="node.label ?? undefined"
       :aria-label="node.label ?? undefined"
       :model-value="
-        disabled &&
-        ['date', 'datetime', 'decimal', 'money'].includes(node[nodeType])
+        scaledField ||
+        (disabled &&
+          ['date', 'datetime', 'decimal', 'money'].includes(node[nodeType]))
           ? display.value
           : node[nodeType] === 'datetime'
             ? localDateTime
@@ -367,6 +413,7 @@ function dateDisplay(date: unknown) {
       :required="'required' in node && node.required"
       :readonly="disabled"
       @update:model-value="setValue"
+      @update:focused="!$event && (scaledDraft = undefined)"
     />
     <FeedbackRegion
       ><Feedback :message="display.error" kind="error"

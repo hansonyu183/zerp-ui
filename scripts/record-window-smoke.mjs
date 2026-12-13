@@ -109,14 +109,52 @@ export async function recordWindowSmoke(page) {
   await expect(
     dialog.getByRole("button", { name: "删除 联系人", exact: true }),
   ).toHaveCount(1);
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize({ width: 1440, height: 430 });
+  const directory = dialog.getByRole("navigation", { name: "记录区块" });
+  await expect(dialog.getByRole("tab")).toHaveCount(0);
+  await expect(directory.getByRole("link")).toHaveText([
+    "基本信息",
+    "结算",
+    "联系人",
+  ]);
+  await expect(dialog.getByRole("heading", { level: 3 })).toHaveText([
+    "基本信息",
+    "结算",
+    "联系人",
+  ]);
+  await expect(
+    dialog.getByRole("textbox", { name: "结算账户", exact: true }),
+  ).toBeVisible();
   await expect(dialog.getByRole("table").getByRole("columnheader")).toHaveText([
     "选择",
     "联系人姓名",
     "明细引用",
   ]);
   await expect(contact).toHaveValue("更新联系人");
-  await tab("基本信息").click();
+  await settleLayout(page);
+  const desktopEdges = [await header.boundingBox(), await footer.boundingBox()];
+  const url = page.url();
+  await directory
+    .getByRole("link", { name: "联系人", exact: true })
+    .press("Enter");
+  await expect(dialog.locator(".zerp-record-section").last()).toBeFocused();
+  expect(page.url()).toBe(url);
+  const desktopScroll = await body.evaluate((element) => element.scrollTop);
+  expect(desktopScroll).toBeGreaterThan(0);
+  expect([await header.boundingBox(), await footer.boundingBox()]).toEqual(
+    desktopEdges,
+  );
+  await button(dialog, "最小化窗口").click();
+  await status.click();
+  await button(collected, "客户").click();
+  await expect
+    .poll(() => body.evaluate((element) => element.scrollTop))
+    .toBe(desktopScroll);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(tab("联系人")).toHaveAttribute("aria-selected", "true");
+  await page.setViewportSize({ width: 1440, height: 430 });
+  await expect(directory).toBeVisible();
+  await directory.getByRole("link", { name: "基本信息", exact: true }).click();
   await expect(name).toHaveValue("草稿客户");
   await button(footer, "保存").click();
   await expect(

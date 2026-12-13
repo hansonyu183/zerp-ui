@@ -169,6 +169,7 @@ async function create(event: Event, child?: VoucherChild) {
     <RecordBody
       v-else
       :record="record"
+      :show="show"
       :inert="locked || undefined"
       :save="(node) => windows.save(entry, node)"
       :read-only="readOnly || locked"

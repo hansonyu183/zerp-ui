@@ -166,9 +166,11 @@ export interface DateTimeField extends NodeBase {
 }
 export interface DecimalField extends NodeBase {
   readonly [nodeType]: "decimal";
-  /** 十进制字符串；输入中的中间值和后端业务校验由消费者处理。 */
+  /** 十进制字符串。未缩放时由消费者处理输入中间值。业务校验始终由消费者负责。 */
   value: string;
   required: boolean;
+  /** 界面值除以模型值的比例，须为 10 的整数次幂，缺省 1。 */
+  valueScale?: number;
   format?: DecimalFormat;
 }
 export interface MoneyField extends NodeBase {
@@ -177,6 +179,8 @@ export interface MoneyField extends NodeBase {
   required: boolean;
   /** 缺省 CNY。 */
   currency?: string;
+  /** 界面值除以模型值的比例，须为 10 的整数次幂，缺省 1。 */
+  valueScale?: number;
   format?: Omit<DecimalFormat, "unit">;
 }
 export interface IntegerField extends NodeBase {

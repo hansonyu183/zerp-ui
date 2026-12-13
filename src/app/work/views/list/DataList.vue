@@ -181,11 +181,7 @@ function activateCell(
 }
 function display(row: Partial<R>, key: Extract<keyof R, string>) {
   const value = Object.hasOwn(row, key) ? row[key] : undefined;
-  return value === null || value === undefined
-    ? "—"
-    : value === ""
-      ? "（空字符串）"
-      : String(value);
+  return String(value ?? "—");
 }
 </script>
 <template>

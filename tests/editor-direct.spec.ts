@@ -1,12 +1,27 @@
-import { ObjectNode, RecordsNode, VOU } from "../src/model";
+import {
+  DecimalField,
+  MoneyField,
+  ObjectNode,
+  RecordsNode,
+  VOU,
+} from "../src/model";
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, expect, it, vi } from "vitest";
 import { fixture, field, object, operation } from "./fixtures/static-model";
 import { render, click, input } from "./fixtures/static-host";
 
 let wrapper: Awaited<ReturnType<typeof render>> | undefined;
+const originalWidth = window.innerWidth;
+function viewport(width: number) {
+  Object.defineProperty(window, "innerWidth", {
+    configurable: true,
+    value: width,
+  });
+  window.dispatchEvent(new Event("resize"));
+}
 afterEach(() => {
   wrapper?.unmount();
+  viewport(originalWidth);
   document.body.innerHTML = "";
 });
 it("shows record loading only while the dialog reads the record", async () => {
@@ -71,12 +86,17 @@ it("shows record loading only while the dialog reads the record", async () => {
     wrapper.get('[aria-label="页面消息"] [role="alert"]').text(),
   ).toContain("操作失败");
 });
-it("uses ordered Material groups and keeps input when switching tabs", async () => {
+it("uses ordered Material groups on mobile and displays the same model inline on desktop", async () => {
+  viewport(390);
   const { model, record } = fixture();
   const first = field("first", "第一字段", "one"),
     second = field("second", "第二字段", "two");
   record.members = [
-    object("second-group", "第二组", [second]),
+    object("second-group", "第二组", [
+      second,
+      object("nested-one", "子组一", [field("one", "子字段一", "nested one")]),
+      object("nested-two", "子组二", [field("two", "子字段二", "nested two")]),
+    ]),
     object("first-group", "第一组", [first]),
     object("hidden-group", "隐藏组", [field("secret", "不可见", "hidden")]),
   ];
@@ -84,7 +104,7 @@ it("uses ordered Material groups and keeps input when switching tabs", async () 
   wrapper = await render(model);
   await click("编辑");
   const tabs = Array.from(
-    document.querySelectorAll<HTMLElement>('[role="tab"]'),
+    document.querySelectorAll<HTMLElement>('.zerp-record-tabs [role="tab"]'),
   );
   expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([
     "第二组",
@@ -92,12 +112,39 @@ it("uses ordered Material groups and keeps input when switching tabs", async () 
   ]);
   expect(tabs[0]!.getAttribute("aria-selected")).toBe("true");
   await input("第二字段").setValue("changed");
-  tabs[1]!.click();
+  tabs[0]!.focus();
+  tabs[0]!.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+  );
   await flushPromises();
+  expect(tabs[1]!.getAttribute("aria-selected")).toBe("true");
   tabs[0]!.click();
   await flushPromises();
   expect(input("第二字段").element.value).toBe("changed");
   expect(document.body.textContent).not.toContain("不可见");
+
+  viewport(1440);
+  await flushPromises();
+  const dialog = document.querySelector('[role="dialog"]')!;
+  expect(dialog.querySelector('[role="tablist"]')).toBeNull();
+  expect(
+    Array.from(dialog.querySelectorAll("h3, h4"), (heading) =>
+      heading.textContent?.trim(),
+    ),
+  ).toEqual(["第二组", "子组一", "子组二", "第一组"]);
+  expect(input("子字段一").element.value).toBe("nested one");
+  expect(input("子字段二").element.value).toBe("nested two");
+  expect(input("第一字段").element.value).toBe("one");
+  expect(input("第二字段").element.value).toBe("changed");
+  expect(dialog.textContent).not.toContain("不可见");
+
+  record.members[1]!.readable = false;
+  await flushPromises();
+  expect(dialog.querySelector('[aria-label="第一字段"]')).toBeNull();
+  expect(dialog.querySelector("nav")).toBeNull();
+  viewport(390);
+  await flushPromises();
+  expect(input("第二字段").element.value).toBe("changed");
 });
 it("does not manufacture Tabs for zero or a single visible group", async () => {
   const { model, record } = fixture();
@@ -110,6 +157,55 @@ it("does not manufacture Tabs for zero or a single visible group", async () => {
   await flushPromises();
   expect(document.querySelector('[role="tablist"]')).toBeNull();
 });
+it("scales prices and amounts exactly before display and reverses edits before save", async () => {
+  const { model, rows, record } = fixture();
+  const price = new DecimalField({
+    key: "price",
+    label: "单价",
+    value: "1.23456",
+    valueScale: 10,
+    readOnly: false,
+    required: false,
+    format: { maximumFractionDigits: 2 },
+  });
+  const money = new MoneyField({
+    key: "money",
+    label: "金额",
+    value: "9007199254740993123.5",
+    valueScale: 0.01,
+    readOnly: false,
+    required: false,
+    format: { maximumFractionDigits: 2 },
+  });
+  record.members = [price, money];
+  rows.columns = [
+    { key: price.key, label: "单价" },
+    { key: money.key, label: "金额" },
+  ];
+  const save = vi.fn();
+  record.operations.update = {
+    disabled: false,
+    async run() {
+      save(price.value, money.value);
+    },
+  };
+  wrapper = await render(model);
+  expect(document.body.textContent).toContain("12.35");
+  expect(document.body.textContent).toContain("90071992547409931.24");
+  await click("编辑");
+  expect(input("单价").element.value).toBe("12.3456");
+  expect(input("金额").element.value).toBe("90071992547409931.235");
+  await input("单价").setValue("-");
+  expect(input("单价").element.value).toBe("-");
+  expect(price.value).toBe("1.23456");
+  await input("单价").setValue("-.125");
+  await input("金额").setValue("12.");
+  expect(input("金额").element.value).toBe("12.");
+  await input("金额").setValue("12.345");
+  await click("保存");
+  expect(save).toHaveBeenCalledExactlyOnceWith("-0.0125", "1234.5");
+});
+
 it("writes owned detail edits to the model before the parent save", async () => {
   const { model, record } = fixture();
   const quantity = field("quantity", "数量", "2");

@@ -85,7 +85,8 @@ const runs = computed(() => {
         class="zerp-direct-form-run"
         :class="{
           'zerp-direct-form': !run.grouped,
-          'zerp-direct-form--short': !run.grouped && run.entries.length <= 3,
+          'zerp-direct-form--short':
+            !run.grouped && !filter && run.entries.length <= 3,
           'zerp-direct-form--filter': !run.grouped && filter,
         }"
       >
@@ -109,7 +110,7 @@ const runs = computed(() => {
             :read-only="readOnly"
             :class="{
               'zerp-direct-form-wide':
-                child[nodeType] === 'longText' || child[nodeType] === 'records',
+                !filter && child[nodeType] === 'longText',
             }"
           />
         </template>
@@ -184,9 +185,12 @@ section {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@container (min-width:1060px) {
+.zerp-direct-form--filter {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (width < 600px) {
   .zerp-direct-form--filter {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .zerp-direct-form--short {
