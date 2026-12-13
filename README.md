@@ -4,14 +4,23 @@
 
 ## 固定版本安装
 
-当前发行版本为 [ui-v0.52.0](https://github.com/hansonyu183/zerp-ui/releases/tag/ui-v0.52.0)，采用静态 BusinessModel 协议，公开组件名为 `App`。下载 `zerp-ui-0.52.0.tgz` 与 `SHA256SUMS`，核对摘要后安装。
+[ui-v0.52.0](https://github.com/hansonyu183/zerp-ui/releases/tag/ui-v0.52.0) 同时提供原包和两个修复包，包内版本号相同。按发行说明，手机摘要表格修复包已包含窗口修复。安装时下载同一行的安装包和校验文件，复验时另取该行的证据文件。
+
+| 安装包                              | 校验文件                    | 复验证据                       |
+| ----------------------------------- | --------------------------- | ------------------------------ |
+| `zerp-ui-0.52.0-mobile-summary.tgz` | `SHA256SUMS-mobile-summary` | `mobile-summary-evidence.json` |
+| `zerp-ui-0.52.0-window-fix.tgz`     | `SHA256SUMS-window-fix`     | `window-fix-evidence.json`     |
+| `zerp-ui-0.52.0.tgz`                | `SHA256SUMS`                | `evidence.json`                |
+
+例如，在消费者项目中安装手机摘要表格修复包。
 
 ```sh
-shasum -a 256 -c SHA256SUMS
-pnpm add ./zerp-ui-0.52.0.tgz
+shasum -a 256 -c SHA256SUMS-mobile-summary && pnpm add ./zerp-ui-0.52.0-mobile-summary.tgz
 ```
 
-固定安装此包时，请查阅 [0.52.0 模型接口](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/docs/interfaces/README.md)、[版本迁移说明](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/docs/interfaces/static-migration.md)和[依赖版本](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/package.json)。
+原包对应的接口与依赖见 [0.52.0 模型接口](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/docs/interfaces/README.md)、[版本迁移说明](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/docs/interfaces/static-migration.md)和[依赖版本](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/package.json)。
+
+[主分支接口](https://github.com/hansonyu183/zerp-ui/blob/main/docs/interfaces/README.md)跟随源码更新。上述三个包均未提供 `valueScale` 和 `runPublishedScript`。
 
 ## 公开入口与迁移
 
@@ -42,7 +51,9 @@ import { model } from "./consumer";
 
 [运行消费者](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/examples/model/README.md)直接定义合成业务模型，仅绑定 App。[类型示例](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/examples/model-contract/README.md)仅参加编译。
 
-命令以 `package.json` 的 scripts 为准。发行验证及原包复验使用对应版本的 Node 和 pnpm，在发行源码检出目录执行 `pnpm install --frozen-lockfile`，安装 Playwright Chromium 及其系统依赖，并安装[打印契约列出的任一种中文字体](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/docs/printing/contract.md)。CI 安装示例见 [.github/workflows/check.yml](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/.github/workflows/check.yml)。`check:release` 在干净源码提交上运行相关类型、模型、UI、lint 和格式检查，只 pack 一次，将同一 tgz 物理安装到全新消费者，核对声明、原生 Node、样式/字体、唯一宿主及公开行为；逐命令退出码和摘要记录于 `.scratch/release/<SHA>/evidence.json`。正式发行的原包复验需要检出发行对应的干净提交，并将该版本的 `evidence.json` 放到上述证据路径，再运行 `node scripts/check-release.mjs --tgz <下载包>`。命令核对源码 SHA 和包摘要，直接使用下载的原包。
+命令以 `package.json` 的 scripts 为准。发行验证及原包复验使用对应版本的 Node 和 pnpm，在发行源码检出目录执行 `pnpm install --frozen-lockfile`，安装 Playwright Chromium 及其系统依赖，并安装[打印契约列出的任一种中文字体](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/docs/printing/contract.md)。CI 安装示例见 [.github/workflows/check.yml](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/.github/workflows/check.yml)。`check:release` 在干净源码提交上运行相关类型、模型、UI、lint 和格式检查，只 pack 一次，将同一 tgz 物理安装到全新消费者，核对声明、原生 Node、样式/字体、唯一宿主及公开行为；逐命令退出码和摘要记录于 `.scratch/release/<SHA>/evidence.json`。
+
+复验下载包时，按上表选择证据文件，检出其中 `sourceSHA` 对应的干净提交并准备上述依赖。将证据文件复制为 `.scratch/release/<源码SHA>/evidence.json`，再运行 `node scripts/check-release.mjs --tgz <下载包路径>`。脚本核对源码 SHA 和包摘要，复验同一份下载包，在该目录写入 `distribution-evidence.json`。
 
 UI 规范与逐条部分覆盖边界分别见[规范](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/docs/ui-preferences.md)和[验证覆盖](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/docs/ui-preferences-coverage.md)。桌面、手机布局和工作台布局验收使用 `pnpm check:ui-preferences`。发行门禁在模型主场景检查代表性桌面、手机和工作台布局。附加 UI 场景跳过重复执行，只记录实际执行的检查。所有例子使用合成数据，真实 ZERP/OIT API/E2E、部署及产品接入各自验收。
 
@@ -62,7 +73,7 @@ UI 规范与逐条部分覆盖边界分别见[规范](https://github.com/hansony
 
 合成 A4 送货单见示例导航“打印示例”，模板和数据定义见 `examples/model/print-demo.ts`。使用 `pnpm check:print` 定向验收独立安装及真实 PDF。完整边界见[打印契约](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/docs/printing/contract.md)。
 
-合成示例站的[部署与回退手册](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/docs/demo-site.md)记录发行原包的复验和部署来源。
+合成示例站的[部署与回退手册](https://github.com/hansonyu183/zerp-ui/blob/main/docs/demo-site.md)记录发行原包的复验和部署来源。
 
 ## 本机运行数据
 

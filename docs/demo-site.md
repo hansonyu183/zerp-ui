@@ -6,9 +6,9 @@
 
 ## 发布与部署
 
-1. 按[发行验证说明](../README.md#独立消费者与验证)核对该版本的源码 CI、正式 tgz、`SHA256SUMS` 和 `evidence.json`。
-2. 下载正式原包并校验哈希。在发行对应的干净提交上，将该版本的 `evidence.json` 放入 `.scratch/release/<源码SHA>/`，再运行 `node scripts/check-release.mjs --tgz <下载包>`。复验使用同一 `examples/model` 源码分别执行模型与模板打印检查。
-3. 在本次复验生成的 `.scratch/release/<源码SHA>/distribution-evidence.json` 中查找 `slices[]` 内 `name` 为 `model` 的记录，读取其 `consumer` 路径。部署该路径下本次复验生成的 `dist/`。`distribution-evidence.json` 由原包复验在本机生成，Release 随附的 `evidence.json` 记录发行时的环境和路径。
+1. 本流程验收手机摘要表格。使用 0.52.0 时，按[固定版本安装](../README.md#固定版本安装)选取手机摘要表格修复包及配套的校验文件和复验证据，核对摘要及证据中 `sourceSHA` 对应的源码 CI。
+2. 按[独立消费者与验证](../README.md#独立消费者与验证)在该提交复验下载包，确认模型、模板打印和记录窗口三个场景均通过。
+3. 在本次复验生成的 `.scratch/release/<源码SHA>/distribution-evidence.json` 中查找 `slices[]` 内 `name` 为 `model` 的记录，读取其 `consumer` 路径。部署该路径下的 `dist/`。Release 随附证据中的路径属于发行环境。
 4. 使用 `wrangler pages deployment list --project-name zerp-ui-demo --environment production` 查询生产部署，记录当前部署 ID、URL、源码 SHA 及本次待部署目录的逐文件 SHA-256。复用既有 Cloudflare 登录态或受控凭证，凭证仅传给本次 Wrangler 进程。
 5. 使用 `wrangler pages deploy <consumer>/dist --project-name zerp-ui-demo --branch main --commit-hash <源码SHA> --commit-message <版本说明> --commit-dirty=false`。不部署到 ZERP/oit-go 项目。
 6. 独立核对 Pages 正式部署元数据以及在线 HTML、JS、CSS 和字体的字节哈希。直达 `/app/customers` 并刷新，确认认证后仍打开客户集合。检查默认收起导航、主题菜单和手机摘要表格。将部署 ID、Release 链接和验证结果记入对应 GitHub Issue。

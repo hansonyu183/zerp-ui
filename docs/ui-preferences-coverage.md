@@ -46,14 +46,14 @@
 | UI-FORM-01 | [unit-model](#unit-model)、[unit-review](#unit-review)、[package-mobile-readonly-values](#package-mobile-readonly-values)、[unit-display-label](#unit-display-label)、[package-vou-window](#package-vou-window) | 直接编辑、复杂结构和手机只读长值有代表用例；查看、新增与编辑的完整字段顺序组合未穷举。 |
 | UI-FORM-02 | [unit-overlay](#unit-overlay)、[package-layout](#package-layout)、[package-application-alignment](#package-application-alignment)、[package-mobile-detail-close](#package-mobile-detail-close)、[package-object-window](#package-object-window) | 手机长详情的焦点、筛选、页码及非零滚动有代表用例。弹层标题分隔线及其主题响应尚无独立断言，所有新增及复杂弹层路径未穷举。 |
 | UI-FORM-03 | [unit-login-fields](#unit-login-fields)、[package-layout](#package-layout)、[package-auth-alignment](#package-auth-alignment)、[package-field-alignment](#package-field-alignment)、[package-application-alignment](#package-application-alignment)、[package-mobile-readonly-values](#package-mobile-readonly-values)、[package-object-window](#package-object-window) | 覆盖固定登录字段顺序、认证品牌、同列输入、代表性编辑弹层标题与正文的对齐，以及合成业务导航、账户和工作台的代表性桌面手机布局。真实消费者和全部字段、尺寸及隐藏状态组合未穷举。 |
-| UI-FORM-04 | [package-vou-window](#package-vou-window)、[unit-tabs](#unit-tabs)、[package-layout](#package-layout)、[unit-review](#unit-review)、[unit-domain-tabs](#unit-domain-tabs)、[package-domain-tabs](#package-domain-tabs)、[package-object-window](#package-object-window) | 领域Tab顺序、显式查询、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。 合成普通对象覆盖桌面同页分组、目录焦点定位和手机 Tab 恢复，真实消费者另验收。 |
+| UI-FORM-04 | [package-vou-window](#package-vou-window)、[unit-tabs](#unit-tabs)、[package-layout](#package-layout)、[unit-review](#unit-review)、[unit-domain-tabs](#unit-domain-tabs)、[package-domain-tabs](#package-domain-tabs)、[package-object-window](#package-object-window) | 合成普通对象覆盖桌面同页分组、目录焦点定位和手机 Tab 恢复。领域 Tab 覆盖顺序、查询、键盘和链接、撤权以及输入和分页保持。完整七集合、全部窄屏滚动组合及真实消费者另验收。 |
 | UI-FORM-05 | [package-vou-window](#package-vou-window)、[unit-tabs](#unit-tabs)、[unit-review](#unit-review)、[unit-reactivity](#unit-reactivity)、[unit-ordered-navigation](#unit-ordered-navigation)、[unit-owned-detail-members](#unit-owned-detail-members)、[package-owned-detail-members](#package-owned-detail-members)、[unit-readable-columns](#unit-readable-columns)、[package-object-window](#package-object-window) | 逐行权限差异、空值和零值、空态及结构错误反馈有公开源码入口断言。独立安装覆盖桌面列、手机编辑字段和归属操作，真实消费者及其它字段组合另验收。 |
 | UI-FORM-06 | [unit-model](#unit-model)、[unit-tabs](#unit-tabs)、[unit-review](#unit-review)、[package-tab-input](#package-tab-input)、[package-full](#package-full)、[unit-domain](#unit-domain)、[unit-domain-tabs](#unit-domain-tabs)、[package-domain-tabs](#package-domain-tabs)、[package-object-window](#package-object-window) | 领域Tab顺序、按需读取、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。 |
 | UI-FORM-07 | [unit-reactivity](#unit-reactivity)、[unit-domain](#unit-domain)、[unit-domain-tabs](#unit-domain-tabs)、[package-domain-tabs](#package-domain-tabs) | 领域Tab顺序、按需读取、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。 |
 | UI-FORM-08 | [unit-model](#unit-model)、[unit-reactivity](#unit-reactivity)、[unit-overlay](#unit-overlay) | 普通输入和未知结果限制有代表性断言。记录窗口直接写入和确认切换由 UI-FORM-10 的公开入口用例覆盖。 |
 | UI-FORM-09 | [unit-record-loading](#unit-record-loading) | 永久断言覆盖合成编辑弹窗的读取和保存；真实消费者接入另验收。 |
 | UI-FORM-10 | [unit-workspace-windows](#unit-workspace-windows)、[unit-vou-window](#unit-vou-window)、[package-vou-window](#package-vou-window)、[package-object-window](#package-object-window) | 公开 App 验证状态栏收起与恢复、关闭确认、上下级窗口、两端的前后项入口和手机窗口切换。真实消费者的权限与会话联动另行验收。 |
-| UI-FORM-11 | [package-voucher-dates](#package-voucher-dates)、[package-vou-window](#package-vou-window) | 合成 VOU 验证日期选择和手机 YYYYMMDD 显示。当前紧凑日期显示限于手机记录窗口，窗口外及桌面记录窗口的统一显示待补齐。真实消费者字段格式及设备日历另行验收。 |
+| UI-FORM-11 | [package-voucher-dates](#package-voucher-dates)、[package-vou-window](#package-vou-window) | 合成单据明细覆盖桌面和手机日期选择。查询条件、普通对象的日期显示及表格空字符串留白未在本条单独验证，真实消费者字段格式及设备日历另行验收。 |
 | UI-FORM-12 | [package-typed-fields](#package-typed-fields) | 合成模型验证人民币和美元金额及精确值。其他币种、浏览器语言和真实业务写回另验。 |
 | UI-FORM-13 | [package-vou-window](#package-vou-window) | 公开 App 以合成模型验证按单位提供的数量合计。真实业务汇总结果另行验收。 |
 | UI-FORM-14 | [unit-value-scale](#unit-value-scale)、[package-value-scale](#package-value-scale) | 覆盖合成对象列表与表单、独立安装移动单据窗口，打印沿用相同格式入口。真实消费者及 API 另验。 |
@@ -187,7 +187,7 @@
 
 [tests/editor-direct.spec.ts](../tests/editor-direct.spec.ts) · source/public-entry
 
-定位：`uses ordered Material groups`。有序多组、首组默认激活、切换保留输入及隐藏不可读分组。
+定位：`uses ordered Material groups`。手机按模型顺序显示分组，首组默认激活，方向键切换保留输入。切到桌面后按顺序显示嵌套分组，隐藏不可读内容。
 
 ### unit-ordered-navigation
 
@@ -445,7 +445,7 @@
 
 [tests/editor-direct.spec.ts](../tests/editor-direct.spec.ts) · 公开源码入口
 
-定位：`runs available voucher undo from a read-only record`。只读记录窗口调用消费者的撤销回调，执行中防重，资格取消后移除入口。
+定位：`runs available voucher undo from a read-only record`。桌面只读单据窗口验证撤销、发送、撤回、审批、取消审批、完成和取消完成，执行中防重，资格取消后移除入口。
 
 ### package-typed-fields
 
@@ -457,7 +457,7 @@
 
 [scripts/direct-model-smoke.mjs](../scripts/direct-model-smoke.mjs) · 独立安装浏览器
 
-定位：`2026-11-20T13:25:30`。合成单据明细可打开日历、选取日期并编辑日期时间。
+定位：`2026-11-20T13:25:30`。桌面和手机单据明细从日历选取日期并验证 YYYYMMDD 显示，桌面另验证日期时间输入。
 
 ### unit-value-scale
 

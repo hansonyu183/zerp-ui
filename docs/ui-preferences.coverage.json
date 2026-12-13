@@ -107,7 +107,7 @@
       "file": "tests/editor-direct.spec.ts",
       "anchor": "uses ordered Material groups",
       "surface": "source/public-entry",
-      "assertion": "有序多组、首组默认激活、切换保留输入及隐藏不可读分组"
+      "assertion": "手机按模型顺序显示分组，首组默认激活，方向键切换保留输入。切到桌面后按顺序显示嵌套分组，隐藏不可读内容"
     },
     "unit-ordered-navigation": {
       "file": "tests/static-navigation.spec.ts",
@@ -365,7 +365,7 @@
       "file": "tests/editor-direct.spec.ts",
       "anchor": "runs available voucher undo from a read-only record",
       "surface": "公开源码入口",
-      "assertion": "只读记录窗口调用消费者的撤销回调，执行中防重，资格取消后移除入口"
+      "assertion": "桌面只读单据窗口验证撤销、发送、撤回、审批、取消审批、完成和取消完成，执行中防重，资格取消后移除入口"
     },
     "package-typed-fields": {
       "file": "scripts/direct-model-smoke.mjs",
@@ -377,7 +377,7 @@
       "surface": "独立安装浏览器",
       "file": "scripts/direct-model-smoke.mjs",
       "anchor": "2026-11-20T13:25:30",
-      "assertion": "合成单据明细可打开日历、选取日期并编辑日期时间"
+      "assertion": "桌面和手机单据明细从日历选取日期并验证 YYYYMMDD 显示，桌面另验证日期时间输入"
     },
     "unit-value-scale": {
       "file": "tests/editor-direct.spec.ts",
@@ -701,7 +701,7 @@
         "package-domain-tabs",
         "package-object-window"
       ],
-      "remaining": "领域Tab顺序、显式查询、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。 合成普通对象覆盖桌面同页分组、目录焦点定位和手机 Tab 恢复，真实消费者另验收。",
+      "remaining": "合成普通对象覆盖桌面同页分组、目录焦点定位和手机 Tab 恢复。领域 Tab 覆盖顺序、查询、键盘和链接、撤权以及输入和分页保持。完整七集合、全部窄屏滚动组合及真实消费者另验收。",
       "requirementSha256": "1e0b0778d72f8740e37b04718ee6831d625d15aa5a7b197a766dc6e0c960a3e9"
     },
     {
@@ -773,7 +773,7 @@
     {
       "id": "UI-FORM-11",
       "checks": ["package-voucher-dates", "package-vou-window"],
-      "remaining": "合成 VOU 验证日期选择和手机 YYYYMMDD 显示。当前紧凑日期显示限于手机记录窗口，窗口外及桌面记录窗口的统一显示待补齐。真实消费者字段格式及设备日历另行验收。",
+      "remaining": "合成单据明细覆盖桌面和手机日期选择。查询条件、普通对象的日期显示及表格空字符串留白未在本条单独验证，真实消费者字段格式及设备日历另行验收。",
       "requirementSha256": "90723fef666b079bbae577b24b176ef092c6889b1027cee8f0c42e76e99daa47"
     },
     {
