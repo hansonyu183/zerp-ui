@@ -21,6 +21,12 @@ export async function voucherWindowSmoke(page) {
     scope.getByRole("button", { name, exact: true });
   const tab = (scope, name) => scope.getByRole("tab", { name, exact: true });
   const note = parent.getByRole("textbox", { name: "表头说明", exact: true });
+  const foreignAmount = parent.getByRole("textbox", { name: "外币金额" });
+  await expect(
+    parent.getByRole("textbox", { name: "本币金额", exact: true }),
+  ).toHaveValue("12345678901234567890.25");
+  await expect(foreignAmount).toHaveValue("12.25");
+  await foreignAmount.fill("-12.345");
   await expect(parent.getByRole("tab")).toHaveText([
     "表头",
     "单据明细",
@@ -149,6 +155,7 @@ export async function voucherWindowSmoke(page) {
   );
   await tab(parent, "表头").click();
   await expect(note).toHaveValue("草稿保留");
+  await expect(foreignAmount).toHaveValue("-12.345");
   await button(parent, "创建下级").click();
   await page
     .locator(".v-list-item")
@@ -261,6 +268,7 @@ export async function voucherWindowSmoke(page) {
         "UI-FORM-10",
         "UI-FORM-11",
         "UI-FORM-13",
+        "UI-FORM-14",
       ],
       check: "shared-voucher-window",
       result: "passed",

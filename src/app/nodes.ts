@@ -15,6 +15,8 @@ import { applicationReady, currentModel, sessionState } from "./session";
 export const formLocked: InjectionKey<Readonly<Ref<boolean>>> = Symbol();
 export const compactRecordFields: InjectionKey<Readonly<Ref<boolean>>> =
   Symbol();
+export const stackedRecordGroups: InjectionKey<Readonly<Ref<boolean>>> =
+  Symbol();
 
 export function isCollection(node: NodeOrCollection): node is ListCollection {
   return node[nodeType] === "collection";

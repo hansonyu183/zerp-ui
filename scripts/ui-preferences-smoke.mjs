@@ -344,9 +344,6 @@ export async function uiPreferencesSmoke(page, options = {}) {
       has: page.getByRole("combobox", { name: "表单引用", exact: true }),
     });
     await stableReferenceFailure("表单引用", referenceForm);
-    await feedbackDialog
-      .getByRole("tab", { name: "联系人", exact: true })
-      .click();
     let ownedRow;
     if (width === 1440) {
       ownedRow = feedbackDialog.getByRole("table").locator("tbody tr").first();
@@ -354,6 +351,9 @@ export async function uiPreferencesSmoke(page, options = {}) {
         feedbackDialog.locator(".zerp-direct-records th"),
       ).toHaveText(["选择", "联系人姓名", "明细引用"]);
     } else {
+      await feedbackDialog
+        .getByRole("tab", { name: "联系人", exact: true })
+        .click();
       await feedbackDialog
         .getByRole("button", { name: /^联系人 联系人姓名/ })
         .click();

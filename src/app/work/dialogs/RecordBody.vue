@@ -11,7 +11,12 @@ import {
 } from "vue";
 import { useDisplay } from "vuetify";
 import { VBtn, VTab, VTabs } from "vuetify/components";
-import { independent, readable, writable } from "../../nodes";
+import {
+  independent,
+  readable,
+  stackedRecordGroups,
+  writable,
+} from "../../nodes";
 
 import { formatVoucherAmount } from "../../../components/forms/model-format";
 import Node from "../../../components/nodes/Node.vue";
@@ -26,6 +31,7 @@ import { targetHref } from "../work-router";
 
 const props = defineProps<{
   record: ObjectNode;
+  show: boolean;
   readOnly: boolean;
   save: (node: ObjectNode) => Promise<void>;
 }>();
@@ -33,6 +39,8 @@ const { xs } = useDisplay();
 const voucher = computed(() =>
   props.record.family === "voucher" ? props.record : undefined,
 );
+const stacked = computed(() => !xs.value && !voucher.value);
+provide(stackedRecordGroups, stacked);
 const emit = defineEmits<{
   visit: [target: CollectionTarget];
   rowEditing: [editing: boolean];
@@ -45,6 +53,7 @@ type RowEdit = {
   trigger: HTMLElement;
   readOnly: boolean;
   scroll: number;
+  stacked: boolean;
 };
 const edits = shallowRef<RowEdit[]>([]);
 const rowEdit = computed(() => edits.value.at(-1));
@@ -154,14 +163,40 @@ const tabs = computed<Tab[]>(() => {
 });
 const visited = ref(new Set<string>());
 const scrollPositions = new Map<string, number>();
+const tabScroll = () => scrollPositions.get(selected.value ?? "") ?? 0;
+let hiddenScroll: { stacked: boolean; top: number } | undefined;
+watch(
+  [() => props.show, stacked],
+  async ([show, inline], [wasShown, wasInline]) => {
+    const body = panel.value;
+    if (voucher.value || !body) return;
+    if (!show) {
+      if (wasShown) hiddenScroll = { stacked: wasInline, top: body.scrollTop };
+      return;
+    }
+    if (wasShown) {
+      if (rowEdit.value) return;
+      if (!wasInline && selected.value)
+        scrollPositions.set(selected.value, body.scrollTop);
+    }
+    const top =
+      !wasShown && hiddenScroll?.stacked === inline
+        ? hiddenScroll.top
+        : inline
+          ? 0
+          : tabScroll();
+    await nextTick();
+    if (props.show && stacked.value === inline) body.scrollTop = top;
+  },
+);
 watch(
   selected,
   async (key, previous) => {
-    if (previous && panel.value)
+    if (!stacked.value && previous && panel.value)
       scrollPositions.set(previous, panel.value.scrollTop);
     if (key) visited.value.add(key);
     await nextTick();
-    if (panel.value && selected.value === key)
+    if (!stacked.value && panel.value && selected.value === key)
       panel.value.scrollTop = scrollPositions.get(key ?? "") ?? 0;
   },
   { flush: "sync" },
@@ -176,6 +211,14 @@ watch(
   },
   { immediate: true },
 );
+function jumpToSection(key: string) {
+  const section = document.getElementById(tabId + "-panel-" + key);
+  if (!panel.value || !section) return;
+  panel.value.scrollTop +=
+    section.getBoundingClientRect().top -
+    panel.value.getBoundingClientRect().top;
+  section.focus({ preventScroll: true });
+}
 const totals = computed(() => voucher.value?.totals);
 function renderInRow(group: RecordsNode, node: ModelNode) {
   return (
@@ -206,7 +249,14 @@ async function editRow(
 ) {
   edits.value = [
     ...edits.value,
-    { group, row, trigger, readOnly, scroll: panel.value?.scrollTop ?? 0 },
+    {
+      group,
+      row,
+      trigger,
+      readOnly,
+      scroll: panel.value?.scrollTop ?? 0,
+      stacked: stacked.value,
+    },
   ];
   await nextTick();
   const target = fieldKey
@@ -225,7 +275,13 @@ async function returnToRows() {
   if (!edit) return;
   edits.value = edits.value.slice(0, -1);
   await nextTick();
-  if (panel.value) panel.value.scrollTop = edit.scroll;
+  if (panel.value)
+    panel.value.scrollTop =
+      edit.stacked === stacked.value
+        ? edit.scroll
+        : stacked.value
+          ? 0
+          : tabScroll();
   (edit.trigger.isConnected ? edit.trigger : panel.value)?.focus({
     preventScroll: true,
   });
@@ -235,7 +291,7 @@ async function returnToRows() {
 <template>
   <div class="zerp-record-sections">
     <VTabs
-      v-if="!rowEdit && tabs.length > 1"
+      v-if="!stacked && !rowEdit && tabs.length > 1"
       v-model="selected"
       class="zerp-record-tabs"
       :aria-label="voucher ? '单据区块' : '记录区块'"
@@ -252,136 +308,164 @@ async function returnToRows() {
         >{{ tab.label }}</VTab
       >
     </VTabs>
-    <div ref="panel" class="zerp-record-panel" tabindex="-1">
-      <div v-show="!rowEdit">
-        <div
-          v-if="showDirectAbove && direct.length"
-          class="zerp-record-fields zerp-record-fields--above"
-          :class="{ 'zerp-record-fields--short': direct.length <= 3 }"
+    <div class="zerp-record-body">
+      <nav
+        v-if="stacked && tabs.length > 1"
+        :class="{ 'zerp-record-directory--inactive': rowEdit }"
+        class="zerp-record-directory"
+        aria-label="记录区块"
+      >
+        <a
+          v-for="tab in tabs"
+          :key="tab.key"
+          :href="'#' + tabId + '-panel-' + tab.key"
+          @click.prevent="jumpToSection(tab.key)"
+          >{{ tab.label }}</a
         >
-          <Node
-            v-for="field in direct"
-            :key="field.key"
-            :node="field"
-            :class="{ 'zerp-record-field-wide': wideField(field) }"
-            :read-only="readOnly"
-            :target-href="targetHref"
-            @visit="emit('visit', $event)"
-          />
-        </div>
-        <template v-for="tab in tabs" :key="tab.key">
+      </nav>
+      <div ref="panel" class="zerp-record-panel" tabindex="-1">
+        <div v-show="!rowEdit">
           <div
-            v-if="visited.has(tab.key)"
-            v-show="selected === tab.key"
-            :id="tabId + '-panel-' + tab.key"
-            :role="tabs.length > 1 ? 'tabpanel' : undefined"
-            :aria-labelledby="
-              tabs.length > 1 ? tabId + '-tab-' + tab.key : undefined
-            "
+            v-if="showDirectAbove && direct.length"
+            class="zerp-record-fields zerp-record-fields--above"
+            :class="{ 'zerp-record-fields--short': direct.length <= 3 }"
           >
-            <template v-if="tab.kind === 'fields'">
-              <div
-                class="zerp-record-fields"
-                :class="{
-                  'zerp-record-fields--short':
-                    !xs && !tab.owner && tab.fields.length <= 3,
-                }"
-              >
-                <Node
-                  v-for="field in tab.fields"
-                  :key="field.key"
-                  :node="field"
-                  :class="{ 'zerp-record-field-wide': wideField(field) }"
-                  :read-only="readOnly || (!!tab.owner && !writable(tab.owner))"
-                  :target-href="targetHref"
-                  @visit="emit('visit', $event)"
-                />
-              </div>
-              <dl
-                v-if="
-                  tab.totals && (totals?.quantities?.length || totals?.amount)
-                "
-                class="zerp-voucher-totals"
-              >
-                <template v-if="totals.quantities?.length">
-                  <dt>数量合计</dt>
-                  <dd>
-                    <span
-                      v-for="quantity in totals.quantities"
-                      :key="quantity.unit"
-                      >{{ quantity.value }} {{ quantity.unit }}</span
-                    >
-                  </dd>
-                </template>
-                <template v-if="totals.amount">
-                  <dt>金额合计</dt>
-                  <dd>
-                    {{
-                      formatVoucherAmount(
-                        totals.amount.value,
-                        totals.amount.currency,
-                      )
-                    }}
-                  </dd>
-                </template>
-              </dl>
-            </template>
-            <template v-else-if="tab.kind === 'child' && parent">
-              <label>
-                所属主明细
-                <select
-                  :value="keyOf(parent.row)"
-                  @change="
-                    parentKey = ($event.target as HTMLSelectElement).value
-                  "
-                >
-                  <option
-                    v-for="entry in parents"
-                    :key="keyOf(entry.row)"
-                    :value="keyOf(entry.row)"
-                  >
-                    {{ entry.row.label }}
-                  </option>
-                </select>
-              </label>
-              <Node
-                :node="parent.group"
-                :read-only="readOnly"
-                :target-href="targetHref"
-                @visit="emit('visit', $event)"
-              />
-            </template>
             <Node
-              v-else-if="tab.kind === 'group'"
-              :node="tab.node"
-              :read-only="independent(tab.node) ? false : readOnly"
-              :save="save"
+              v-for="field in direct"
+              :key="field.key"
+              :node="field"
+              :class="{ 'zerp-record-field-wide': wideField(field) }"
+              :read-only="readOnly"
               :target-href="targetHref"
               @visit="emit('visit', $event)"
             />
           </div>
-        </template>
-      </div>
-      <div
-        v-for="(edit, index) in edits"
-        v-show="edit === rowEdit"
-        :key="keyOf(edit.row) + ':' + index"
-      >
-        <h3>{{ edit.row.label }}</h3>
-        <div class="zerp-record-fields">
-          <Node
-            v-for="field in edit.row.members.filter((field) =>
-              renderInRow(edit.group, field),
-            )"
-            :key="field.key"
-            :node="field"
-            :data-row-field="field.key"
-            tabindex="-1"
-            :class="{ 'zerp-record-field-wide': wideField(field) }"
-            :read-only="readOnly || edit.readOnly || !writable(edit.row)"
-            :target-href="targetHref"
-            @visit="emit('visit', $event)"
-          />
+          <template v-for="tab in tabs" :key="tab.key">
+            <div
+              v-if="stacked || visited.has(tab.key)"
+              v-show="stacked || selected === tab.key"
+              :id="tabId + '-panel-' + tab.key"
+              :class="{ 'zerp-record-section': stacked }"
+              :tabindex="stacked && tabs.length > 1 ? -1 : undefined"
+              :role="!stacked && tabs.length > 1 ? 'tabpanel' : undefined"
+              :aria-labelledby="
+                !stacked && tabs.length > 1
+                  ? tabId + '-tab-' + tab.key
+                  : undefined
+              "
+            >
+              <h3
+                v-if="stacked && tabs.length > 1"
+                class="zerp-record-section-title"
+              >
+                {{ tab.label }}
+              </h3>
+              <template v-if="tab.kind === 'fields'">
+                <div
+                  class="zerp-record-fields"
+                  :class="{
+                    'zerp-record-fields--short':
+                      !xs && !tab.owner && tab.fields.length <= 3,
+                  }"
+                >
+                  <Node
+                    v-for="field in tab.fields"
+                    :key="field.key"
+                    :node="field"
+                    :class="{ 'zerp-record-field-wide': wideField(field) }"
+                    :read-only="
+                      readOnly || (!!tab.owner && !writable(tab.owner))
+                    "
+                    :target-href="targetHref"
+                    @visit="emit('visit', $event)"
+                  />
+                </div>
+                <dl
+                  v-if="
+                    tab.totals && (totals?.quantities?.length || totals?.amount)
+                  "
+                  class="zerp-voucher-totals"
+                >
+                  <template v-if="totals.quantities?.length">
+                    <dt>数量合计</dt>
+                    <dd>
+                      <span
+                        v-for="quantity in totals.quantities"
+                        :key="quantity.unit"
+                        >{{ quantity.value }} {{ quantity.unit }}</span
+                      >
+                    </dd>
+                  </template>
+                  <template v-if="totals.amount">
+                    <dt>金额合计</dt>
+                    <dd>
+                      {{
+                        formatVoucherAmount(
+                          totals.amount.value,
+                          totals.amount.currency,
+                        )
+                      }}
+                    </dd>
+                  </template>
+                </dl>
+              </template>
+              <template v-else-if="tab.kind === 'child' && parent">
+                <label>
+                  所属主明细
+                  <select
+                    :value="keyOf(parent.row)"
+                    @change="
+                      parentKey = ($event.target as HTMLSelectElement).value
+                    "
+                  >
+                    <option
+                      v-for="entry in parents"
+                      :key="keyOf(entry.row)"
+                      :value="keyOf(entry.row)"
+                    >
+                      {{ entry.row.label }}
+                    </option>
+                  </select>
+                </label>
+                <Node
+                  :node="parent.group"
+                  :read-only="readOnly"
+                  :target-href="targetHref"
+                  @visit="emit('visit', $event)"
+                />
+              </template>
+              <Node
+                v-else-if="tab.kind === 'group'"
+                :node="tab.node"
+                :read-only="independent(tab.node) ? false : readOnly"
+                :save="save"
+                :target-href="targetHref"
+                @visit="emit('visit', $event)"
+              />
+            </div>
+          </template>
+        </div>
+        <div
+          v-for="(edit, index) in edits"
+          v-show="edit === rowEdit"
+          :key="keyOf(edit.row) + ':' + index"
+        >
+          <h3>{{ edit.row.label }}</h3>
+          <div class="zerp-record-fields">
+            <Node
+              v-for="field in edit.row.members.filter((field) =>
+                renderInRow(edit.group, field),
+              )"
+              :key="field.key"
+              :node="field"
+              :data-row-field="field.key"
+              tabindex="-1"
+              :class="{ 'zerp-record-field-wide': wideField(field) }"
+              :read-only="readOnly || edit.readOnly || !writable(edit.row)"
+              :target-href="targetHref"
+              @visit="emit('visit', $event)"
+            />
+          </div>
         </div>
       </div>
     </div>
@@ -408,10 +492,57 @@ async function returnToRows() {
   flex: none;
   --v-tabs-height: max(36px, var(--zerp-control-size));
 }
+.zerp-record-body {
+  display: flex;
+  min-block-size: 0;
+  flex: 1;
+}
+.zerp-record-directory {
+  flex: 0 0 var(--zerp-record-directory-width);
+  overflow: auto;
+  padding: 12px 8px;
+  border-inline-end: thin solid
+    rgba(var(--v-border-color), var(--v-border-opacity));
+}
+.zerp-record-directory--inactive {
+  visibility: hidden;
+}
+.zerp-record-directory a {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--zerp-control-size);
+  padding: 4px 8px;
+  border-radius: 4px;
+  color: rgb(var(--v-theme-primary));
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.zerp-record-directory a:hover,
+.zerp-record-directory a:focus-visible {
+  background: rgba(var(--v-theme-primary), var(--v-hover-opacity));
+  text-decoration: underline;
+}
+@media (width < 960px) {
+  .zerp-record-directory {
+    display: none;
+  }
+}
+.zerp-record-panel :deep(.zerp-record-section + .zerp-record-section) {
+  padding-block-start: 12px;
+  margin-block-start: 12px;
+  border-block-start: thin solid
+    rgba(var(--v-border-color), var(--v-border-opacity));
+}
+.zerp-record-panel :deep(.zerp-record-section-title) {
+  font-size: 14px;
+  font-weight: 500;
+  margin-block-end: 8px;
+}
 .zerp-record-panel {
   min-block-size: 0;
   overflow: auto;
   flex: 1 1 auto;
+  min-inline-size: 0;
   container-type: inline-size;
   overscroll-behavior: contain;
   padding: 12px 16px;

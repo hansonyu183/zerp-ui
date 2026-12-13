@@ -305,6 +305,7 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 .zerp-workspace-dialog {
+  --zerp-record-directory-width: 128px;
   display: flex;
   flex-direction: column;
   position: absolute;
@@ -386,6 +387,12 @@ onBeforeUnmount(() => {
 }
 .zerp-workspace-dialog :deep(.zerp-record-footer .v-btn) {
   min-block-size: var(--zerp-control-size);
+}
+@media (width >= 960px) {
+  .zerp-workspace-dialog:has(.zerp-record-directory)
+    .zerp-record-dialog__header {
+    padding-inline-start: calc(16px + var(--zerp-record-directory-width));
+  }
 }
 @media (max-width: 599px) {
   .zerp-workspace-dialog {

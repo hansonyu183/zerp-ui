@@ -19,9 +19,34 @@ export function currencySymbol(field: Pick<MoneyField, "currency" | "format">) {
     .find((part) => part.type === "currency")!.value;
 }
 
+const decimalParts = /^([+-]?)(?=\d|\.\d)(\d*)(?:\.(\d*))?$/;
+
+export function scaleDecimal(value: string, scale = 1, inverse = false) {
+  if (scale === 1) return value;
+  const factor =
+    typeof scale === "number" && /^1e([+-]\d+)$/.exec(scale.toExponential());
+  if (!factor) throw Error("valueScale 须为 10 的整数次幂");
+  if (value === "") return value;
+  const match = decimalParts.exec(value);
+  if (!match) throw Error("十进制值无效");
+  const [, sign, whole = "", fraction = ""] = match;
+  const digits = whole + fraction;
+  const exponent = Number(factor[1]);
+  const point = whole.length + (inverse ? -exponent : exponent);
+  const integer =
+    digits
+      .slice(0, Math.max(point, 0))
+      .padEnd(point, "0")
+      .replace(/^0+(?=\d)/, "") || "0";
+  const decimals = digits
+    .slice(Math.max(point, 0))
+    .padStart(digits.length - point, "0");
+  return decimals ? `${sign}${integer}.${decimals}` : `${sign}${integer}`;
+}
+
 function decimal(value: string, format: DecimalFormat = {}): string {
   if (value === "") return "";
-  const match = /^([+-]?)(\d+)(?:\.(\d*))?$/.exec(value);
+  const match = decimalParts.exec(value);
   if (!match) throw Error("十进制值无效");
   const min = format.minimumFractionDigits ?? 0;
   const max = format.maximumFractionDigits;
@@ -70,11 +95,12 @@ export function formatVoucherAmount(value: string, currency?: string) {
 /** Display only. Numeric business values never pass through Number or a locale parser. */
 export function formatField(field: FieldNode): string {
   try {
-    if (field[nodeType] === "decimal")
-      return decimal(field.value, field.format);
-    if (field[nodeType] === "money") {
-      const amount = decimal(field.value, field.format);
-      if (!amount) return "";
+    if (field[nodeType] === "decimal" || field[nodeType] === "money") {
+      const amount = decimal(
+        scaleDecimal(field.value, field.valueScale),
+        field.format,
+      );
+      if (!amount || field[nodeType] === "decimal") return amount;
       const symbol = currencySymbol(field);
       return symbol ? `${symbol} ${amount}` : amount;
     }

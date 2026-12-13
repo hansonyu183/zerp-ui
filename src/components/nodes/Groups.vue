@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { ref, watch, useId } from "vue";
+import { inject, ref, watch, useId } from "vue";
 import { VTabs, VTab } from "vuetify/components";
-import { independent as independentNode } from "../../app/nodes";
+import {
+  independent as independentNode,
+  stackedRecordGroups,
+} from "../../app/nodes";
 import type {
   Node as NodeValue,
   CollectionTarget,
@@ -17,6 +20,7 @@ const props = defineProps<{
   save?: (node: ObjectNode) => Promise<void>;
 }>();
 const emit = defineEmits<{ visit: [target: CollectionTarget] }>();
+const stacked = inject(stackedRecordGroups, undefined);
 const active = ref("");
 const tabId = useId();
 const visited = ref(new Set<string>());
@@ -38,7 +42,7 @@ watch(
 </script>
 <template>
   <VTabs
-    v-if="entries.length > 1"
+    v-if="!stacked && entries.length > 1"
     v-model="active"
     show-arrows
     :aria-label="name"
@@ -56,15 +60,21 @@ watch(
   </VTabs>
   <template v-for="(child, index) in entries" :key="child.key">
     <div
-      v-if="visited.has(child.key)"
-      v-show="active === child.key"
+      v-if="stacked || visited.has(child.key)"
+      v-show="stacked || active === child.key"
       :id="`${tabId}-panel-${index}`"
-      :role="entries.length > 1 ? 'tabpanel' : undefined"
+      :role="!stacked && entries.length > 1 ? 'tabpanel' : undefined"
       :aria-labelledby="
-        entries.length > 1 ? `${tabId}-tab-${index}` : undefined
+        !stacked && entries.length > 1 ? `${tabId}-tab-${index}` : undefined
       "
-      :class="{ 'zerp-form-panel': entries.length > 1 }"
+      :class="{
+        'zerp-form-panel': !stacked && entries.length > 1,
+        'zerp-record-section': stacked,
+      }"
     >
+      <h4 v-if="stacked" class="zerp-record-section-title">
+        {{ child.label }}
+      </h4>
       <Node
         :target-href="targetHref"
         @visit="emit('visit', $event)"
