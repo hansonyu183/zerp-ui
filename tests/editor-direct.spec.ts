@@ -112,8 +112,12 @@ it("uses ordered Material groups on mobile and displays the same model inline on
   ]);
   expect(tabs[0]!.getAttribute("aria-selected")).toBe("true");
   await input("第二字段").setValue("changed");
-  tabs[1]!.click();
+  tabs[0]!.focus();
+  tabs[0]!.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+  );
   await flushPromises();
+  expect(tabs[1]!.getAttribute("aria-selected")).toBe("true");
   tabs[0]!.click();
   await flushPromises();
   expect(input("第二字段").element.value).toBe("changed");
