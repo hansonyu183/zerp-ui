@@ -82,12 +82,12 @@ async function run(action: string) {
   const completed = await runOperation(record.value, action);
   if (action === "delete" && completed) props.windows.close(props.entry);
 }
-async function create(event: Event, child?: VoucherChild) {
+async function create(child?: VoucherChild) {
   if (busy.value || props.background) return;
   await props.windows.createVoucher(
     props.entry,
     child,
-    child ? childTrigger.value?.$el : (event.currentTarget as HTMLElement),
+    child ? childTrigger.value?.$el : undefined,
   );
 }
 </script>
@@ -156,7 +156,6 @@ async function create(event: Event, child?: VoucherChild) {
         :record="record"
         :disabled="busy"
         :auto-open="entry.print"
-        icon
         :button-label="mobileVoucher ? '打印' : '单条打印'"
       />
     </template>
@@ -185,7 +184,7 @@ async function create(event: Event, child?: VoucherChild) {
           v-if="available(entry.collection, 'create')"
           variant="text"
           :disabled="busy"
-          @click="create($event)"
+          @click="create()"
           >新增</VBtn
         >
         <VBtn
@@ -232,7 +231,7 @@ async function create(event: Event, child?: VoucherChild) {
               v-for="child in children"
               :key="child.key"
               :title="child.label"
-              @click="create($event, child)"
+              @click="create(child)"
           /></VList>
         </VMenu>
         <VMenu v-if="overflow.length">

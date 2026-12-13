@@ -9,17 +9,21 @@ import {
   toRaw,
   watch,
 } from "vue";
-import type { BusinessModel } from "../model/business-model";
+import type { BusinessModel, InteractionNode } from "../model/business-model";
 import { ancestors, readable } from "./nodes";
 import { nodeOperations, type NodeOrCollection } from "../model/operations";
 import { sessionScope, sessionVersion } from "./session";
 import { run } from "./usePending";
 
 type Message = BusinessModel["messages"][number];
-type Failure = {
+type LocalNotice = {
   target: NodeOrCollection | null;
   text: string;
-  level: "error";
+  level: "error" | "warning" | "status";
+  source?: {
+    node: InteractionNode;
+    item: Extract<InteractionNode["items"][number], { kind: "message" }>;
+  };
   order: number;
 };
 type Placement = {
@@ -46,7 +50,7 @@ function directFeedback(model: () => BusinessModel) {
   const localTargets = shallowReactive(
     new Map<NodeOrCollection, { exact: boolean; blocked: () => boolean }>(),
   );
-  const fallback = shallowRef<Failure>();
+  const localNotice = shallowRef<LocalNotice>();
   let order = 0;
   watch(
     () =>
@@ -183,11 +187,36 @@ function directFeedback(model: () => BusinessModel) {
       (message) => !message.blocking && !resolution(message),
     ),
   );
+  // 交互节点重新挂载时，同一条脚本消息只呈现一次。
+  const seen = new WeakMap<object, string>();
+  function presentMessages(node: InteractionNode) {
+    for (const item of node.items) {
+      if (item.kind !== "message") continue;
+      const key = toRaw(item);
+      const revision = JSON.stringify([item.id, item.level, item.message]);
+      if (seen.get(key) === revision) continue;
+      seen.set(key, revision);
+      if (!item.message.trim()) continue;
+      localNotice.value = {
+        source: { node, item },
+        target: null,
+        level: item.level ?? "status",
+        text: item.message,
+        order: ++order,
+      };
+    }
+  }
   const transient = computed(() => {
-    const failure = fallback.value;
-    let current: { message: Message | Failure; order: number } | undefined =
-      failure && (!failure.target || readable(failure.target))
-        ? { message: failure, order: failure.order }
+    const notice = localNotice.value;
+    const source = notice?.source;
+    let current: { message: Message | LocalNotice; order: number } | undefined =
+      notice &&
+      (!notice.target || readable(notice.target)) &&
+      (!source ||
+        (readable(source.node) &&
+          source.node.items.includes(source.item) &&
+          source.item.message.trim()))
+        ? { message: notice, order: notice.order }
         : undefined;
     for (const message of passive.value) {
       const order = owners.get(toRaw(message))!.order;
@@ -199,24 +228,27 @@ function directFeedback(model: () => BusinessModel) {
     const message = transient.value?.message;
     if (!message) return;
     if ("id" in message) place(message, message.target, true);
-    else fallback.value = undefined;
+    else localNotice.value = undefined;
   }
   watch(
     () => transient.value?.order,
     (order, _previous, onCleanup) => {
-      if (order === undefined) return;
+      if (order === undefined) {
+        localNotice.value = undefined;
+        return;
+      }
       const latest = transient.value?.message;
       for (const message of passive.value)
         if (message !== latest) place(message, message.target, true);
-      if (fallback.value && fallback.value.order < order)
-        fallback.value = undefined;
+      if (localNotice.value && localNotice.value.order < order)
+        localNotice.value = undefined;
       const timer = setTimeout(dismissTransient, 3000);
       onCleanup(() => clearTimeout(timer));
     },
     { immediate: true },
   );
   function start() {
-    fallback.value = undefined;
+    if (!localNotice.value?.source) localNotice.value = undefined;
     return new Map(
       model().messages.map((message) => {
         const key = toRaw(message);
@@ -285,7 +317,7 @@ function directFeedback(model: () => BusinessModel) {
     });
   }
   function fail(target: NodeOrCollection | null) {
-    fallback.value = {
+    localNotice.value = {
       level: "error",
       order: ++order,
       text: "操作失败，请检查业务信息后重试。",
@@ -329,6 +361,7 @@ function directFeedback(model: () => BusinessModel) {
 
   return {
     presentWith,
+    presentMessages,
     begin,
     reason,
     blocking,
@@ -337,7 +370,7 @@ function directFeedback(model: () => BusinessModel) {
     dismissTransient,
     clear() {
       page++;
-      fallback.value = undefined;
+      localNotice.value = undefined;
     },
   };
 }

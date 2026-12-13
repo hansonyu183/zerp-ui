@@ -174,27 +174,9 @@ await cp(join(root, "examples", exampleName), consumer, {
   recursive: true,
   filter: (path) => !path.includes("/dist"),
 });
-await cp(join(root, "examples/shared"), join(consumer, "shared"), {
-  recursive: true,
-});
-for (const name of ["main.ts"]) {
-  const path = join(consumer, name);
-  await writeFile(
-    path,
-    (await readFile(path, "utf8")).replaceAll('"../shared/', '"./shared/'),
-  );
-}
 for (const name of ["business-model", "families", "workbench", "public-api"]) {
-  const fixture = await readFile(
-    join(root, `tests/${name}.type-test.ts`),
-    "utf8",
-  );
-  await writeFile(
-    join(consumer, `${name}.type-test.ts`),
-    fixture
-      .replaceAll("../src/index", "@zerp/ui")
-      .replaceAll("../src/model", "@zerp/ui/model"),
-  );
+  const file = name + ".type-test.ts";
+  await cp(join(root, "tests", file), join(consumer, file));
 }
 await cp(
   join(root, "examples/model-contract/static-application.type-example.ts"),

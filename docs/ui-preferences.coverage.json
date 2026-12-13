@@ -1,6 +1,12 @@
 {
   "issue": "https://github.com/hansonyu183/zerp-ui/issues/159",
   "checks": {
+    "unit-interaction-notice": {
+      "file": "tests/static-interactions.spec.ts",
+      "anchor": "shares the latest three-second notice with script messages",
+      "surface": "source/public-entry",
+      "assertion": "脚本消息与页面消息互相替换，3 秒后消失，节点重挂不重播，保留确认控件"
+    },
     "unit-record-link-style": {
       "file": "tests/static-target-links.spec.ts",
       "anchor": "mdi-dock-window",
@@ -560,7 +566,7 @@
     },
     {
       "id": "UI-SHELL-07",
-      "checks": ["package-notice-lifecycle"],
+      "checks": ["package-notice-lifecycle", "unit-interaction-notice"],
       "remaining": "覆盖独立安装的代表性手机与桌面合成记录编辑路径；实际 OIT 接入另验。",
       "requirementSha256": "cbe4a90c5b1c19fa5f88485b9e63aad3f137587a68b2d4bcd8b057eed5fd5337"
     },

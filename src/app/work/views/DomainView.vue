@@ -4,7 +4,6 @@ import {
   collectionHref,
   goToCollection,
   routedCollection,
-  targetHref,
 } from "../work-router";
 import { readable as nodeReadable } from "../../nodes";
 import { computed, toRaw, useId } from "vue";
@@ -87,7 +86,6 @@ function visit(event: MouseEvent | KeyboardEvent, collection: ListCollection) {
       <CollectionView
         :key="key(current)"
         :collection="current"
-        :target-href="targetHref"
         @open="emit('open', $event)"
         @visit="emit('visit', $event)"
       />

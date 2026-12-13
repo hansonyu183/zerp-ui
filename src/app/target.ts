@@ -14,10 +14,11 @@ export function readableTarget(target: CollectionTarget) {
         nodeReadable(target.record)))
   );
 }
+export function hasTargetType(target: CollectionTarget) {
+  return !target.record || !!target.record.businessType;
+}
 export function availableTarget(target: CollectionTarget) {
-  return (
-    readableTarget(target) && (!target.record || !!target.record.businessType)
-  );
+  return readableTarget(target) && hasTargetType(target);
 }
 const targetIds = new WeakMap<object, number>();
 let nextTargetId = 0;

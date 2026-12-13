@@ -12,7 +12,7 @@ import { runOperation } from "../../node-actions";
 import { readCollection, queryView as getQueryView } from "../reads";
 import { readable as nodeReadable } from "../../nodes";
 import { sessionVersion } from "../../session";
-import { routedCollection } from "../work-router";
+import { routedCollection, targetHref } from "../work-router";
 import type { RecordRequest } from "../dialogs/record-windows";
 import { workspaceScroll } from "../workspace-layout";
 import { reportPosition, saveReportPosition } from "../report-position";
@@ -25,7 +25,6 @@ import TemplatePrint from "../TemplatePrint.vue";
 const scroll = inject(workspaceScroll);
 const props = defineProps<{
   collection: ListCollection;
-  targetHref: (target: CollectionTarget) => string | undefined;
 }>();
 const emit = defineEmits<{
   open: [request: RecordRequest];

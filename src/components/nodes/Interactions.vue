@@ -10,10 +10,8 @@ import {
   VCard,
   VCardText,
 } from "vuetify/components";
-import { computed, onBeforeUnmount } from "vue";
+import { onBeforeUnmount } from "vue";
 import { useDisplay } from "vuetify";
-import Feedback from "../feedback/Feedback.vue";
-import FeedbackRegion from "../feedback/FeedbackRegion.vue";
 import type {
   Interaction,
   InteractionAnswers,
@@ -31,12 +29,6 @@ const dispatch = defineEmits<{
   answer: [id: string, value: string | boolean];
   intent: [target: T];
 }>();
-const messages = computed(() =>
-  props.items.filter((item) => item.kind === "message"),
-);
-const controls = computed(() =>
-  props.items.filter((item) => item.kind !== "message"),
-);
 let alive = true;
 function answer(id: string, value: string | boolean) {
   if (alive && !props.disabled && !props.answersDisabled)
@@ -64,20 +56,8 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <FeedbackRegion aria-label="业务消息">
-    <Feedback
-      v-for="item in messages"
-      :key="item.id"
-      :message="item.message"
-      :kind="item.level"
-    />
-  </FeedbackRegion>
-  <section
-    v-if="controls.length"
-    aria-label="业务提示"
-    class="zerp-interactions"
-  >
-    <template v-for="item in controls" :key="item.id">
+  <section v-if="items.length" aria-label="业务提示" class="zerp-interactions">
+    <template v-for="item in items" :key="item.id">
       <VCheckbox
         v-if="item.kind === 'confirm'"
         :label="item.label"

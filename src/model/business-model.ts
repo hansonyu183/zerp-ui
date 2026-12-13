@@ -431,7 +431,7 @@ export interface OutputNode extends NodeBase {
 /** 有限脚本问题与局部目录，无任意命令或组件/render 扩展点。 */
 export interface InteractionAction {
   kind: "action";
-  /** 仅在 menu/tree 选择时调用；资格由所属节点的 interact 权限及业务禁用共同控制。 */
+  /** 仅在 menu/tree 选择时调用。所属节点须可读可写，条目和操作均须启用。 */
   operation: Operation;
 }
 

@@ -101,21 +101,16 @@
   margin: 0;
 }
 .zerp-shell-toolbar {
-  display: flex;
   align-items: center;
-  gap: 0.5rem;
   width: 100%;
-  padding-inline: 0.5rem;
 }
 .zerp-shell-actions {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
 }
 .zerp-shell-brand {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
   flex: 1;
   min-width: 0;
 }

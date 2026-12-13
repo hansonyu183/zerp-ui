@@ -34,7 +34,7 @@ const props = withDefaults(
     position?: { left: number; top: number };
     reading?: boolean;
     formLocked?: boolean;
-    returnFocus?: HTMLElement | null | (() => HTMLElement | null);
+    returnFocus?: () => HTMLElement | null;
     background?: boolean;
   }>(),
   { reading: undefined, show: true },
@@ -143,10 +143,7 @@ const initialTrigger =
 onBeforeUnmount(() => {
   if (props.background) return;
   void nextTick(() => {
-    const trigger =
-      typeof props.returnFocus === "function"
-        ? props.returnFocus()
-        : (props.returnFocus ?? initialTrigger);
+    const trigger = props.returnFocus ? props.returnFocus() : initialTrigger;
     if (
       trigger instanceof HTMLElement &&
       trigger.isConnected &&

@@ -37,21 +37,6 @@ import type { EditGuardHandle } from "@zerp/ui";
 import type {} from "@zerp/ui/src/app/work/views/list/DataList.vue";
 // @ts-expect-error Private generated declarations are not package exports.
 import type {} from "@zerp/ui/dist/app/work/views/list/DataList.vue";
-void [
-  CrudView,
-  ConfigurationView,
-  ReportView,
-  DocumentView,
-  VoucherView,
-  WorkflowView,
-  DynamicForm,
-  ReferencePicker,
-  DataList,
-  RecordDetails,
-  EditGuard,
-  VoucherEditor,
-  configurationBlock,
-];
 export type RemovedHandles = [
   CrudViewHandle,
   ConfigurationViewHandle,

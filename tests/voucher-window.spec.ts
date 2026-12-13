@@ -1,4 +1,5 @@
 import {
+  DecimalField,
   ListCollection,
   type Node,
   ObjectNode,
@@ -220,62 +221,67 @@ it.each([
     adopted: false,
     outcome: "keeps changes on a draft the collection did not adopt",
   },
-])(
-  "$outcome",
-  async ({ adopted }) => {
-    const { model, rows } = fixture();
-    const note = field("note", "备注");
-    const draft = voucher("new", "存取款单", "FA", [note]);
-    draft.identity = null;
-    draft.operations.update = operation(
-      vi.fn(async () => {
-        draft.identity = "FA01";
-        draft.readOnly = true;
-        delete draft.operations.update;
-        if (adopted) rows.items.push(draft);
-        rows.draft = null;
-        rows.selected = draft;
-      }),
-    );
-    rows.operations.create = operation(
-      vi.fn(async () => {
-        rows.draft = draft;
-      }),
-    );
+])("$outcome", async ({ adopted }) => {
+  const { model, rows } = fixture();
+  // 本例只验证保存后的草稿归属。使用金额字段，避免 jsdom 计算手机只读文本的自动高度。
+  const amount = reactive(
+    new DecimalField({
+      key: "amount",
+      label: "金额",
+      value: "1",
+      readOnly: false,
+      required: false,
+    }),
+  );
+  const draft = voucher("new", "存取款单", "FA", [amount]);
+  draft.identity = null;
+  draft.operations.update = operation(
+    vi.fn(async () => {
+      draft.identity = "FA01";
+      draft.readOnly = true;
+      delete draft.operations.update;
+      if (adopted) rows.items.push(draft);
+      rows.draft = null;
+      rows.selected = draft;
+    }),
+  );
+  rows.operations.create = operation(
+    vi.fn(async () => {
+      rows.draft = draft;
+    }),
+  );
 
-    route(rows);
-    wrapper = await render(model);
-    await click("新增");
-    const noteInput = await vi.waitFor(() => {
-      expect(rows.selected).toBe(draft);
-      const control = input("备注");
-      expect(control.element.closest("[inert]")).toBeNull();
-      return control;
-    });
-    await noteInput.setValue("本次存取款");
-    await click("保存");
-    await vi.waitFor(() =>
-      expect(
-        document.querySelector<HTMLButtonElement>(
-          '[role="dialog"][aria-label="存取款单"] button[aria-label="关闭单据窗口"]',
-        )?.disabled,
-      ).toBe(false),
-    );
-    expect(rows.items.includes(draft)).toBe(adopted);
-    expect(note.value).toBe("本次存取款");
+  route(rows);
+  wrapper = await render(model);
+  await click("新增");
+  const amountInput = await vi.waitFor(() => {
+    expect(rows.selected).toBe(draft);
+    const control = input("金额");
+    expect(control.element.closest("[inert]")).toBeNull();
+    return control;
+  });
+  await amountInput.setValue("125");
+  await click("保存");
+  await vi.waitFor(() =>
+    expect(
+      document.querySelector<HTMLButtonElement>(
+        '[role="dialog"][aria-label="存取款单"] button[aria-label="关闭单据窗口"]',
+      )?.disabled,
+    ).toBe(false),
+  );
+  expect(rows.items.includes(draft)).toBe(adopted);
+  expect(amount.value).toBe("125");
 
-    await click("关闭单据窗口");
-    const confirmation = document.querySelector('[aria-label="关闭窗口？"]');
-    if (adopted) {
-      expect(confirmation).toBeNull();
-      expect(rows.selected).toBeNull();
-    } else {
-      expect(confirmation).not.toBeNull();
-      expect(rows.selected).toBe(draft);
-    }
-  },
-  15000,
-);
+  await click("关闭单据窗口");
+  const confirmation = document.querySelector('[aria-label="关闭窗口？"]');
+  if (adopted) {
+    expect(confirmation).toBeNull();
+    expect(rows.selected).toBeNull();
+  } else {
+    expect(confirmation).not.toBeNull();
+    expect(rows.selected).toBe(draft);
+  }
+});
 
 it("keeps the owned-row deletion target stable during a pending callback", async () => {
   const { model, rows } = fixture();
