@@ -55,7 +55,7 @@
 | 日期、日期时间、精确十进制        | 各字段的强类型 format                                                                                      | 仅改变展示，保持日期/时区和十进制原值                                                    |
 | 脚本问题、目录、网格及关联入口    | InteractionNode 的有限 Interaction<CollectionTarget, InteractionAction, InteractionDownload>               | 直接答案、确认/选择、菜单/树/网格；通过显式记录目标打开窗口并保持页面                    |
 | 已生成有限打印文档及实体结果核对  | OutputNode、对象 output 固定操作                                                                           | 预览/系统调用不确认实体打印；显式业务确认仍由回调负责                                    |
-| 新自动打印入口                    | itemPrintTemple/printTemple 有限 JSON                                                                      | 单条正式记录/当前页，消费者 printable 确认当前值；无额外查询，授权过滤、绑定、分页、预览 |
+| 新自动打印入口                    | itemPrintTemple/printTemple 有限 JSON                                                                      | 单条正式记录/当前页，消费者 printable 确认当前值；单条按窗口规则读取，模板不另查数据，授权过滤、绑定、分页、预览 |
 | 对象式工作台及分散读取            | 首页集合 workbench 固定四块 RecordsNode、统一 load                                                         | 桌面一横三竖、手机纵排；当前 owner 首次获权进入加载，失败重试                            |
 | disabledReason                    | 必需 Operation.disabled、统一 messages                                                                     | 操作按钮按可用性显隐，调用前重检；持续反馈阻塞及未知结果                                 |
 
