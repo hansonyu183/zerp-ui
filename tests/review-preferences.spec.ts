@@ -9,12 +9,14 @@ afterEach(() => {
 });
 it("narrows field reads and writes and restores structure on increased permission", async () => {
   const { model, record, name } = fixture();
+  record.readOnly = true;
   record.operations.update!.disabled = true;
   wrapper = await render(model);
   await click("查看");
   expect(input("名称").element.readOnly).toBe(true);
   expect(document.body.textContent).not.toContain("保存");
   await click("关闭");
+  record.readOnly = false;
   record.operations.update!.disabled = false;
   await flushPromises();
   await click("编辑");
