@@ -1,4 +1,5 @@
 import {
+  DateField,
   DecimalField,
   MoneyField,
   ObjectNode,
@@ -430,4 +431,36 @@ it.each([
       (element) => element.textContent?.trim() === label,
     ),
   ).toBe(false);
+});
+
+it("localizes the calendar without changing compact dates", async () => {
+  const { model, record } = fixture();
+  const date = new DateField({
+    key: "date",
+    label: "日期",
+    value: "2026-11-29",
+    readOnly: false,
+    required: false,
+  });
+  record.members.push(date);
+  const language = vi
+    .spyOn(navigator, "language", "get")
+    .mockReturnValue("zh-CN");
+  try {
+    wrapper = await render(model);
+    await click("编辑");
+    await input("日期").trigger("click");
+    await flushPromises();
+    const calendar = () =>
+      document.querySelector(".v-date-picker")?.textContent;
+    expect(calendar()).toContain("11月");
+    language.mockReturnValue("en-US");
+    window.dispatchEvent(new Event("languagechange"));
+    await flushPromises();
+    expect(calendar()).toContain("Nov");
+    expect(input("日期").element.value).toBe("20261129");
+    expect(date.value).toBe("2026-11-29");
+  } finally {
+    language.mockRestore();
+  }
 });
