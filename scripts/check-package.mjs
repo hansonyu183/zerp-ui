@@ -314,15 +314,15 @@ try {
     headless: true,
     downloadsPath: join(dir, "downloads"),
   });
-  const reports = [];
-  for (const { name, smoke, check } of scenarios) {
-    const errors = [];
-    const requests = [];
-    const callbackTrace = [];
+  async function checkScenario({ name, smoke, check }) {
     async function runScenario(previewServer, mode) {
+      const errors = [];
+      const requests = [];
+      const callbackTrace = [];
       const address = previewServer.httpServer.address();
       assert.ok(address && typeof address !== "string");
       const context = await browser.newContext();
+      let result;
       try {
         context.setDefaultTimeout(30_000);
         const page = await context.newPage();
@@ -349,7 +349,7 @@ try {
           window.print = () => {};
         });
         await page.goto(`http://127.0.0.1:${address.port}`);
-        return await smoke(page, {
+        result = await smoke(page, {
           sourceBase,
           tgzSha256: sha256,
           mode,
@@ -358,19 +358,22 @@ try {
       } finally {
         await context.close();
       }
+      assert.deepEqual(errors, []);
+      return { result, requests, callbackTrace };
     }
 
-    const installed = await runScenario(server, "installed-tgz");
-    const built = await runScenario(exampleServer, "built-example");
-    assert.deepEqual(errors, []);
-    reports.push({
+    const [installed, built] = await Promise.all([
+      runScenario(server, "installed-tgz"),
+      runScenario(exampleServer, "built-example"),
+    ]);
+    return {
       name,
       report: {
         sourceBase,
         commands,
-        requests,
-        callbackTrace,
-        scenarios: { installed, built },
+        requests: [...installed.requests, ...built.requests],
+        callbackTrace: [...installed.callbackTrace, ...built.callbackTrace],
+        scenarios: { installed: installed.result, built: built.result },
         sha256,
         tgz,
         consumer,
@@ -392,8 +395,9 @@ try {
         ],
         exitCode: 0,
       },
-    });
+    };
   }
+  const reports = await Promise.all(scenarios.map(checkScenario));
   assert.equal(
     execFileSync("git", ["rev-parse", "HEAD"], {
       cwd: root,

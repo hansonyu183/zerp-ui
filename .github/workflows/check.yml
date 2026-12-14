@@ -3,21 +3,45 @@ on:
   pull_request:
   push:
     branches: [main]
+permissions:
+  contents: read
+  actions: read
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Match PR release evidence
+        id: evidence
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/reuse-release.sh || echo 'No matching evidence. Running full release checks.'
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 26
-      - uses: pnpm/action-setup@v4
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: sudo apt-get install -y fonts-noto-cjk
+          cache: pnpm
+      - uses: actions/cache@v4
+        id: browser
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+      # Populate default-branch caches for subsequent PRs even on a reuse hit.
+      - if: steps.evidence.outputs.reused != 'true' || steps.browser.outputs.cache-hit != 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --only-shell chromium
       - name: Check release including model reactivity
-        run: pnpm check:release
+        if: steps.evidence.outputs.reused != 'true'
+        run: |
+          pnpm exec playwright install-deps chromium
+          sudo apt-get install -y fonts-noto-cjk
+          pnpm check:release
       - uses: actions/upload-artifact@v4
+        if: steps.evidence.outputs.reused != 'true'
         with:
           name: ui-release-evidence
           path: |
