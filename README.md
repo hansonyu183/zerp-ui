@@ -53,6 +53,8 @@ import { model } from "./consumer";
 
 命令以 `package.json` 的 scripts 为准。发行验证及原包复验使用对应版本的 Node 和 pnpm，在发行源码检出目录执行 `pnpm install --frozen-lockfile`，安装 Playwright Chromium 及其系统依赖，并安装[打印契约列出的任一种中文字体](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/docs/printing/contract.md)。CI 安装示例见 [.github/workflows/check.yml](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/.github/workflows/check.yml)。`check:release` 在干净源码提交上运行相关类型、模型、UI、lint 和格式检查，只 pack 一次，将同一 tgz 物理安装到全新消费者，核对声明、原生 Node、样式/字体、唯一宿主及公开行为；逐命令退出码和摘要记录于 `.scratch/release/<SHA>/evidence.json`。
 
+PR 并行验证独立安装包和构建示例的模型、打印及记录窗口。合入 `main` 时，工作流从同仓候选提交的成功 PR 运行读取验收报告。实际验收的 Git 树与主线一致、包摘要匹配时，主线运行摘要链接到原 PR 工件，保留原 `sourceSHA`。缺少匹配证据时执行完整检查并上传新工件。
+
 复验下载包时，按上表选择证据文件，检出其中 `sourceSHA` 对应的干净提交并准备上述依赖。将证据文件复制为 `.scratch/release/<源码SHA>/evidence.json`，再运行 `node scripts/check-release.mjs --tgz <下载包路径>`。脚本核对源码 SHA 和包摘要，复验同一份下载包，在该目录写入 `distribution-evidence.json`。
 
 UI 规范与逐条部分覆盖边界分别见[规范](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/docs/ui-preferences.md)和[验证覆盖](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.52.0/docs/ui-preferences-coverage.md)。桌面、手机布局和工作台布局验收使用 `pnpm check:ui-preferences`。发行门禁在模型主场景检查代表性桌面、手机和工作台布局。附加 UI 场景跳过重复执行，只记录实际执行的检查。所有例子使用合成数据，真实 ZERP/OIT API/E2E、部署及产品接入各自验收。
