@@ -35,11 +35,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   page: [page: number];
-  open: [
-    record: ObjectNode,
-    mode: "read" | "edit",
-    restoreFocus: () => HTMLElement | null,
-  ];
+  open: [record: ObjectNode, restoreFocus: () => HTMLElement | null];
   print: [record: ObjectNode];
   visit: [target: CollectionTarget];
 }>();
@@ -197,7 +193,7 @@ function select(action: RowAction, row: Values) {
         ? action.closest<HTMLElement>('[tabindex="0"]')
         : action;
     };
-    emit("open", source, action === "edit" ? "edit" : "read", restoreFocus);
+    emit("open", source, restoreFocus);
   } else void runOperation(source, action);
 }
 // 合计由消费者提供，只有当前页所有记录及该列成员均可读时才展示该列合计。

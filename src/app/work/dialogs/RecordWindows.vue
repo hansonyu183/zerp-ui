@@ -48,11 +48,7 @@ function locked(entry: RecordWindow) {
 }
 
 function readOnly(entry: RecordWindow) {
-  return (
-    entry.print ||
-    (!handleable(entry.record) &&
-      (entry.mode === "read" || !editable(entry.record)))
-  );
+  return entry.print || (!handleable(entry.record) && !editable(entry.record));
 }
 </script>
 

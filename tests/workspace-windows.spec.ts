@@ -89,7 +89,6 @@ it("opens an AA window directly from the workbench and confirms switching dirty 
 
   const observed = vi.fn();
   const stop = watch(() => name.value, observed, { flush: "sync" });
-  await click("编辑");
   await input("名称").setValue("未保存");
   stop();
   expect(observed.mock.calls[0]?.slice(0, 2)).toEqual([
@@ -111,7 +110,6 @@ it("opens an AA window directly from the workbench and confirms switching dirty 
   await openAA(0);
   await flushPromises();
   expect(load).toHaveBeenCalledTimes(2);
-  await click("编辑");
   await input("名称").setValue("修改后继续切换");
   await openAA(1);
   await click("继续切换");

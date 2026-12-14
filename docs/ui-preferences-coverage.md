@@ -40,7 +40,7 @@
 | UI-MOBILE-04 | [unit-vou-window](#unit-vou-window)、[package-vou-window](#package-vou-window) | 公开 App 的合成 VOU 验证移动窗口、业务区块标签、所属明细及窗口状态。真实业务字段与权限组合另行验收。 |
 | UI-ACTION-01 | [unit-actions](#unit-actions)、[unit-mobile-action-overflow](#unit-mobile-action-overflow) | 操作可用性、手机详情主操作与更多入口有代表性证据；图标语义及各类宽度和流程组合未穷举。 |
 | UI-ACTION-02 | [unit-actions](#unit-actions)、[package-layout](#package-layout) | 手机短文字已验，桌面图标及hover/focus hint尚未完整验证。 |
-| UI-ACTION-03 | [unit-actions](#unit-actions)、[unit-review](#unit-review)、[package-readonly-reference-feedback](#package-readonly-reference-feedback)、[package-save-qualification](#package-save-qualification)、[package-auth-alignment](#package-auth-alignment)、[unit-auth-session-actions](#unit-auth-session-actions)、[unit-available-operations](#unit-available-operations)、[unit-operation-pending](#unit-operation-pending)、[unit-reference-sync-load](#unit-reference-sync-load) | 覆盖代表性撤权、禁用、查询及保存的运行中互斥、按回调返回值呈现忙碌、匿名登录操作。互斥覆盖未穷举全部后端回调。 |
+| UI-ACTION-03 | [unit-actions](#unit-actions)、[unit-review](#unit-review)、[package-readonly-reference-feedback](#package-readonly-reference-feedback)、[package-save-qualification](#package-save-qualification)、[package-auth-alignment](#package-auth-alignment)、[unit-auth-session-actions](#unit-auth-session-actions)、[unit-available-operations](#unit-available-operations)、[unit-operation-pending](#unit-operation-pending)、[unit-reference-sync-load](#unit-reference-sync-load)、[unit-direct-edit](#unit-direct-edit) | 覆盖代表性撤权、禁用、查询及保存的运行中互斥、按回调返回值呈现忙碌、匿名登录操作。互斥覆盖未穷举全部后端回调。 |
 | UI-ACTION-04 | 无自动断言 | 新增各入口、标题与成功提示的一致性，以及其他动作文案尚无统一断言。 |
 | UI-ACTION-05 | [unit-voucher-undo](#unit-voucher-undo)、[unit-vou-window](#unit-vou-window)、[package-vou-window](#package-vou-window) | 合成 VOU 验证上下级窗口、恢复与关闭、撤销及标题图标单排。真实单据流程和权限组合另行验收。 |
 | UI-FORM-01 | [unit-model](#unit-model)、[unit-review](#unit-review)、[package-mobile-readonly-values](#package-mobile-readonly-values)、[unit-display-label](#unit-display-label)、[package-vou-window](#package-vou-window) | 直接编辑、复杂结构和手机只读长值有代表用例；查看、新增与编辑的完整字段顺序组合未穷举。 |
@@ -218,6 +218,12 @@
 [tests/list-preferences.spec.ts](../tests/list-preferences.spec.ts) · source/public-entry
 
 定位：`opens detail over retained conditions`。第二操作列、覆盖式编辑、保留条件和页码。
+
+### unit-direct-edit
+
+[tests/app-direct.spec.ts](../tests/app-direct.spec.ts) · source/public-entry
+
+定位：`enables editing directly`。查看中的对象获准编辑后可直接修改保存。
 
 ### unit-actions
 

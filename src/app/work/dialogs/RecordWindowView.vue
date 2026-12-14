@@ -49,8 +49,11 @@ const closeBlocked = computed(
   () => props.blocked || props.windows.managementLocked(props.entry),
 );
 const busy = computed(() => props.locked || closeBlocked.value);
-const sourceAvailable = computed(
-  () => available(record.value, "update") && !record.value.readOnly,
+const editing = computed(
+  () =>
+    !props.readOnly &&
+    !record.value.readOnly &&
+    !!record.value.operations.update,
 );
 const children = computed(
   () =>
@@ -134,23 +137,9 @@ async function create(child?: VoucherChild) {
         :disabled="busy || !windows.adjacent(entry, 1)"
         @click="windows.move(entry, 1)"
       />
-      <VBtn
-        v-if="
-          !mobileVoucher &&
-          entry.mode === 'read' &&
-          !locked &&
-          available(record, 'update')
-        "
-        icon="mdi-pencil-outline"
-        variant="text"
-        aria-label="编辑"
-        @click="windows.beginEdit(entry)"
-      />
+
       <TemplatePrint
-        v-if="
-          mobileVoucher ||
-          (!locked && entry.collection.draft !== record && readOnly)
-        "
+        v-if="mobileVoucher || (!locked && entry.collection.draft !== record)"
         :key="entry.printKey"
         :collection="entry.collection"
         :record="record"
@@ -187,17 +176,9 @@ async function create(child?: VoucherChild) {
           @click="create()"
           >新增</VBtn
         >
+
         <VBtn
-          v-if="entry.mode === 'read' && sourceAvailable"
-          variant="text"
-          :disabled="busy"
-          @click="windows.beginEdit(entry)"
-          >编辑</VBtn
-        >
-        <VBtn
-          v-if="
-            entry.mode === 'edit' && available(record, 'update') && !readOnly
-          "
+          v-if="editing && available(record, 'update')"
           variant="outlined"
           :disabled="busy"
           @click="windows.save(entry, record)"
@@ -258,7 +239,7 @@ async function create(child?: VoucherChild) {
         class="zerp-record-footer"
         :node="record"
         :read-only="readOnly"
-        :editing="entry.mode === 'edit'"
+        :editing="editing"
         allow-voucher-record-actions
         :save="(node) => windows.save(entry, node)"
       />
@@ -266,7 +247,7 @@ async function create(child?: VoucherChild) {
     <template #feedback
       ><ModelFeedback
         :target="record"
-        :blocked="entry.mode === 'edit' && !available(record, 'update')"
+        :blocked="editing && !available(record, 'update')"
     /></template>
   </RecordDialog>
 </template>

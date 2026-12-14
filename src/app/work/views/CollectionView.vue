@@ -43,11 +43,10 @@ const actions = computed(() => {
 const pending = computed(() => isPending(props.collection));
 function openDetail(
   record: ObjectNode,
-  mode: "read" | "edit",
   focus?: () => HTMLElement | null,
   print = false,
 ) {
-  emit("open", { collection: props.collection, record, mode, focus, print });
+  emit("open", { collection: props.collection, record, focus, print });
 }
 async function action(name: string) {
   const node = props.collection;
@@ -57,9 +56,7 @@ async function action(name: string) {
   }
   const focus = document.activeElement;
   if ((await runOperation(node, name)) && node.draft)
-    openDetail(node.draft, "edit", () =>
-      focus instanceof HTMLElement ? focus : null,
-    );
+    openDetail(node.draft, () => (focus instanceof HTMLElement ? focus : null));
 }
 const queryAvailable = computed(
   () =>
@@ -184,7 +181,7 @@ onBeforeUnmount(() => {
           collection.draft !== collection.selected &&
           nodeReadable(collection.draft)
         "
-        @click="openDetail(collection.draft, 'edit')"
+        @click="openDetail(collection.draft)"
         >继续编辑</VBtn
       >
     </div>
@@ -195,7 +192,7 @@ onBeforeUnmount(() => {
       @page="readPage($event)"
       @open="openDetail"
       @visit="emit('visit', $event)"
-      @print="openDetail($event, 'read', undefined, true)"
+      @print="openDetail($event, undefined, true)"
     />
   </section>
 </template>
