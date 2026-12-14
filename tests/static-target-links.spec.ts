@@ -270,7 +270,7 @@ it("dispatches app URLs to page navigation or existing record windows", async ()
   expect(row.load).toHaveBeenCalledExactlyOnceWith("560009");
   expect(voucher.load).not.toHaveBeenCalled();
   expect(voucher.items).toHaveLength(0);
-  await click("编辑");
+  expect(input("单据名称").element.readOnly).toBe(false);
   await input("单据名称").setValue("未保存");
   expect(wrapper.vm.openUrl("/app/AB?id=560010")).toBe(true);
   await flushPromises();

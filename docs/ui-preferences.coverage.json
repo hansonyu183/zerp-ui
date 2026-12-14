@@ -139,6 +139,12 @@
       "surface": "source/public-entry",
       "assertion": "第二操作列、覆盖式编辑、保留条件和页码"
     },
+    "unit-direct-edit": {
+      "file": "tests/app-direct.spec.ts",
+      "anchor": "enables editing directly",
+      "surface": "source/public-entry",
+      "assertion": "查看中的对象获准编辑后可直接修改保存"
+    },
     "unit-actions": {
       "file": "tests/list-preferences.spec.ts",
       "anchor": "puts row actions in the second column",
@@ -647,10 +653,11 @@
         "unit-auth-session-actions",
         "unit-available-operations",
         "unit-operation-pending",
-        "unit-reference-sync-load"
+        "unit-reference-sync-load",
+        "unit-direct-edit"
       ],
       "remaining": "覆盖代表性撤权、禁用、查询及保存的运行中互斥、按回调返回值呈现忙碌、匿名登录操作。互斥覆盖未穷举全部后端回调。",
-      "requirementSha256": "58568b4f989c003d4387e66e6ef8672074aa847b4aedd389b52b4ac52ca38c18"
+      "requirementSha256": "29ffa40110f4d10a16b2f877f95709b8f4cdf715482e9afa48957ae05b6068c6"
     },
     {
       "id": "UI-ACTION-04",

@@ -255,7 +255,6 @@ function openRecordTarget(
   return windows.open({
     collection,
     record: reactive(record),
-    mode: "read",
     resolvedId,
     focus: () => (trigger instanceof HTMLElement ? trigger : null),
   });

@@ -434,3 +434,22 @@ it("keeps save availability explicit even when the record has a different warnin
   expect(dialog?.textContent).toContain("当前无法保存。");
   expect(dialog?.textContent).toContain("另一项业务提醒");
 });
+
+it("enables editing directly when a viewed record becomes writable", async () => {
+  const { model, record } = fixture();
+  const update = record.operations.update!;
+  delete record.operations.update;
+  record.readOnly = true;
+  wrapper = await render(model);
+  await click("查看");
+  const dialog = document.querySelector('[role="dialog"]')!;
+  expect(dialog.textContent).not.toContain("当前无法保存。");
+  record.readOnly = false;
+  record.operations.update = update;
+  await flushPromises();
+  expect(dialog.querySelector('[aria-label="编辑"]')).toBeNull();
+  expect(input("名称").element.readOnly).toBe(false);
+  await input("名称").setValue("changed");
+  await click("保存");
+  expect(update.run).toHaveBeenCalledTimes(1);
+});

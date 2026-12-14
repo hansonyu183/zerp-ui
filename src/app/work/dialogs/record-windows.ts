@@ -23,7 +23,6 @@ import { edited, recordValues, updateBaseline } from "./record-values";
 export type RecordRequest = {
   collection: ListCollection;
   record: ObjectNode;
-  mode: "read" | "edit";
   focus?: () => HTMLElement | null;
   print?: boolean;
   resolvedId?: string;
@@ -124,7 +123,6 @@ export function useRecordWindows() {
     ) {
       activate(existing);
       if (existing.saving) return true;
-      if (request.mode === "edit") existing.mode = "edit";
       existing.print = request.print;
       if (request.print) existing.printKey++;
       return true;
@@ -234,7 +232,6 @@ export function useRecordWindows() {
       open({
         collection: entry.collection,
         record,
-        mode: entry.mode,
         focus: entry.focus,
         parent: entry.parent,
       });
@@ -295,7 +292,6 @@ export function useRecordWindows() {
     open({
       collection,
       record,
-      mode: "edit",
       parent: child ? entry : entry.parent,
       focus: child ? () => trigger ?? null : entry.focus,
     });
@@ -306,10 +302,6 @@ export function useRecordWindows() {
     if (!accepted || !pending) return;
     if (pending.kind === "switch") open(pending.request, true);
     else if (!managementLocked(pending.entry)) close(pending.entry);
-  }
-  function beginEdit(entry: RecordWindow) {
-    entry.mode = "edit";
-    entry.print = false;
   }
   async function save(entry: RecordWindow, node: ObjectNode) {
     const baseline = entry.baseline;
@@ -348,7 +340,6 @@ export function useRecordWindows() {
       );
       if (result && windows.get(entry.type) === entry) {
         entry.baseline = updateBaseline(entry.record, baseline, node);
-        if (adoptedReadOnly()) entry.mode = "read";
       }
     } finally {
       entry.saving = false;
@@ -369,7 +360,6 @@ export function useRecordWindows() {
     requestClose,
     resolveConfirmation,
     save,
-    beginEdit,
     retry,
     open,
   };
