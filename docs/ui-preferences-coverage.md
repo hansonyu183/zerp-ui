@@ -53,7 +53,7 @@
 | UI-FORM-08 | [unit-model](#unit-model)、[unit-reactivity](#unit-reactivity)、[unit-overlay](#unit-overlay) | 普通输入和未知结果限制有代表性断言。记录窗口直接写入和确认切换由 UI-FORM-10 的公开入口用例覆盖。 |
 | UI-FORM-09 | [unit-record-loading](#unit-record-loading) | 永久断言覆盖合成编辑弹窗的读取和保存；真实消费者接入另验收。 |
 | UI-FORM-10 | [unit-workspace-windows](#unit-workspace-windows)、[unit-vou-window](#unit-vou-window)、[package-vou-window](#package-vou-window)、[package-object-window](#package-object-window) | 公开 App 验证状态栏收起与恢复、关闭确认、上下级窗口、两端的前后项入口和手机窗口切换。真实消费者的权限与会话联动另行验收。 |
-| UI-FORM-11 | [package-voucher-dates](#package-voucher-dates)、[package-vou-window](#package-vou-window) | 合成单据明细覆盖桌面和手机日期选择。查询条件、普通对象的日期显示及表格空字符串留白未在本条单独验证，真实消费者字段格式及设备日历另行验收。 |
+| UI-FORM-11 | [unit-calendar-language](#unit-calendar-language)、[package-voucher-dates](#package-voucher-dates)、[package-vou-window](#package-vou-window) | 合成单据明细覆盖桌面和手机日期选择。查询条件的日期显示及表格空字符串留白未在本条单独验证，真实消费者字段格式及设备日历另行验收。 |
 | UI-FORM-12 | [package-typed-fields](#package-typed-fields) | 合成模型验证人民币和美元金额及精确值。其他币种、浏览器语言和真实业务写回另验。 |
 | UI-FORM-13 | [package-vou-window](#package-vou-window) | 公开 App 以合成模型验证按单位提供的数量合计。真实业务汇总结果另行验收。 |
 | UI-FORM-14 | [unit-value-scale](#unit-value-scale)、[package-value-scale](#package-value-scale) | 覆盖合成对象列表与表单、独立安装移动单据窗口，打印沿用相同格式入口。真实消费者及 API 另验。 |
@@ -458,6 +458,12 @@
 [scripts/direct-model-smoke.mjs](../scripts/direct-model-smoke.mjs) · 独立安装浏览器
 
 定位：`zerp-candidate-heading`。验证合成单据金额及固定选项、多列、级联、远程检索、关联打开。
+
+### unit-calendar-language
+
+[tests/editor-direct.spec.ts](../tests/editor-direct.spec.ts) · source/public-entry
+
+定位：`localizes the calendar without changing compact dates`。日历随浏览器语言切换中英文，紧凑日期和模型值保持不变。
 
 ### package-voucher-dates
 

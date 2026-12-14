@@ -379,6 +379,12 @@
       "surface": "独立安装浏览器",
       "assertion": "验证合成单据金额及固定选项、多列、级联、远程检索、关联打开"
     },
+    "unit-calendar-language": {
+      "file": "tests/editor-direct.spec.ts",
+      "anchor": "localizes the calendar without changing compact dates",
+      "surface": "source/public-entry",
+      "assertion": "日历随浏览器语言切换中英文，紧凑日期和模型值保持不变"
+    },
     "package-voucher-dates": {
       "surface": "独立安装浏览器",
       "file": "scripts/direct-model-smoke.mjs",
@@ -778,9 +784,13 @@
     },
     {
       "id": "UI-FORM-11",
-      "checks": ["package-voucher-dates", "package-vou-window"],
-      "remaining": "合成单据明细覆盖桌面和手机日期选择。查询条件、普通对象的日期显示及表格空字符串留白未在本条单独验证，真实消费者字段格式及设备日历另行验收。",
-      "requirementSha256": "90723fef666b079bbae577b24b176ef092c6889b1027cee8f0c42e76e99daa47"
+      "checks": [
+        "unit-calendar-language",
+        "package-voucher-dates",
+        "package-vou-window"
+      ],
+      "remaining": "合成单据明细覆盖桌面和手机日期选择。查询条件的日期显示及表格空字符串留白未在本条单独验证，真实消费者字段格式及设备日历另行验收。",
+      "requirementSha256": "d76528ca9f8db72a64b5582a0b4cdd037a259b5350f8d99b68dc1a9c1b621232"
     },
     {
       "id": "UI-FORM-12",
