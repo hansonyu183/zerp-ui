@@ -766,7 +766,11 @@ it("opens a requested row print after its pending read and does not reopen a clo
       },
     ],
   };
+  row.businessType = undefined;
   const wrapper = await show(model);
+  expect(wrapper.find('button[aria-label="打印"]').exists()).toBe(false);
+  collection.items[0]!.businessType = "正式记录";
+  await flushPromises();
   await wrapper.get('button[aria-label="打印"]').trigger("click");
   await flushPromises();
   expect(row.load).toHaveBeenCalledTimes(1);

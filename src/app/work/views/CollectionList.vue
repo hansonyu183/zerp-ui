@@ -117,6 +117,7 @@ function rowViewAction(source: ObjectNode) {
 function canPrintRow(source: ObjectNode) {
   return (
     !!props.node.itemPrintTemple &&
+    !!source.businessType &&
     source.identity !== null &&
     source.printable &&
     nodeReadable(props.node)
