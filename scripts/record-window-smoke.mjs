@@ -61,10 +61,10 @@ export async function recordWindowSmoke(page) {
   await expect(button(footer, "保存")).toBeInViewport();
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await settleLayout(page);
-  const grip = await dialog.locator(".zerp-record-dialog__title").boundingBox();
+  const title = dialog.locator(".zerp-record-dialog__title");
+  await title.hover({ position: { x: 8, y: 8 } });
+  const grip = await title.boundingBox();
   const initialBox = await card.boundingBox();
-  await page.mouse.move(grip.x + 8, grip.y + 8);
   await page.mouse.down();
   await page.mouse.move(grip.x + 8, grip.y + 38);
   await page.mouse.up();
@@ -217,9 +217,7 @@ export async function recordWindowSmoke(page) {
   const statusBox = await status.boundingBox();
   const bottomBox = await bottomBar.boundingBox();
   expect(toggleBox.x - bottomBox.x).toBeLessThan(24);
-  expect(
-    bottomBox.x + bottomBox.width - statusBox.x - statusBox.width,
-  ).toBeLessThan(24);
+  expect(statusBox.x).toBeCloseTo(toggleBox.x + toggleBox.width, 0);
   expect(bottomBox.height).toBeCloseTo((await topBar.boundingBox()).height, 0);
   await expect
     .poll(() =>

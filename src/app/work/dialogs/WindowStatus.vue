@@ -65,7 +65,7 @@ watch(foreground, (entry, previous) => {
 <template>
   <VMenu
     v-model="open"
-    location="top end"
+    location="top start"
     :close-on-content-click="false"
     :transition="false"
   >

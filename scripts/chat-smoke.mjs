@@ -9,8 +9,6 @@ export async function chatSmoke(page) {
   await expect(frame).toHaveCount(0);
   await page.evaluate(() => window.chatExample.login("first"));
   await expect.poll(calls).toEqual(["attach 1"]);
-  for (const name of ["切换导航", "窗口"])
-    await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   await expect(button.locator(".v-badge__badge")).toBeHidden();
   await page.evaluate(() => window.chatExample.update("1", "ready", 3));
   await expect(button.getByText("3")).toBeVisible();
@@ -21,23 +19,47 @@ export async function chatSmoke(page) {
   const panel = page.getByRole("region", { name: "聊天" });
   async function bounds(width) {
     await page.setViewportSize({ width, height: 900 });
+    const footer = page.locator(".zerp-status-bar");
+    const topBar = page.locator(".v-app-bar");
     await expect
       .poll(async () => {
         const box = await panel.boundingBox();
-        const top = await page.locator(".v-app-bar").boundingBox();
-        const bottom = await page.locator(".zerp-status-bar").boundingBox();
+        const top = await topBar.boundingBox();
+        const bottom = await footer.boundingBox();
         return (
           box.y === top.y + top.height &&
           box.y + box.height === bottom.y &&
           box.x + box.width === width &&
+          bottom.width === width &&
           (width === 390 ? box.x === 0 : box.x > 0)
         );
       })
       .toBe(true);
+    const nav = await footer
+      .getByRole("button", { name: "切换导航" })
+      .boundingBox();
+    const windows = await footer
+      .getByRole("button", { name: "窗口" })
+      .boundingBox();
+    const chat = await button.boundingBox();
+    expect(windows.x).toBeCloseTo(nav.x + nav.width, 0);
+    expect(width - chat.x - chat.width).toBeLessThan(24);
+    await expect(panel).toHaveCSS(
+      "border-inline-start-width",
+      width === 390 ? "0px" : "1px",
+    );
+    await expect(frame).toHaveCSS("border-width", "0px");
+    await expect(topBar).toHaveCSS(
+      "box-shadow",
+      (
+        await footer.evaluate((el) => getComputedStyle(el).boxShadow)
+      ).replaceAll(" -", " "),
+    );
   }
   await bounds(1440);
   await button.click();
   await expect(frame).toBeHidden();
+  expect(await frame.evaluate((el) => el.clientHeight)).toBeGreaterThan(0);
   await page.evaluate(() => window.chatExample.update("1", "ready", 7));
   await expect(button.getByText("7")).toBeVisible();
   await page.getByRole("link", { name: "管理常用报表" }).click();
