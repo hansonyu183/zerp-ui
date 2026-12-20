@@ -128,6 +128,10 @@ export async function directModelSmoke(page) {
       .fill("synthetic-only");
     await page.getByRole("button", { name: "登录", exact: true }).click();
     await workbenchPresentationSmoke(page);
+    await expect(
+      page.getByRole("button", { name: "聊天", exact: true }),
+    ).toHaveCount(0);
+    await expect(page.locator("iframe[title=聊天]")).toHaveCount(0);
     assert.equal(
       callbacks.filter((name) => name === "workbench.load").length,
       1,

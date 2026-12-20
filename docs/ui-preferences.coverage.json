@@ -1,6 +1,12 @@
 {
   "issue": "https://github.com/hansonyu183/zerp-ui/issues/159",
   "checks": {
+    "package-chat": {
+      "file": "scripts/chat-smoke.mjs",
+      "anchor": "export async function chatSmoke",
+      "surface": "installed-tgz / built example",
+      "assertion": "聊天入口、角标、两栏间几何、跨页保留、故障重试和实例隔离"
+    },
     "unit-interaction-notice": {
       "file": "tests/static-interactions.spec.ts",
       "anchor": "shares the latest three-second notice with script messages",
@@ -521,6 +527,7 @@
     {
       "id": "UI-SHELL-01",
       "checks": [
+        "package-chat",
         "package-layout",
         "package-application-alignment",
         "package-object-window"
@@ -531,12 +538,13 @@
     {
       "id": "UI-SHELL-02",
       "checks": [
+        "package-chat",
         "unit-home-link",
         "package-object-window",
         "package-navigation-drawer"
       ],
       "remaining": "品牌首页、底栏左右入口、导航和窗口图标主题色及窄窗口关闭导航后的焦点有断言。顶栏完整子项顺序与品牌内容尚未逐项检查。",
-      "requirementSha256": "ca999f72e1efe5fc8d2237426e4ff904de0f73564733bcd5ce2ffc373f8fcecd"
+      "requirementSha256": "82d75862f864d1f58b00a66a3c6839723f72605be64c1eb8f299dd37d5eb12da"
     },
     {
       "id": "UI-SHELL-03",

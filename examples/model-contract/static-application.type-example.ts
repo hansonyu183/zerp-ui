@@ -4,6 +4,7 @@
  */
 import {
   BusinessModel,
+  Chat,
   Category,
   DateField,
   DateTimeField,
@@ -24,6 +25,7 @@ import {
 import { reactive } from "vue";
 
 // 消费者实现这些回调；模型构造不调用回调、不读取服务端 schema。
+declare const chatAdapter: Pick<Chat, "attach" | "detach" | "retry">;
 declare function signIn(): Promise<void>;
 declare function signOut(): Promise<void>;
 declare function changePassword(): Promise<void>;
@@ -751,6 +753,13 @@ export const model: BusinessModel = reactive(
     },
     session: { state: "anonymous", owner: null },
     work: {
+      chat: new Chat({
+        ...chatAdapter,
+        src: "https://chat.example.org/embed",
+        instanceId: null,
+        status: "connecting",
+        unread: 0,
+      }),
       members: [
         new Category({
           key: "masters",

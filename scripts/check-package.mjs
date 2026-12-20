@@ -17,6 +17,7 @@ import assert from "node:assert/strict";
 import { chromium, webkit } from "@playwright/test";
 import { applicationAlignmentSmoke } from "./application-alignment-smoke.mjs";
 import { authAlignmentSmoke } from "./auth-alignment-smoke.mjs";
+import { chatSmoke } from "./chat-smoke.mjs";
 import { directModelSmoke } from "./direct-model-smoke.mjs";
 import { uiPreferencesSmoke } from "./ui-preferences-smoke.mjs";
 import { recordWindowSmoke } from "./record-window-smoke.mjs";
@@ -31,7 +32,7 @@ async function modelSmoke(page) {
     layout: false,
     workbench: false,
   });
-  return { ...model, alignment, preferences };
+  return { ...model, alignment, preferences, chat: await chatSmoke(page) };
 }
 
 const modelScenario = {

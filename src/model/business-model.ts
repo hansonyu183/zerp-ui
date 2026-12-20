@@ -603,6 +603,17 @@ export interface Workbench {
 
 export type Collection = ListCollection | Workbench;
 
+export interface Chat {
+  readonly [nodeType]: "chat";
+  instanceId: string | null;
+  src: string;
+  unread: number;
+  status: "connecting" | "ready" | "unavailable";
+  attach(instanceId: string, frame: Window): void;
+  detach(instanceId: string): void;
+  retry(instanceId: string): void;
+}
+
 /** 登录前整体传入；登录、退出、再次登录保持同一响应式根对象。 */
 export interface BusinessModel {
   readonly [nodeType]: "application";
@@ -631,6 +642,7 @@ export interface BusinessModel {
     /** 栏目和领域生成侧栏；直属集合可直接定位，不生成菜单项。 */
     members: (Category | DomainGroup | ListCollection)[];
     workbench?: Workbench;
+    chat?: Chat;
     account: {
       label: string;
       profile: ObjectNode;
@@ -684,6 +696,7 @@ export const Workbench = nodeConstructor<Workbench>("workbench");
 export const DomainGroup = nodeConstructor<DomainGroup>("domain");
 export const DomainSection = nodeConstructor<DomainSection>("section");
 export const Category = nodeConstructor<Category>("category");
+export const Chat = nodeConstructor<Chat>("chat");
 export const BusinessModel = nodeConstructor<BusinessModel>("application");
 export const ObjectNode = nodeConstructor<StandardObject, "family">("object", {
   family: "standard",

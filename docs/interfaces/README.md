@@ -18,6 +18,14 @@
 
 从旧版升级所需的模型及回调调整见[迁移清单](static-migration.md)。
 
+### 常驻聊天
+
+按 [#222](https://github.com/hansonyu183/zerp-ui/issues/222)，在登录前从 `@zerp/ui/model` 导入 `Chat`，用 `new Chat(...)` 定义可选的 `work.chat`。消费者提供受信且无凭证的 `src`，为每次挂载生成唯一的 `instanceId`，维护 `status` 和非负整数 `unread`。无节点、实例为 null、匿名或强制改密时不加载。
+
+- 有效工作区无需点开就加载 iframe。每次 load 调用 `attach(instanceId, frame)`，其中 frame 是 contentWindow。消费者校验来源、窗口及实例，处理握手、订阅与迟到事件。页面重载时废弃旧握手并换新实例。
+- 仅 `ready` 显示内容和非零角标。`connecting` 遮蔽内容，`unavailable` 提供重试。消费者在 `retry(instanceId)` 中重置状态并换新实例。
+- 底栏聊天按钮切换侧窗，手机占满两栏间区域。收起、切页和调整尺寸保留原 frame。切换身份、撤权、登出或卸载时移除旧 frame，对已 attach 的实例调用一次 `detach(instanceId)`。消费者按 id 释放订阅并清理旧数据，不得覆盖新实例。同一根模型可以再次登录。
+
 ## 领域、对象与集合
 
 `ObjectNode` 构造普通对象，`VOU` 构造单据。构造器提供各自的 `family` 识别值。`ListCollection` 承载独立查询、权限和保存边界。公开类型 `Collection` 包含 `ListCollection` 和首页 `Workbench`。栏目、分类与领域组织业务入口。

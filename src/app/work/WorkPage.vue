@@ -33,6 +33,7 @@ import {
   routedCollection,
   targetHref,
 } from "./work-router";
+import WorkChat from "./WorkChat.vue";
 import WindowStatus from "./dialogs/WindowStatus.vue";
 import RecordWindows from "./dialogs/RecordWindows.vue";
 import { useRecordWindows, type RecordRequest } from "./dialogs/record-windows";
@@ -397,6 +398,17 @@ watch(
       <RecordWindows :windows="windows" @visit="visitTarget" />
     </template>
     <template #status>
+      <WorkChat
+        v-if="
+          sessionState === 'ready' &&
+          model.chat &&
+          model.chat.instanceId !== null
+        "
+        :key="sessionVersion"
+        :chat="model.chat"
+        :instance-id="model.chat.instanceId"
+        :blocked="!!windows.confirm.value"
+      />
       <WindowStatus :windows="windows" />
     </template>
     <ModelFeedback @visit="visitTarget" />
