@@ -84,7 +84,7 @@ function preset(value: ThemeChoice["preset"]) {
               size="default"
               aria-label="主题预设"
               title="主题预设"
-              ><span class="zerp-ui-icon" aria-hidden="true"
+              ><span class="zerp-ui-icon text-primary" aria-hidden="true"
                 >&#xF050E;</span
               ></VBtn
             ></template
@@ -113,7 +113,7 @@ function preset(value: ThemeChoice["preset"]) {
               mode: theme.mode === 'light' ? 'dark' : 'light',
             })
           "
-          ><span class="zerp-ui-icon" aria-hidden="true">{{
+          ><span class="zerp-ui-icon text-primary" aria-hidden="true">{{
             theme.mode === "light" ? "\u{F0594}" : "\u{F0599}"
           }}</span></VBtn
         >

@@ -217,9 +217,7 @@ export async function recordWindowSmoke(page) {
   const statusBox = await status.boundingBox();
   const bottomBox = await bottomBar.boundingBox();
   expect(toggleBox.x - bottomBox.x).toBeLessThan(24);
-  expect(
-    bottomBox.x + bottomBox.width - statusBox.x - statusBox.width,
-  ).toBeLessThan(24);
+  expect(statusBox.x).toBeCloseTo(toggleBox.x + toggleBox.width, 0);
   expect(bottomBox.height).toBeCloseTo((await topBar.boundingBox()).height, 0);
   await expect
     .poll(() =>

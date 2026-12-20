@@ -40,6 +40,7 @@ function detach(frame: VNode) {
     @vue:before-unmount="hide"
     icon
     variant="text"
+    class="ms-auto"
     aria-label="聊天"
     :aria-expanded="open"
     :aria-description="unread ? unread + ' 条未读' : undefined"
@@ -51,13 +52,13 @@ function detach(frame: VNode) {
   </VBtn>
   <Teleport v-if="area" :to="area">
     <VSheet
-      v-show="open"
+      :style="{ visibility: open ? 'visible' : 'hidden' }"
       role="region"
       aria-label="聊天"
       class="zerp-chat"
-      :inert="blocked || undefined"
+      :inert="!open || blocked || undefined"
       :width="mobile ? '100%' : 'min(28rem, 100%)'"
-      elevation="6"
+      :border="mobile ? false : 's'"
     >
       <iframe
         v-show="ready"

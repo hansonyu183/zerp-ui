@@ -25,7 +25,7 @@
 | UI-THEME-05 | [package-layout](#package-layout) | 覆盖表格12px及手机编辑输入16px；正文、菜单、导航、反馈及认证品牌字号与其他标题尚未逐类验证。 |
 | UI-THEME-06 | [package-layout](#package-layout)、[package-auth-alignment](#package-auth-alignment)、[package-mobile-detail-close](#package-mobile-detail-close)、[package-related-navigation](#package-related-navigation) | 覆盖代表性桌面动作、48px 顶栏、手机登录触控、认证与业务内容区留白、390px 客户工具栏同排、详情关闭和关联链接。登录卡片阴影、不同字段数量及窄屏换行情形另核对。 |
 | UI-SHELL-01 | [package-chat](#package-chat)、[package-layout](#package-layout)、[package-application-alignment](#package-application-alignment)、[package-object-window](#package-object-window) | 合成对象窗口验证固定顶底栏、对齐高度和短视口，另覆盖工作台空窗口状态。真实设备的软键盘及宿主嵌入组合另行验收。 |
-| UI-SHELL-02 | [package-chat](#package-chat)、[unit-home-link](#unit-home-link)、[package-object-window](#package-object-window)、[package-navigation-drawer](#package-navigation-drawer) | 品牌首页、底栏左右入口、导航和窗口图标主题色及窄窗口关闭导航后的焦点有断言。顶栏完整子项顺序与品牌内容尚未逐项检查。 |
+| UI-SHELL-02 | [package-chat](#package-chat)、[unit-home-link](#unit-home-link)、[package-object-window](#package-object-window)、[package-navigation-drawer](#package-navigation-drawer) | 品牌首页、窗口紧随导航、聊天靠右、导航和窗口图标主题色及窄窗口关闭导航后的焦点有断言。顶栏完整子项顺序与品牌内容尚未逐项检查。 |
 | UI-SHELL-03 | [unit-shell](#unit-shell)、[package-application-alignment](#package-application-alignment) | 慢页面读取期间账户菜单可达有断言，独立安装场景覆盖账户菜单及账户设置页面边界。窄屏文字收起尚未定向检查。 |
 | UI-SHELL-04 | [package-related-navigation](#package-related-navigation) | 核对代表性关联目的集合的可见标题；所有导航目标和业务名称重复仍需按路径审查。 |
 | UI-SHELL-05 | [package-vou-window](#package-vou-window)、[package-feedback](#package-feedback)、[package-full](#package-full)、[package-reference-feedback](#package-reference-feedback)、[package-field-alignment](#package-field-alignment)、[package-query-states](#package-query-states)、[package-save-qualification](#package-save-qualification) | 覆盖代表性保存、查询失败和长引用错误的布局、去重、正文可操作及重试；所有字段和反馈组合未穷举。 |
@@ -85,7 +85,7 @@
 
 [scripts/chat-smoke.mjs](../scripts/chat-smoke.mjs) · installed-tgz / built example
 
-定位：`export async function chatSmoke`。聊天入口、角标、两栏间几何、跨页保留、故障重试和实例隔离。
+定位：`export async function chatSmoke`。底栏顺序、角标、两栏阴影、聊天分隔线及两栏间几何、跨页保留、故障重试和实例隔离。
 
 ### unit-interaction-notice
 
@@ -511,7 +511,7 @@
 
 [scripts/record-window-smoke.mjs](../scripts/record-window-smoke.mjs) · installed-tgz/public-entry
 
-定位：`shared-object-record-window-and-status-popup`。普通对象复用窗口、核对两栏间视口和正文滚动、拖动、工作台底栏高度、左右入口及导航和窗口图标主题色、窗口弹出恢复、未保存关闭确认、焦点恢复、桌面同页分组与明细、键盘目录定位、窗口缩小时的正文滚动及两端切换保留输入和区块状态。
+定位：`shared-object-record-window-and-status-popup`。普通对象复用窗口、核对两栏间视口和正文滚动、拖动、工作台底栏高度、左侧相邻入口及导航和窗口图标主题色、窗口弹出恢复、未保存关闭确认、焦点恢复、桌面同页分组与明细、键盘目录定位、窗口缩小时的正文滚动及两端切换保留输入和区块状态。
 
 ### unit-display-label
 

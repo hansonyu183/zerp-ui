@@ -5,7 +5,7 @@
       "file": "scripts/chat-smoke.mjs",
       "anchor": "export async function chatSmoke",
       "surface": "installed-tgz / built example",
-      "assertion": "聊天入口、角标、两栏间几何、跨页保留、故障重试和实例隔离"
+      "assertion": "底栏顺序、角标、两栏阴影、聊天分隔线及两栏间几何、跨页保留、故障重试和实例隔离"
     },
     "unit-interaction-notice": {
       "file": "tests/static-interactions.spec.ts",
@@ -431,7 +431,7 @@
       "file": "scripts/record-window-smoke.mjs",
       "anchor": "shared-object-record-window-and-status-popup",
       "surface": "installed-tgz/public-entry",
-      "assertion": "普通对象复用窗口、核对两栏间视口和正文滚动、拖动、工作台底栏高度、左右入口及导航和窗口图标主题色、窗口弹出恢复、未保存关闭确认、焦点恢复、桌面同页分组与明细、键盘目录定位、窗口缩小时的正文滚动及两端切换保留输入和区块状态"
+      "assertion": "普通对象复用窗口、核对两栏间视口和正文滚动、拖动、工作台底栏高度、左侧相邻入口及导航和窗口图标主题色、窗口弹出恢复、未保存关闭确认、焦点恢复、桌面同页分组与明细、键盘目录定位、窗口缩小时的正文滚动及两端切换保留输入和区块状态"
     },
     "unit-display-label": {
       "file": "tests/static-fields.spec.ts",
@@ -533,7 +533,7 @@
         "package-object-window"
       ],
       "remaining": "合成对象窗口验证固定顶底栏、对齐高度和短视口，另覆盖工作台空窗口状态。真实设备的软键盘及宿主嵌入组合另行验收。",
-      "requirementSha256": "d757c2e00d2bdbcd44d0adefb62ae7b95d71ab2d97589f47ba173df78699a1f5"
+      "requirementSha256": "984a2527c747a70d1617088e40109b72a3aaec095d0a7df7ba5b03506b62af8a"
     },
     {
       "id": "UI-SHELL-02",
@@ -543,8 +543,8 @@
         "package-object-window",
         "package-navigation-drawer"
       ],
-      "remaining": "品牌首页、底栏左右入口、导航和窗口图标主题色及窄窗口关闭导航后的焦点有断言。顶栏完整子项顺序与品牌内容尚未逐项检查。",
-      "requirementSha256": "82d75862f864d1f58b00a66a3c6839723f72605be64c1eb8f299dd37d5eb12da"
+      "remaining": "品牌首页、窗口紧随导航、聊天靠右、导航和窗口图标主题色及窄窗口关闭导航后的焦点有断言。顶栏完整子项顺序与品牌内容尚未逐项检查。",
+      "requirementSha256": "da209c886bcc050627639d334dfeed940741449addfbb651239041609ef3a42f"
     },
     {
       "id": "UI-SHELL-03",

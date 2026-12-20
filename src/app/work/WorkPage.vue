@@ -398,6 +398,7 @@ watch(
       <RecordWindows :windows="windows" @visit="visitTarget" />
     </template>
     <template #status>
+      <WindowStatus :windows="windows" />
       <WorkChat
         v-if="
           sessionState === 'ready' &&
@@ -409,7 +410,6 @@ watch(
         :instance-id="model.chat.instanceId"
         :blocked="!!windows.confirm.value"
       />
-      <WindowStatus :windows="windows" />
     </template>
     <ModelFeedback @visit="visitTarget" />
   </WorkLayout>

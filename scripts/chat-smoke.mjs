@@ -21,6 +21,27 @@ export async function chatSmoke(page) {
   const panel = page.getByRole("region", { name: "聊天" });
   async function bounds(width) {
     await page.setViewportSize({ width, height: 900 });
+    const footer = page.locator(".zerp-status-bar");
+    const [nav, windows, chat] = await footer
+      .getByRole("button")
+      .evaluateAll((buttons) =>
+        buttons.map((el) => el.getBoundingClientRect().toJSON()),
+      );
+    expect(windows.x).toBeCloseTo(nav.right, 0);
+    expect(width - chat.right).toBeLessThan(24);
+    expect((await button.boundingBox()).x).toBe(chat.x);
+    await expect(panel).toHaveCSS(
+      "border-inline-start-width",
+      width === 390 ? "0px" : "1px",
+    );
+    await expect(frame).toHaveCSS("border-width", "0px");
+    const topBar = page.locator(".v-app-bar");
+    await expect(topBar).toHaveCSS(
+      "box-shadow",
+      (
+        await footer.evaluate((el) => getComputedStyle(el).boxShadow)
+      ).replaceAll(" -", " "),
+    );
     await expect
       .poll(async () => {
         const box = await panel.boundingBox();
@@ -38,6 +59,7 @@ export async function chatSmoke(page) {
   await bounds(1440);
   await button.click();
   await expect(frame).toBeHidden();
+  expect(await frame.evaluate((el) => el.clientHeight)).toBeGreaterThan(0);
   await page.evaluate(() => window.chatExample.update("1", "ready", 7));
   await expect(button.getByText("7")).toBeVisible();
   await page.getByRole("link", { name: "管理常用报表" }).click();
