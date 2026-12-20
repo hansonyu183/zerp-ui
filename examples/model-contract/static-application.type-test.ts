@@ -1,6 +1,7 @@
 /** 唯一公开 model 入口的定向编译检查；不导入或执行宿主、示例或任何业务回调。 */
 import {
   BusinessModel,
+  Chat,
   Category,
   DomainGroup,
   DomainSection,
@@ -305,3 +306,11 @@ const nullLabel = new TextField({ key: "name", label: null, readOnly: false, req
 // @ts-expect-error Session 仅提供状态和 owner。
 const legacySession = { state: "anonymous", owner: null, presentation: null } satisfies Session;
 void [nullLabel, legacySession, recoveringSession];
+
+declare const chat: Chat;
+// @ts-expect-error Only the three public connection states are valid.
+new Chat({ ...chat, status: "authenticated" });
+// @ts-expect-error Attach receives the frame window, not the element.
+chat.attach("instance", document.createElement("iframe"));
+// @ts-expect-error Retry must target a specific instance.
+chat.retry();
