@@ -1133,7 +1133,12 @@ it("displays scalar summary values and opens a target from the exact readable re
   expect(wrapper.find('[aria-label="隐藏详情"]').exists()).toBe(false);
   expect(wrapper.find(".zerp-report-group-summary").exists()).toBe(false);
   const path = window.location.pathname;
-  await wrapper.get('[aria-label="查看报表详情"]').trigger("click");
+  const amount = wrapper.get('tbody td[data-label="金额"]');
+  await amount.trigger("dblclick");
+  expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
+  collection.report.cells![1]!.kind = "rowDetail";
+  await flushPromises();
+  await amount.trigger("dblclick");
   expect(wrapper.get('[role="dialog"]').text()).toContain("报表详情");
   expect(window.location.pathname).toBe(path);
 });

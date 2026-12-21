@@ -69,7 +69,7 @@
 | UI-WORK-01 | [package-workbench](#package-workbench) | 发行模型主场景与独立安装的 UI 定向场景覆盖四角色桌面和手机布局、主题及细边框。首页集合统一定位及首次读取见相关源码断言。各主题具体表面色和空角色等业务状态另验收。 |
 | UI-WORK-02 | 无自动断言 | 由 Agent 结合业务语境审查简短业务中文与同名一致性，不引入任意字数上限；常规文案不要求用户确认，见Q5。 |
 | UI-WORK-03 | 无自动断言 | 由 Agent 审查内部实现文案、业务影响与下一步、单位/不可逆提示；只有业务含义不明或需改变已确认要求时按 UI-GOV-06 留交付清单。 |
-| UI-WORK-04 | [package-full](#package-full) | 独立安装包场景在翻页后打开并关闭关联窗口，确认地址、查询输入、当前页结果、页码、非零滚动位置及查询次数均保持。真实消费者的数据有效性另验。 |
+| UI-WORK-04 | [package-full](#package-full)、[row-detail](#row-detail) | 独立安装包场景在翻页后打开并关闭关联窗口，确认地址、查询输入、当前页结果、页码、非零滚动位置及查询次数均保持。真实消费者的数据有效性另验。 |
 | UI-WORK-05 | [unit-report-references](#unit-report-references)、[package-report-references](#package-report-references) | 源码组件与独立包公开 App 均覆盖失效报表引用。真实消费者的权限及数据组合另验。 |
 | UI-PRINT-01 | [package-print-template](#package-print-template)、[unit-print-current-page](#unit-print-current-page)、[unit-print-record-qualification](#unit-print-record-qualification)、[unit-print-template-binding](#unit-print-template-binding)、[unit-print-template-overflow](#unit-print-template-overflow) | 包场景覆盖合成 A4 单据与 Chromium PDF，系统打印调用使用替身。源码另覆盖当前页读取边界、记录资格、绑定和行高错误。跨平台字体度量、真实消费者权限、业务汇总及实体打印另验。XLSX 设计输入与自动转换待实现及验收。 |
 | UI-SCOPE-01 | 无自动断言 | OIT 分类、类型码与首字母排序、停用类型、历史直达及独立配置由真实消费者验收。合成导航场景即使在报告中标注 UI-SCOPE-01，也只证明库的导航行为。 |
@@ -80,6 +80,12 @@
 | UI-BOUND-03 | [unit-business-constructors](#unit-business-constructors) | 按消费者版本分别核对构造完整结构不依赖网络、响应不能改变结构及启动和实际业务路径。库的合成模型与包测试只覆盖库入口。 |
 
 ## 断言入口
+
+### row-detail
+
+[tests/static-application.spec.ts](../tests/static-application.spec.ts) · App
+
+定位：`displays scalar summary values`。普通明细不响应行双击，指定明细从金额格双击打开同一目标。
 
 ### package-chat
 

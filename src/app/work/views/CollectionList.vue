@@ -294,6 +294,7 @@ function cell(
         target,
         label,
         stamp: targetStamp(target),
+        rowDetail: kind === "rowDetail",
       };
 }
 </script>

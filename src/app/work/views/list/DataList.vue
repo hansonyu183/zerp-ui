@@ -156,6 +156,13 @@ function dispatch(action: RowAction, row: R) {
   )
     emit("action", action, row);
 }
+function drill(event: MouseEvent) {
+  if (xs.value || loading.value || !plainClick(event)) return;
+  const buttons = (event.currentTarget as HTMLElement)
+    .closest("tr")!
+    .querySelectorAll<HTMLButtonElement>("button[data-row-detail]");
+  if (buttons.length === 1) buttons[0]!.click();
+}
 function activateCell(
   event: MouseEvent | KeyboardEvent,
   row: R,
@@ -232,6 +239,7 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
                   : displayColumns"
                 role="cell"
                 :key="entry.key"
+                @dblclick.self="entry.kind === 'data' && drill($event)"
                 :data-label="
                   entry.kind === 'data' ? entry.column.label : '操作'
                 "
@@ -273,6 +281,7 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
                       type="button"
                       :aria-label="intent.label"
                       :data-target="intent.stamp"
+                      :data-row-detail="intent.rowDetail || undefined"
                       :style="presentationStyle(row, entry.column.key)"
                       @click="activateCell($event, row, entry.column.key)"
                     >
