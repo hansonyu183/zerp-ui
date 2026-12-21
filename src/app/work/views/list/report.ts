@@ -18,6 +18,7 @@ export type ReportCell<T> =
       target: T;
       label: string;
       stamp: string;
+      rowDetail: boolean;
     };
 function object(
   value: unknown,

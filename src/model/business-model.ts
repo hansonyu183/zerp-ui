@@ -541,7 +541,7 @@ export interface ListCollection {
     cells?: readonly {
       row: ObjectNode;
       field: string;
-      kind: "record" | "detail" | "select";
+      kind: "record" | "detail" | "rowDetail" | "select";
       target: CollectionTarget;
       label: string;
       disabled: boolean;

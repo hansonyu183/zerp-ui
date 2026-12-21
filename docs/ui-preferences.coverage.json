@@ -1,6 +1,12 @@
 {
   "issue": "https://github.com/hansonyu183/zerp-ui/issues/159",
   "checks": {
+    "row-detail": {
+      "file": "tests/static-application.spec.ts",
+      "anchor": "displays scalar summary values",
+      "surface": "App",
+      "assertion": "普通明细不响应行双击，指定明细从金额格双击打开同一目标"
+    },
     "package-chat": {
       "file": "scripts/chat-smoke.mjs",
       "anchor": "export async function chatSmoke",
@@ -918,9 +924,9 @@
     },
     {
       "id": "UI-WORK-04",
-      "checks": ["package-full"],
+      "checks": ["package-full", "row-detail"],
       "remaining": "独立安装包场景在翻页后打开并关闭关联窗口，确认地址、查询输入、当前页结果、页码、非零滚动位置及查询次数均保持。真实消费者的数据有效性另验。",
-      "requirementSha256": "39569758bfc52afeeced21113218a53425aa6bd38cc5d5d82b318e4abccd45ad"
+      "requirementSha256": "deaa21d7a8b6ac5768c7135539784c16fde53161b4edb04d2c371e24913da569"
     },
     {
       "id": "UI-WORK-05",
