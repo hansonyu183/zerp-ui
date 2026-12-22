@@ -315,16 +315,16 @@ export function useRecordWindows() {
       return;
     const identity = node.identity;
     const raw = toRaw(node);
-    // Some draft saves return an adopted record whose contents can only be read.
+    // A successful save may leave the selected record read-only.
     const adoptedReadOnly = () =>
-      identity === null &&
       !!node.identity &&
       node.readOnly &&
       !node.operations.update &&
       toRaw(entry.record) === raw &&
       toRaw(entry.collection.selected) === raw &&
       toRaw(entry.collection.draft) !== raw &&
-      entry.collection.items.some((item) => toRaw(item) === raw);
+      (identity !== null ||
+        entry.collection.items.some((item) => toRaw(item) === raw));
     entry.saving = true;
     try {
       const result = await runWithFeedback(

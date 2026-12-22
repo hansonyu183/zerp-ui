@@ -125,9 +125,34 @@ const groupEdges = computed(() => {
 function groups(row: R, start: boolean) {
   return groupEdges.value[start ? "start" : "end"].get(props.rowKey(row)) ?? [];
 }
-const colspan = computed(() => props.columns.length + 1);
+const colspan = computed(() => displayColumns.value.length);
 const rowActions = computed(() =>
   props.result.items.map((row) => props.actions?.(row) ?? []),
+);
+const projectedActions = computed(() =>
+  props.result.items.map((row, index) => {
+    const links = new Map<string, RowAction>();
+    const buttons = rowActions.value[index]!.filter((action) => {
+      const link =
+        action === "view" || action === "edit"
+          ? "record"
+          : action === "openVoucher"
+            ? action
+            : undefined;
+      if (!link) return true;
+      const column = props.columns.find(
+        (c) =>
+          c.link === link &&
+          row[c.key] != null &&
+          String(row[c.key]).trim() &&
+          !props.cell?.(row, c.key),
+      );
+      if (!column) return true;
+      links.set(column.key, action);
+      return false;
+    });
+    return { links, buttons };
+  }),
 );
 type DisplayColumn =
   | { kind: "data"; key: string; column: Column<R> }
@@ -141,10 +166,11 @@ const dataColumns = computed(() =>
 );
 const displayColumns = computed(() => {
   const data: DisplayColumn[] = [...dataColumns.value];
-  data.splice(xs.value ? data.length : 1, 0, {
-    kind: "actions",
-    key: "actions",
-  });
+  if (projectedActions.value.some((row) => row.buttons.length))
+    data.splice(xs.value ? data.length : 1, 0, {
+      kind: "actions",
+      key: "actions",
+    });
   return data;
 });
 function dispatch(action: RowAction, row: R) {
@@ -234,7 +260,7 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
               :style="presentationStyle(row)"
             >
               <td
-                v-for="entry in xs && !rowActions[index]!.length
+                v-for="entry in xs && !projectedActions[index]!.buttons.length
                   ? dataColumns
                   : displayColumns"
                 role="cell"
@@ -252,7 +278,7 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
               >
                 <RowActions
                   v-if="entry.kind === 'actions'"
-                  :actions="rowActions[index]!"
+                  :actions="projectedActions[index]!.buttons"
                   :show-all="showAllActions?.(row)"
                   :reasons="disabledActions?.(row, rowActions[index]!)"
                   :busy="loading"
@@ -263,30 +289,48 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
                     entry.column.label
                   }}</span>
                   <template
-                    v-for="intent in [cell?.(row, entry.column.key)]"
+                    v-for="{ intent, action } in [
+                      {
+                        intent: cell?.(row, entry.column.key),
+                        action: projectedActions[index]!.links.get(
+                          entry.column.key,
+                        ),
+                      },
+                    ]"
                     :key="entry.column.key"
                   >
                     <a
                       v-if="intent?.kind === 'record'"
+                      class="zerp-cell-link"
                       :href="intent.href"
                       :aria-label="intent.label"
-                      :style="presentationStyle(row, entry.column.key)"
                       @click="activateCell($event, row, entry.column.key)"
                       >{{ display(row, entry.column.key) }}</a
                     >
-                    <VBtn
+                    <button
                       v-else-if="intent"
-                      variant="text"
-                      color="on-surface"
+                      class="zerp-cell-link"
                       type="button"
                       :aria-label="intent.label"
                       :data-target="intent.stamp"
                       :data-row-detail="intent.rowDetail || undefined"
-                      :style="presentationStyle(row, entry.column.key)"
                       @click="activateCell($event, row, entry.column.key)"
                     >
                       {{ display(row, entry.column.key) }}
-                    </VBtn>
+                    </button>
+                    <button
+                      v-else-if="action"
+                      type="button"
+                      class="zerp-cell-link"
+                      :data-row-action="action"
+                      :disabled="
+                        loading ||
+                        !!disabledActions?.(row, rowActions[index]!)[action]
+                      "
+                      @click="dispatch(action, row)"
+                    >
+                      {{ display(row, entry.column.key) }}
+                    </button>
                     <template v-else>{{
                       display(row, entry.column.key)
                     }}</template>

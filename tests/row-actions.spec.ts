@@ -57,7 +57,9 @@ for (const actions of [
     const wrapper = mount(DataList as Component, {
       props: { ...props, actions: () => actions },
     });
-    expect(wrapper.find("th:last-child").text()).toBe("操作");
+    expect(wrapper.find("th.zerp-list__actions").exists()).toBe(
+      actions.length > 0,
+    );
     expect(wrapper.find('[aria-label="更多操作"]').exists()).toBe(false);
     expect(wrapper.findAll('td[data-label="操作"] button')).toHaveLength(
       actions.length,
@@ -276,7 +278,7 @@ it("keeps phone records in a summary table with exact cells, groups and authorit
     window.dispatchEvent(new Event("resize"));
     await flushPromises();
     expect(wrapper.find("table").exists()).toBe(true);
-    expect(wrapper.get("thead").text()).toContain("名称操作金额");
+    expect(wrapper.get("thead").text()).toContain("名称金额");
   } finally {
     wrapper.unmount();
     Object.defineProperty(window, "innerWidth", {

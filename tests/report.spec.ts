@@ -260,3 +260,33 @@ for (const [name, mutate] of [
     }
   });
 }
+
+it.each([
+  ["record", "edit"],
+  ["record", "view"],
+  ["openVoucher", "openVoucher"],
+])(
+  "moves %s action %s to the number only when available",
+  async (link, action) => {
+    const row = { number: "FA-01" };
+    const w = mount(DataList as Component, {
+      props: {
+        columns: [{ key: "number", label: "单号", link }],
+        result: { items: [row], total: 1 },
+        rowKey: () => 1,
+        page: 1,
+        pageSize: 10,
+        actions: () => [action],
+      },
+    });
+    expect(w.find(".zerp-list__actions").exists()).toBe(false);
+    await w.get(".zerp-cell-link").trigger("click");
+    expect(w.emitted("action")).toEqual([[action, row]]);
+    await w.setProps({ actions: () => [action, "delete"] });
+    expect(w.get("thead").text()).toContain("操作");
+    expect(w.findAll("tbody .zerp-list__actions button")).toHaveLength(1);
+    await w.setProps({ actions: () => [] });
+    expect(w.find(".zerp-cell-link").exists()).toBe(false);
+    w.unmount();
+  },
+);

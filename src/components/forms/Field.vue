@@ -15,13 +15,18 @@ import {
   VSelect,
 } from "vuetify/components";
 import { useDate, useDisplay } from "vuetify";
-import type { FieldNode, ReferenceValue } from "../../model/business-model";
+import type {
+  DecimalFormat,
+  FieldNode,
+  ReferenceValue,
+} from "../../model/business-model";
 import type { ReferenceAdapter } from "./reference-directory";
 import LabelField from "./LabelField.vue";
 import ReferencePicker from "./ReferencePicker.vue";
 import CascadePicker from "./CascadePicker.vue";
 import {
   currencySymbol,
+  decimal,
   formatField,
   referenceLabel,
   scaleDecimal,
@@ -87,11 +92,26 @@ const reference = computed(() =>
 const fixedOptions = computed<
   readonly (ReferenceValue & { selectable?: boolean })[]
 >(() => selectField.value?.options ?? []);
+function fixedPlaces(format?: DecimalFormat) {
+  return (
+    format?.minimumFractionDigits !== undefined &&
+    format.minimumFractionDigits === format.maximumFractionDigits
+  );
+}
 const scaledField = computed(() => {
   const node = props.node;
   if (node[nodeType] !== "decimal" && node[nodeType] !== "money") return;
-  if (node.valueScale !== undefined && node.valueScale !== 1) return node;
+  if (
+    (node.valueScale !== undefined && node.valueScale !== 1) ||
+    fixedPlaces(node.format)
+  )
+    return node;
 });
+const focused = shallowRef(false);
+function setFocused(value: boolean) {
+  focused.value = value;
+  if (!value) scaledDraft.value = undefined;
+}
 const scaledDraft = shallowRef<{
   node: FieldNode;
   scale: number;
@@ -114,11 +134,22 @@ const display = computed(() => {
     const draft = scaledDraft.value;
     if (
       draft?.node === field &&
-      draft.scale === field.valueScale &&
+      draft.scale === (field.valueScale ?? 1) &&
       draft.modelValue === field.value
     )
       return { value: draft.text, symbol, error: draft.error };
-    return { value: scaleDecimal(field.value, field.valueScale), symbol };
+    const value = scaleDecimal(field.value, field.valueScale);
+    return {
+      value:
+        !focused.value && fixedPlaces(field.format)
+          ? decimal(value, {
+              minimumFractionDigits: field.format!.minimumFractionDigits,
+              maximumFractionDigits: field.format!.maximumFractionDigits,
+              locale: "en",
+            })
+          : value,
+      symbol,
+    };
   } catch (cause) {
     return {
       value: "",
@@ -161,12 +192,12 @@ function setValue(value: unknown) {
   const field = scaledField.value;
   if (field) {
     const text = String(value ?? "");
-    const scale = field.valueScale!;
+    const scale = field.valueScale ?? 1;
     let modelValue = field.value;
     let error: string | undefined;
     try {
       const partial = /^[+-]?\.?$/.test(text) && text !== "";
-      if (!partial) {
+      if (scale === 1 || !partial) {
         modelValue = scaleDecimal(text, scale, true);
         field.value = modelValue;
       }
@@ -431,7 +462,7 @@ function dateDisplay(date: unknown) {
       :required="'required' in node && node.required"
       :readonly="disabled"
       @update:model-value="setValue"
-      @update:focused="!$event && (scaledDraft = undefined)"
+      @update:focused="setFocused"
     />
     <FeedbackRegion
       ><Feedback :message="display.error" kind="error"

@@ -32,7 +32,7 @@
 | UI-SHELL-06 | [unit-feedback](#unit-feedback)、[unit-overlay](#unit-overlay)、[package-readonly-reference-feedback](#package-readonly-reference-feedback)、[package-query-states](#package-query-states)、[package-save-qualification](#package-save-qualification) | 覆盖代表性只读引用、保存阻塞原因及查询重试；所有核实操作和业务族状态组合未穷举。 |
 | UI-SHELL-07 | [package-notice-lifecycle](#package-notice-lifecycle)、[unit-interaction-notice](#unit-interaction-notice) | 覆盖独立安装的代表性手机与桌面合成记录编辑路径；实际 OIT 接入另验。 |
 | UI-DESKTOP-01 | [package-layout](#package-layout) | 仅代表表格存在/字号；字段完整性与超宽策略未穷举，尽量避免横滚处理方式由 Agent 按现有要求判断，见Q3。 |
-| UI-DESKTOP-02 | [unit-actions](#unit-actions)、[package-layout](#package-layout) | 第二操作列有断言；排序必须在相关表头且不占筛选栏尚无定向证据。 |
+| UI-DESKTOP-02 | [unit-actions](#unit-actions)、[package-layout](#package-layout)、[unit-number-link](#unit-number-link) | 第二操作列有断言；排序必须在相关表头且不占筛选栏尚无定向证据。 |
 | UI-DESKTOP-03 | [package-reference-feedback](#package-reference-feedback)、[package-vou-window](#package-vou-window) | 合成单据覆盖桌面明细单行、完整长值及编辑前后行高。各字段触发校验后的行高组合另行验收。 |
 | UI-MOBILE-01 | [package-layout](#package-layout)、[unit-actions](#unit-actions)、[package-application-alignment](#package-application-alignment)、[package-object-window](#package-object-window)、[unit-mobile-interaction-grid](#unit-mobile-interaction-grid) | 合成模型覆盖手机列表摘要表格、普通对象逐行操作和桌面明细表。其它字段组合及真实消费者另验收。 |
 | UI-MOBILE-02 | [package-vou-window](#package-vou-window) | 覆盖单据描述与数值分列。通用摘要行的多种长值与宽度组合尚未穷举。 |
@@ -50,9 +50,9 @@
 | UI-FORM-05 | [package-vou-window](#package-vou-window)、[unit-tabs](#unit-tabs)、[unit-review](#unit-review)、[unit-reactivity](#unit-reactivity)、[unit-ordered-navigation](#unit-ordered-navigation)、[unit-owned-detail-members](#unit-owned-detail-members)、[package-owned-detail-members](#package-owned-detail-members)、[unit-readable-columns](#unit-readable-columns)、[package-object-window](#package-object-window) | 逐行权限差异、空值和零值、空态及结构错误反馈有公开源码入口断言。独立安装覆盖桌面列、手机编辑字段和归属操作，真实消费者及其它字段组合另验收。 |
 | UI-FORM-06 | [unit-model](#unit-model)、[unit-tabs](#unit-tabs)、[unit-review](#unit-review)、[package-tab-input](#package-tab-input)、[package-full](#package-full)、[unit-domain](#unit-domain)、[unit-domain-tabs](#unit-domain-tabs)、[package-domain-tabs](#package-domain-tabs)、[package-object-window](#package-object-window) | 领域Tab顺序、按需读取、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。 |
 | UI-FORM-07 | [unit-reactivity](#unit-reactivity)、[unit-domain](#unit-domain)、[unit-domain-tabs](#unit-domain-tabs)、[package-domain-tabs](#package-domain-tabs) | 领域Tab顺序、按需读取、单集合、键盘/真实链接、撤权和输入/分页保持有映射；手机宽度有代表性检查，完整七集合和全部窄屏滚动组合及真实消费者另验收。 |
-| UI-FORM-08 | [unit-model](#unit-model)、[unit-reactivity](#unit-reactivity)、[unit-overlay](#unit-overlay) | 普通输入和未知结果限制有代表性断言。记录窗口直接写入和确认切换由 UI-FORM-10 的公开入口用例覆盖。 |
+| UI-FORM-08 | [unit-model](#unit-model)、[unit-reactivity](#unit-reactivity)、[unit-overlay](#unit-overlay)、[unit-save-money](#unit-save-money) | 普通输入和未知结果限制有代表性断言。记录窗口直接写入和确认切换由 UI-FORM-10 的公开入口用例覆盖。 |
 | UI-FORM-09 | [unit-record-loading](#unit-record-loading) | 永久断言覆盖合成编辑弹窗的读取和保存；真实消费者接入另验收。 |
-| UI-FORM-10 | [unit-workspace-windows](#unit-workspace-windows)、[unit-vou-window](#unit-vou-window)、[package-vou-window](#package-vou-window)、[package-object-window](#package-object-window) | 公开 App 验证状态栏收起与恢复、关闭确认、上下级窗口、两端的前后项入口和手机窗口切换。真实消费者的权限与会话联动另行验收。 |
+| UI-FORM-10 | [unit-workspace-windows](#unit-workspace-windows)、[unit-vou-window](#unit-vou-window)、[package-vou-window](#package-vou-window)、[package-object-window](#package-object-window)、[unit-save-money](#unit-save-money) | 公开 App 验证状态栏收起与恢复、关闭确认、上下级窗口、两端的前后项入口和手机窗口切换。真实消费者的权限与会话联动另行验收。 |
 | UI-FORM-11 | [unit-calendar-language](#unit-calendar-language)、[package-voucher-dates](#package-voucher-dates)、[package-vou-window](#package-vou-window) | 合成单据明细覆盖桌面和手机日期选择。查询条件的日期显示及表格空字符串留白未在本条单独验证，真实消费者字段格式及设备日历另行验收。 |
 | UI-FORM-12 | [package-typed-fields](#package-typed-fields) | 合成模型验证人民币和美元金额及精确值。其他币种、浏览器语言和真实业务写回另验。 |
 | UI-FORM-13 | [package-vou-window](#package-vou-window) | 公开 App 以合成模型验证按单位提供的数量合计。真实业务汇总结果另行验收。 |
@@ -69,7 +69,7 @@
 | UI-WORK-01 | [package-workbench](#package-workbench) | 发行模型主场景与独立安装的 UI 定向场景覆盖四角色桌面和手机布局、主题及细边框。首页集合统一定位及首次读取见相关源码断言。各主题具体表面色和空角色等业务状态另验收。 |
 | UI-WORK-02 | 无自动断言 | 由 Agent 结合业务语境审查简短业务中文与同名一致性，不引入任意字数上限；常规文案不要求用户确认，见Q5。 |
 | UI-WORK-03 | 无自动断言 | 由 Agent 审查内部实现文案、业务影响与下一步、单位/不可逆提示；只有业务含义不明或需改变已确认要求时按 UI-GOV-06 留交付清单。 |
-| UI-WORK-04 | [package-full](#package-full)、[row-detail](#row-detail) | 独立安装包场景在翻页后打开并关闭关联窗口，确认地址、查询输入、当前页结果、页码、非零滚动位置及查询次数均保持。真实消费者的数据有效性另验。 |
+| UI-WORK-04 | [package-full](#package-full)、[row-detail](#row-detail)、[unit-number-link](#unit-number-link) | 独立安装包场景在翻页后打开并关闭关联窗口，确认地址、查询输入、当前页结果、页码、非零滚动位置及查询次数均保持。真实消费者的数据有效性另验。 |
 | UI-WORK-05 | [unit-report-references](#unit-report-references)、[package-report-references](#package-report-references) | 源码组件与独立包公开 App 均覆盖失效报表引用。真实消费者的权限及数据组合另验。 |
 | UI-PRINT-01 | [package-print-template](#package-print-template)、[unit-print-current-page](#unit-print-current-page)、[unit-print-record-qualification](#unit-print-record-qualification)、[unit-print-template-binding](#unit-print-template-binding)、[unit-print-template-overflow](#unit-print-template-overflow) | 包场景覆盖合成 A4 单据与 Chromium PDF，系统打印调用使用替身。源码另覆盖当前页读取边界、记录资格、绑定和行高错误。跨平台字体度量、真实消费者权限、业务汇总及实体打印另验。XLSX 设计输入与自动转换待实现及验收。 |
 | UI-SCOPE-01 | 无自动断言 | OIT 分类、类型码与首字母排序、停用类型、历史直达及独立配置由真实消费者验收。合成导航场景即使在报告中标注 UI-SCOPE-01，也只证明库的导航行为。 |
@@ -530,6 +530,18 @@
 [tests/public-api.spec.ts](../tests/public-api.spec.ts) · source/public-entry
 
 定位：`exports business constructors without a public kind on their instances`。公开模型入口导出构造器，读取字段实例时无需业务方声明 kind。
+
+### unit-number-link
+
+[tests/report.spec.ts](../tests/report.spec.ts) · DataList
+
+定位：`moves %s action %s to the number`。单号链接移动对应操作，无剩余操作时移除空列。
+
+### unit-save-money
+
+[tests/voucher-window.spec.ts](../tests/voucher-window.spec.ts) · App
+
+定位：`refreshes the baseline when saving`。金额固定两位、聚焦恢复精度、允许清空及保存转只读后正常关闭。
 
 ## 执行与维护
 

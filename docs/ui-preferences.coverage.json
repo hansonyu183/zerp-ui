@@ -450,6 +450,18 @@
       "anchor": "exports business constructors without a public kind on their instances",
       "surface": "source/public-entry",
       "assertion": "公开模型入口导出构造器，读取字段实例时无需业务方声明 kind"
+    },
+    "unit-number-link": {
+      "file": "tests/report.spec.ts",
+      "anchor": "moves %s action %s to the number",
+      "surface": "DataList",
+      "assertion": "单号链接移动对应操作，无剩余操作时移除空列"
+    },
+    "unit-save-money": {
+      "file": "tests/voucher-window.spec.ts",
+      "anchor": "refreshes the baseline when saving",
+      "surface": "App",
+      "assertion": "金额固定两位、聚焦恢复精度、允许清空及保存转只读后正常关闭"
     }
   },
   "clauses": [
@@ -604,9 +616,9 @@
     },
     {
       "id": "UI-DESKTOP-02",
-      "checks": ["unit-actions", "package-layout"],
+      "checks": ["unit-actions", "package-layout", "unit-number-link"],
       "remaining": "第二操作列有断言；排序必须在相关表头且不占筛选栏尚无定向证据。",
-      "requirementSha256": "6d29a52ebe7dafe81431e724d92a8fd302023ca8558cd93240703b174222e656"
+      "requirementSha256": "1829f93fe44e83908ca3aee5739bce2af688b640885553beb173a171c28572b6"
     },
     {
       "id": "UI-DESKTOP-03",
@@ -782,9 +794,14 @@
     },
     {
       "id": "UI-FORM-08",
-      "checks": ["unit-model", "unit-reactivity", "unit-overlay"],
+      "checks": [
+        "unit-model",
+        "unit-reactivity",
+        "unit-overlay",
+        "unit-save-money"
+      ],
       "remaining": "普通输入和未知结果限制有代表性断言。记录窗口直接写入和确认切换由 UI-FORM-10 的公开入口用例覆盖。",
-      "requirementSha256": "85136afa06ff3a5c5c2b8c6d7d9087d3cd1223d90e514a0243455ebb3a3f4d73"
+      "requirementSha256": "5cc856d3cb5b5a4ff44d088f96036145cc367ab2612dae80ceece069db9e8b78"
     },
     {
       "id": "UI-FORM-09",
@@ -798,7 +815,8 @@
         "unit-workspace-windows",
         "unit-vou-window",
         "package-vou-window",
-        "package-object-window"
+        "package-object-window",
+        "unit-save-money"
       ],
       "remaining": "公开 App 验证状态栏收起与恢复、关闭确认、上下级窗口、两端的前后项入口和手机窗口切换。真实消费者的权限与会话联动另行验收。",
       "requirementSha256": "eb5dadc2ebbeced6c46d9c0f0b5c37f485ab052b27e37d939fdb7e2d6309958d"
@@ -924,9 +942,9 @@
     },
     {
       "id": "UI-WORK-04",
-      "checks": ["package-full", "row-detail"],
+      "checks": ["package-full", "row-detail", "unit-number-link"],
       "remaining": "独立安装包场景在翻页后打开并关闭关联窗口，确认地址、查询输入、当前页结果、页码、非零滚动位置及查询次数均保持。真实消费者的数据有效性另验。",
-      "requirementSha256": "deaa21d7a8b6ac5768c7135539784c16fde53161b4edb04d2c371e24913da569"
+      "requirementSha256": "f542a58c87a94e671d453b34ad49baabfe985b2503fad408c17b36b3b27a7427"
     },
     {
       "id": "UI-WORK-05",
