@@ -249,7 +249,13 @@ it("keeps phone records in a summary table with exact cells, groups and authorit
     expect(wrapper.find("thead").exists()).toBe(false);
     expect(row.text()).toContain("金额9007199254740993.0100");
     expect(wrapper.text()).toContain("客户组（续）");
-    expect(wrapper.text()).toContain("组小计（续）");
+    expect(wrapper.get(".zerp-report-group-summary th").text()).toBe(
+      "组小计（续）",
+    );
+    expect(wrapper.get("tfoot th").text()).toBe("权威合计");
+    expect(wrapper.findAll("tfoot td").map((cell) => cell.text())).toEqual([
+      "金额123456789.9900",
+    ]);
     expect(wrapper.text()).toContain("1234.5000");
     expect(wrapper.get('[aria-label="权威合计"]').text()).toContain(
       "123456789.9900",

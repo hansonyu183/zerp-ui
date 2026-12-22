@@ -6,3 +6,6 @@ export type Column<R> = {
   label: string;
   link?: ModelColumn["link"];
 };
+export type DisplayColumn<R> =
+  | { kind: "data"; key: string; column: Column<R> }
+  | { kind: "actions"; key: string };

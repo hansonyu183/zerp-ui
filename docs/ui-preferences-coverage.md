@@ -31,10 +31,10 @@
 | UI-SHELL-05 | [package-vou-window](#package-vou-window)、[package-feedback](#package-feedback)、[package-full](#package-full)、[package-reference-feedback](#package-reference-feedback)、[package-field-alignment](#package-field-alignment)、[package-query-states](#package-query-states)、[package-save-qualification](#package-save-qualification) | 覆盖代表性保存、查询失败和长引用错误的布局、去重、正文可操作及重试；所有字段和反馈组合未穷举。 |
 | UI-SHELL-06 | [unit-feedback](#unit-feedback)、[unit-overlay](#unit-overlay)、[package-readonly-reference-feedback](#package-readonly-reference-feedback)、[package-query-states](#package-query-states)、[package-save-qualification](#package-save-qualification) | 覆盖代表性只读引用、保存阻塞原因及查询重试；所有核实操作和业务族状态组合未穷举。 |
 | UI-SHELL-07 | [package-notice-lifecycle](#package-notice-lifecycle)、[unit-interaction-notice](#unit-interaction-notice) | 覆盖独立安装的代表性手机与桌面合成记录编辑路径；实际 OIT 接入另验。 |
-| UI-DESKTOP-01 | [package-layout](#package-layout) | 仅代表表格存在/字号；字段完整性与超宽策略未穷举，尽量避免横滚处理方式由 Agent 按现有要求判断，见Q3。 |
+| UI-DESKTOP-01 | [package-layout](#package-layout)、[unit-table-totals](#unit-table-totals) | 仅代表表格存在/字号；字段完整性与超宽策略未穷举，尽量避免横滚处理方式由 Agent 按现有要求判断，见Q3。 |
 | UI-DESKTOP-02 | [unit-actions](#unit-actions)、[package-layout](#package-layout)、[unit-number-link](#unit-number-link) | 第二操作列有断言；排序必须在相关表头且不占筛选栏尚无定向证据。 |
 | UI-DESKTOP-03 | [package-reference-feedback](#package-reference-feedback)、[package-vou-window](#package-vou-window) | 合成单据覆盖桌面明细单行、完整长值及编辑前后行高。各字段触发校验后的行高组合另行验收。 |
-| UI-MOBILE-01 | [package-layout](#package-layout)、[unit-actions](#unit-actions)、[package-application-alignment](#package-application-alignment)、[package-object-window](#package-object-window)、[unit-mobile-interaction-grid](#unit-mobile-interaction-grid) | 合成模型覆盖手机列表摘要表格、普通对象逐行操作和桌面明细表。其它字段组合及真实消费者另验收。 |
+| UI-MOBILE-01 | [package-layout](#package-layout)、[unit-actions](#unit-actions)、[package-application-alignment](#package-application-alignment)、[package-object-window](#package-object-window)、[unit-mobile-interaction-grid](#unit-mobile-interaction-grid)、[unit-mobile-totals](#unit-mobile-totals) | 合成模型覆盖手机列表摘要表格、普通对象逐行操作和桌面明细表。其它字段组合及真实消费者另验收。 |
 | UI-MOBILE-02 | [package-vou-window](#package-vou-window) | 覆盖单据描述与数值分列。通用摘要行的多种长值与宽度组合尚未穷举。 |
 | UI-MOBILE-03 | 无自动断言 | 现有列表行操作继续可达。各选择组合、全选半选与窄屏换行尚未穷举。 |
 | UI-MOBILE-04 | [unit-vou-window](#unit-vou-window)、[package-vou-window](#package-vou-window) | 公开 App 的合成 VOU 验证移动窗口、业务区块标签、所属明细及窗口状态。真实业务字段与权限组合另行验收。 |
@@ -542,6 +542,18 @@
 [tests/voucher-window.spec.ts](../tests/voucher-window.spec.ts) · App
 
 定位：`refreshes the baseline when saving`。金额固定两位、聚焦恢复精度、允许清空及保存转只读后正常关闭。
+
+### unit-table-totals
+
+[tests/table-layout.spec.ts](../tests/table-layout.spec.ts) · DataList
+
+定位：`places the operation column second`。桌面合计标题和汇总值对齐。
+
+### unit-mobile-totals
+
+[tests/row-actions.spec.ts](../tests/row-actions.spec.ts) · DataList
+
+定位：`keeps phone records`。手机小计、合计独立标题及有值字段。
 
 ## 执行与维护
 

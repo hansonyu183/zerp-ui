@@ -1125,7 +1125,7 @@ it("displays scalar summary values and opens a target from the exact readable re
   await flushPromises();
   expect(wrapper.get("tfoot").attributes("aria-label")).toBe("合计");
   expect(wrapper.findAll("tfoot td").map((cell) => cell.text())).toEqual([
-    "—",
+    "合计",
     "",
     "0",
     "false",

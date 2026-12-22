@@ -61,6 +61,7 @@ it("places the operation column second and aligns subtotal and total rows", asyn
     expect(grouped[1]!.text()).toBe("");
     expect(grouped[2]!.text()).toBe("12.34");
     const total = w.findAll("tfoot td");
+    expect(total[0]!.text()).toBe("合计");
     expect(total).toHaveLength(headers.length);
     expect(total[1]!.text()).toBe("");
     expect(total[2]!.text()).toBe("12.34");

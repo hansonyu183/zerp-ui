@@ -31,7 +31,8 @@ import type {
   ReportPresentation,
   ReportSummary,
 } from "../../../../model/report";
-import type { Column, Page } from "./types";
+import SummaryRow from "./SummaryRow.vue";
+import type { Column, DisplayColumn, Page } from "./types";
 
 const props = withDefaults(
   defineProps<{
@@ -154,9 +155,6 @@ const projectedActions = computed(() =>
     return { links, buttons };
   }),
 );
-type DisplayColumn =
-  | { kind: "data"; key: string; column: Column<R> }
-  | { kind: "actions"; key: string };
 const dataColumns = computed(() =>
   props.columns.map((column) => ({
     kind: "data" as const,
@@ -165,7 +163,7 @@ const dataColumns = computed(() =>
   })),
 );
 const displayColumns = computed(() => {
-  const data: DisplayColumn[] = [...dataColumns.value];
+  const data: DisplayColumn<R>[] = [...dataColumns.value];
   if (projectedActions.value.some((row) => row.buttons.length))
     data.splice(xs.value ? data.length : 1, 0, {
       kind: "actions",
@@ -222,7 +220,6 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
       ><Feedback :message="report.error" kind="error"
     /></FeedbackRegion>
     <template v-if="!report.error && (!loading || result.items.length)">
-      <p v-if="summary">{{ summary.caption }}</p>
       <VTable
         :hover="!xs"
         density="compact"
@@ -338,55 +335,23 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
                 </template>
               </td>
             </tr>
-            <tr
-              role="row"
+            <SummaryRow
               v-for="group in groups(row, false)"
               :key="'group-end:' + group.id"
               class="zerp-report-group-summary"
-            >
-              <td
-                v-for="entry in xs ? dataColumns : displayColumns"
-                role="cell"
-                :key="entry.key"
-                :data-label="
-                  entry.kind === 'data' ? entry.column.label : undefined
-                "
-              >
-                <template v-if="entry.kind === 'data'">
-                  <span v-if="xs" class="zerp-summary-label">{{
-                    entry.column.label
-                  }}</span>
-                  <span v-if="entry.column === columns[0]"
-                    >{{ group.summary.caption
-                    }}{{ group.continuedAfter ? "（续）" : "" }}</span
-                  >{{
-                    Object.hasOwn(group.summary.values, entry.column.key)
-                      ? display(group.summary.values, entry.column.key)
-                      : ""
-                  }}
-                </template>
-              </td>
-            </tr>
+              :columns="displayColumns"
+              :mobile="xs"
+              :summary="group.summary"
+              :continued="group.continuedAfter"
+            />
           </template>
         </tbody>
         <tfoot v-if="summary" :aria-label="summary.caption" role="rowgroup">
-          <tr role="row">
-            <td
-              v-for="entry in xs ? dataColumns : displayColumns"
-              role="cell"
-              :key="entry.key"
-              :data-label="
-                entry.kind === 'data' ? entry.column.label : undefined
-              "
-            >
-              <template v-if="entry.kind === 'data'"
-                ><span v-if="xs" class="zerp-summary-label">{{
-                  entry.column.label
-                }}</span
-                >{{ display(summary.values, entry.column.key) }}</template
-              >
-            </td>
-          </tr>
+          <SummaryRow
+            :columns="displayColumns"
+            :mobile="xs"
+            :summary="summary"
+          />
         </tfoot>
       </VTable>
       <p v-if="resultState === 'success' && !result.items.length">暂无记录</p>
