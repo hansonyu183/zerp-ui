@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nodeType } from "../model/node-type";
-import { feedbackForApplication } from "./feedback";
+import { feedbackForApplication, useBriefNotice } from "./feedback";
 import type { NodeOrCollection } from "../model/operations";
 import type { CollectionTarget, ObjectNode } from "../model/business-model";
 import { computed, inject, useId, watch } from "vue";
@@ -33,6 +33,9 @@ const defaults = injectDefaults();
 const feedback = feedbackForApplication();
 const { blocking, transient, acknowledge, dismissTransient } = feedback;
 const reason = computed(() => feedback.reason(props.target));
+const expanded = useBriefNotice(
+  () => reason.value && feedback.revision(reason.value),
+);
 const description = useId();
 const workspace = inject(workspaceInsets);
 
@@ -60,16 +63,25 @@ function locate(target: NodeOrCollection) {
 <template>
   <div
     v-if="target"
-    :tabindex="reason ? 0 : undefined"
+    :tabindex="expanded ? 0 : undefined"
     class="zerp-business-feedback"
     :class="{ 'zerp-business-feedback--fixed': fixed }"
   >
     <Feedback
-      v-if="reason"
+      v-if="reason && expanded"
       :key="reason.id"
       :message="reason.text"
       :kind="reason.level === 'error' ? 'error' : 'warning'"
-      persistent
+      @dismiss="expanded = false"
+    />
+    <VBtn
+      v-else-if="reason"
+      size="small"
+      variant="text"
+      icon="$error"
+      aria-label="查看提示"
+      style="pointer-events: auto"
+      @click="expanded = true"
     />
   </div>
   <template v-else>
@@ -79,11 +91,11 @@ function locate(target: NodeOrCollection) {
       aria-label="页面消息"
     >
       <Feedback
-        v-if="reason"
+        v-if="reason && expanded"
         :key="reason.id"
         :message="reason.text"
         :kind="reason.level === 'error' ? 'error' : 'warning'"
-        persistent
+        @dismiss="expanded = false"
       >
         <VBtn
           v-if="reason.target"
@@ -94,6 +106,15 @@ function locate(target: NodeOrCollection) {
           查看
         </VBtn>
       </Feedback>
+      <VBtn
+        v-else-if="reason"
+        size="small"
+        variant="text"
+        icon="$error"
+        aria-label="查看提示"
+        style="pointer-events: auto"
+        @click="expanded = true"
+      />
       <Feedback
         v-if="transient"
         :key="transient.order"

@@ -13,7 +13,9 @@ import type {
   CollectionTarget,
   RecordsNode,
   FieldNode,
+  DateField,
 } from "../../model/business-model";
+import PeriodField from "../forms/PeriodField.vue";
 import Field from "../forms/Field.vue";
 import LinkField from "../forms/LinkField.vue";
 import NodeActions from "./NodeActions.vue";
@@ -50,13 +52,31 @@ const visible = computed(() =>
     ? props.node.members.filter(nodeReadable)
     : [],
 );
+const periods = computed(() => {
+  const pairs = new Map<string, { start: DateField; end: DateField }>();
+  if (props.filter && !props.readOnly)
+    for (const start of visible.value) {
+      if (
+        start[nodeType] !== "date" ||
+        !start.periodEndKey ||
+        !nodeWritable(start)
+      )
+        continue;
+      const end = visible.value.find((n) => n.key === start.periodEndKey);
+      if (end?.[nodeType] === "date" && nodeWritable(end))
+        pairs.set(start.key, { start, end });
+    }
+  return pairs;
+});
 const runs = computed(() => {
   const result: {
     key: string;
     grouped: boolean;
     entries: Node[];
   }[] = [];
+  const ends = new Set(Array.from(periods.value.values(), (p) => p.end));
   for (const entry of visible.value) {
+    if (entry[nodeType] === "date" && ends.has(entry)) continue;
     const grouped =
       entry[nodeType] === "object" || entry[nodeType] === "records";
     const previous = result.at(-1);
@@ -100,18 +120,23 @@ const runs = computed(() => {
           :save="save"
         />
         <template v-else>
-          <Node
-            v-for="child in run.entries"
-            :key="child.key"
-            :node="child"
-            :target-href="targetHref"
-            @visit="emit('visit', $event)"
-            :read-only="readOnly"
-            :class="{
-              'zerp-direct-form-wide':
-                !filter && child[nodeType] === 'longText',
-            }"
-          />
+          <template v-for="child in run.entries" :key="child.key">
+            <PeriodField
+              v-if="periods.has(child.key)"
+              v-bind="periods.get(child.key)!"
+            />
+            <Node
+              v-else
+              :node="child"
+              :target-href="targetHref"
+              @visit="emit('visit', $event)"
+              :read-only="readOnly"
+              :class="{
+                'zerp-direct-form-wide':
+                  !filter && child[nodeType] === 'longText',
+              }"
+            />
+          </template>
         </template>
       </div>
     </template>
@@ -197,5 +222,18 @@ section {
 }
 .zerp-direct-form--short {
   grid-template-columns: 1fr;
+}
+.zerp-direct-form--filter > .zerp-period {
+  grid-column: span 2;
+}
+@container (min-width: 1120px) {
+  .zerp-direct-form--filter > .zerp-period {
+    grid-column: span 1;
+  }
+}
+@container (max-width: 570px) {
+  .zerp-direct-form--filter > .zerp-period {
+    grid-column: 1/-1;
+  }
 }
 </style>

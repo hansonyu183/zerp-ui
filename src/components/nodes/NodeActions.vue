@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nodeType } from "../../model/node-type";
+import { useBriefNotice } from "../../app/feedback";
 import { computed } from "vue";
 import { isPending } from "../../app/usePending";
 import { runOperation } from "../../app/node-actions";
@@ -66,6 +67,8 @@ const saveUnavailable = computed(() => {
     !actions.value.includes("update")
   );
 });
+const unavailable = computed(() => (saveUnavailable.value ? {} : undefined));
+const showUnavailable = useBriefNotice(() => unavailable.value);
 const pending = computed(() => isPending(props.node));
 async function action(name: string) {
   const node = props.node;
@@ -89,6 +92,14 @@ async function action(name: string) {
     :aria-label="`${node.label ?? ''}操作`"
     @action="action"
   >
-    <p v-if="saveUnavailable" role="status">当前无法保存。</p>
+    <p v-if="showUnavailable" role="status">当前无法保存。</p>
+    <button
+      v-else-if="saveUnavailable"
+      type="button"
+      aria-label="查看保存提示"
+      @click="showUnavailable = true"
+    >
+      ⓘ
+    </button>
   </ActionGroup>
 </template>

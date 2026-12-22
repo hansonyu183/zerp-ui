@@ -204,3 +204,7 @@ Workbench.targets 是从快捷行到 CollectionTarget 的可选 ReadonlyMap，ma
 调用签名为 `runPublishedScript(run: PublishedScriptRun): Promise<unknown>`，参数类型也从 `@zerp/ui/model` 导出。传入 `source`、`input`、`signal` 和异步回调 `call(method, path, input, signal)`。脚本输入及 API 往返数据须可结构化克隆。运行前已取消时不会创建 Worker。运行结束或取消时，库中止传给 `call` 的信号、终止 Worker 并释放模块 URL。消费者负责响应取消信号，已发出的业务请求仍须核实结果。
 
 模块在独立 Worker 中运行。部署页面的内容安全策略需要允许该同源 Worker 及 Worker 加载发布正文的 Blob 模块。发布程序来自受信源码。退出或切换会话时，消费者取消运行并丢弃迟到的业务结果。
+
+### 期间与资金划转
+
+筛选起始日期的 `periodEndKey` 指向同一对象的结束日期键。两者都可读写时组合为期间，仍分别读写原日期值。资金划转表头可在节点上声明 `transferRole`，按顺序提供转出及转入账户（source、destination）、科目（outSubject、inSubject）、金额和票号（principal、ticket）、费用组（fee、feeSubject、feePayer）及备注（note）。承担方使用单选引用的静态选项。
