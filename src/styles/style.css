@@ -532,3 +532,16 @@
 .zerp-business-actions {
   margin-block: 12px;
 }
+
+.zerp-list .zerp-cell-link {
+  color: rgb(var(--v-theme-primary));
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  font: inherit;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+}
+.zerp-cell-link:disabled {
+  opacity: var(--v-disabled-opacity);
+}

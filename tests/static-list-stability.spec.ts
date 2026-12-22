@@ -8,11 +8,11 @@ afterEach(() => {
   wrapper = undefined;
   document.body.innerHTML = "";
 });
-it("declares the operation column for an empty public collection", async () => {
+it("omits the operation column for an empty public collection", async () => {
   const f = fixture();
   f.rows.items = [];
   wrapper = await render(f.model);
-  expect(wrapper.findAll("th").map((n) => n.text())).toContain("操作");
+  expect(wrapper.findAll("th").map((n) => n.text())).not.toContain("操作");
 });
 it("keeps first-read status separate from an empty result and its pagination", async () => {
   const f = fixture();

@@ -212,6 +212,39 @@ it("opens a model-created child with the same component and restores the parent 
   expect(input("供应商").element.value).toBe("保留草稿");
 });
 
+it("refreshes the baseline when saving an existing record removes editing", async () => {
+  const { model, rows } = fixture();
+  const amount = reactive(
+    new DecimalField({
+      key: "amount",
+      label: "金额",
+      value: "0",
+      valueScale: 0.01,
+      readOnly: false,
+      required: false,
+      format: { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+    }),
+  );
+  const record = voucher("FA01", "存取款单", "FA", [amount]);
+  record.operations.update = operation(
+    vi.fn(async () => {
+      record.readOnly = true;
+      delete record.operations.update;
+    }),
+  );
+  rows.items = [record];
+  wrapper = await render(model);
+  await click("编辑");
+  expect(input("金额").element.value).toBe("0.00");
+  await input("金额").setValue("");
+  expect(amount.value).toBe("");
+  await input("金额").setValue("12.5");
+  await click("保存");
+  expect(amount.value).toBe("1250");
+  await click("关闭单据窗口");
+  expect(rows.selected).toBeNull();
+});
+
 it.each([
   {
     adopted: true,

@@ -6,6 +6,7 @@ import DataList from "../src/app/work/views/list/DataList.vue";
 
 const row = { id: "one", amount: "12.34", detail: "详情", settings: "设置" };
 const props = {
+  actions: () => ["view"],
   columns: [
     { key: "id", label: "编号" },
     { key: "amount", label: "金额" },

@@ -44,7 +44,7 @@ export function scaleDecimal(value: string, scale = 1, inverse = false) {
   return decimals ? `${sign}${integer}.${decimals}` : `${sign}${integer}`;
 }
 
-function decimal(value: string, format: DecimalFormat = {}): string {
+export function decimal(value: string, format: DecimalFormat = {}): string {
   if (value === "") return "";
   const match = decimalParts.exec(value);
   if (!match) throw Error("十进制值无效");
@@ -84,10 +84,11 @@ function decimal(value: string, format: DecimalFormat = {}): string {
 }
 
 export function formatVoucherAmount(value: string, currency?: string) {
-  const amount = decimal(
-    value.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, ""),
-    { useGrouping: true },
-  );
+  const amount = decimal(value, {
+    useGrouping: true,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
   const symbol = currencySymbol({ currency });
   return symbol ? symbol + " " + amount : amount;
 }
