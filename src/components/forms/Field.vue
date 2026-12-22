@@ -107,6 +107,11 @@ const scaledField = computed(() => {
   )
     return node;
 });
+const focused = shallowRef(false);
+function setFocused(value: boolean) {
+  focused.value = value;
+  if (!value) scaledDraft.value = undefined;
+}
 const scaledDraft = shallowRef<{
   node: FieldNode;
   scale: number;
@@ -135,13 +140,14 @@ const display = computed(() => {
       return { value: draft.text, symbol, error: draft.error };
     const value = scaleDecimal(field.value, field.valueScale);
     return {
-      value: fixedPlaces(field.format)
-        ? decimal(value, {
-            minimumFractionDigits: field.format!.minimumFractionDigits,
-            maximumFractionDigits: field.format!.maximumFractionDigits,
-            locale: "en",
-          })
-        : value,
+      value:
+        !focused.value && fixedPlaces(field.format)
+          ? decimal(value, {
+              minimumFractionDigits: field.format!.minimumFractionDigits,
+              maximumFractionDigits: field.format!.maximumFractionDigits,
+              locale: "en",
+            })
+          : value,
       symbol,
     };
   } catch (cause) {
@@ -191,7 +197,7 @@ function setValue(value: unknown) {
     let error: string | undefined;
     try {
       const partial = /^[+-]?\.?$/.test(text) && text !== "";
-      if (!partial) {
+      if (scale === 1 || !partial) {
         modelValue = scaleDecimal(text, scale, true);
         field.value = modelValue;
       }
@@ -456,7 +462,7 @@ function dateDisplay(date: unknown) {
       :required="'required' in node && node.required"
       :readonly="disabled"
       @update:model-value="setValue"
-      @update:focused="!$event && (scaledDraft = undefined)"
+      @update:focused="setFocused"
     />
     <FeedbackRegion
       ><Feedback :message="display.error" kind="error"

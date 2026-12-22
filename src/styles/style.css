@@ -538,7 +538,8 @@
   text-decoration: underline;
   text-underline-offset: 0.18em;
   font: inherit;
-  min-height: 32px;
+  min-height: var(--zerp-control-size);
+  min-width: var(--zerp-control-size);
   display: inline-flex;
   align-items: center;
 }
