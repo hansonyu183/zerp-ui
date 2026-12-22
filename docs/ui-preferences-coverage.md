@@ -187,7 +187,7 @@
 
 [scripts/direct-model-smoke.mjs](../scripts/direct-model-smoke.mjs) · tgz/browser
 
-定位：`export async function directModelSmoke`。新静态模型消费者：引用一次加载及分页/过滤、单据明细跨Tab、权限、固定业务能力、报表下钻返回位置。
+定位：`export async function directModelSmoke`。新静态模型消费者：引用一次加载及分页/过滤、单据明细跨Tab、权限、固定业务能力、报表链接透明无边框及下钻返回位置。
 
 ### unit-theme
 

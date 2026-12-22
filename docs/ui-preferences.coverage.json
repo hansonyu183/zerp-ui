@@ -107,7 +107,7 @@
       "file": "scripts/direct-model-smoke.mjs",
       "anchor": "export async function directModelSmoke",
       "surface": "tgz/browser",
-      "assertion": "新静态模型消费者：引用一次加载及分页/过滤、单据明细跨Tab、权限、固定业务能力、报表下钻返回位置"
+      "assertion": "新静态模型消费者：引用一次加载及分页/过滤、单据明细跨Tab、权限、固定业务能力、报表链接透明无边框及下钻返回位置"
     },
     "unit-theme": {
       "file": "tests/shell-preferences.spec.ts",
@@ -957,7 +957,7 @@
       "id": "UI-WORK-04",
       "checks": ["package-full", "row-detail", "unit-number-link"],
       "remaining": "独立安装包场景在翻页后打开并关闭关联窗口，确认地址、查询输入、当前页结果、页码、非零滚动位置及查询次数均保持。真实消费者的数据有效性另验。",
-      "requirementSha256": "f542a58c87a94e671d453b34ad49baabfe985b2503fad408c17b36b3b27a7427"
+      "requirementSha256": "474d19b64f30ca7a9c44ef168edda17784010f181455c0324a899c51bdeab097"
     },
     {
       "id": "UI-WORK-05",
