@@ -476,6 +476,8 @@ export async function directModelSmoke(page) {
       exact: true,
     });
     await bottom.scrollIntoViewIfNeeded();
+    await expect(bottom).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(bottom).toHaveCSS("border-top-width", "0px");
     const scroll = await page
       .locator(".zerp-view-scroll")
       .evaluate((element) => element.scrollTop);
