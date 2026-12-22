@@ -159,10 +159,23 @@
   background: rgb(var(--v-theme-surface-variant));
   padding-block: 0.5rem;
 }
-.zerp-report-group-summary td {
-  font-weight: bold;
+.zerp-summary-table .zerp-summary-row {
+  font-variant-numeric: tabular-nums;
+  background-color: rgba(var(--v-theme-primary), 0.1);
+  box-shadow: inset 0 2px rgb(var(--v-theme-primary));
 }
-.zerp-report-group-summary td > span {
+.zerp-summary-table .zerp-report-group-summary {
+  background-color: rgba(var(--v-theme-on-surface), 0.05);
+  box-shadow: inset 0 1px rgba(var(--v-theme-on-surface), 0.25);
+}
+.zerp-summary-table .zerp-summary-row > :is(td, th) {
+  font-weight: 700;
+}
+.zerp-summary-table tfoot .zerp-summary-caption,
+.zerp-summary-table tfoot .zerp-summary-row > th {
+  color: rgb(var(--v-theme-primary));
+}
+.zerp-summary-caption {
   margin-inline-end: 0.5rem;
 }
 
@@ -326,6 +339,13 @@
     border: 0;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+  .zerp-summary-table .zerp-summary-row {
+    padding: 6px 12px;
+  }
+  .zerp-summary-table .zerp-summary-row > th {
+    flex-basis: 100%;
+    text-align: start;
   }
   .zerp-summary-table .zerp-report-group th {
     flex: 1;

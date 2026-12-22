@@ -462,6 +462,18 @@
       "anchor": "refreshes the baseline when saving",
       "surface": "App",
       "assertion": "金额固定两位、聚焦恢复精度、允许清空及保存转只读后正常关闭"
+    },
+    "unit-table-totals": {
+      "file": "tests/table-layout.spec.ts",
+      "anchor": "places the operation column second",
+      "surface": "DataList",
+      "assertion": "桌面合计标题和汇总值对齐"
+    },
+    "unit-mobile-totals": {
+      "file": "tests/row-actions.spec.ts",
+      "anchor": "keeps phone records",
+      "surface": "DataList",
+      "assertion": "手机小计、合计独立标题及有值字段"
     }
   },
   "clauses": [
@@ -610,9 +622,9 @@
     },
     {
       "id": "UI-DESKTOP-01",
-      "checks": ["package-layout"],
+      "checks": ["package-layout", "unit-table-totals"],
       "remaining": "仅代表表格存在/字号；字段完整性与超宽策略未穷举，尽量避免横滚处理方式由 Agent 按现有要求判断，见Q3。",
-      "requirementSha256": "6066857d11de07502aeec6dbbf52d6871922f92d52cf7248dcd4d6b8559bf424"
+      "requirementSha256": "01caa63f5de618805b4effba16b81cbdab086ffefa7331e20f10643a2f048b76"
     },
     {
       "id": "UI-DESKTOP-02",
@@ -633,10 +645,11 @@
         "unit-actions",
         "package-application-alignment",
         "package-object-window",
-        "unit-mobile-interaction-grid"
+        "unit-mobile-interaction-grid",
+        "unit-mobile-totals"
       ],
       "remaining": "合成模型覆盖手机列表摘要表格、普通对象逐行操作和桌面明细表。其它字段组合及真实消费者另验收。",
-      "requirementSha256": "5ca54148fc74dc500a1bc9401d343007aed0c1258dcc7431cacaa43b5be822e4"
+      "requirementSha256": "15162f8825c3699d1fc37480f952756b3d9edc4957e0af2d9e15b0bc989a2a9f"
     },
     {
       "id": "UI-MOBILE-02",
