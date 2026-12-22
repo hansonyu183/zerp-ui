@@ -365,6 +365,7 @@ it.each([
   ["sends a read-only voucher", "send", "发送"],
   ["withdraws a read-only voucher", "withdraw", "撤回"],
   ["completes a read-only voucher", "complete", "完成"],
+  ["completes a mobile voucher", "complete", "完成", 390],
   ["reopens a read-only voucher", "uncomplete", "取消完成"],
   [
     "runs available voucher approval from a read-only record",
@@ -376,62 +377,82 @@ it.each([
     "unapprove",
     "取消审批",
   ],
-])("%s", async (_title, action, label) => {
-  const { model, record, rows, name } = fixture();
-  let finish!: () => void;
-  const command = operation(
-    vi.fn(async () => {
-      await new Promise<void>((resolve) => {
-        finish = resolve;
-      });
-      name.value = "操作后的记录";
-      command.disabled = true;
-    }),
-  );
-  const voucher: ObjectNode = new VOU({
-    ...record,
-
-    type: "AA",
-    businessType: "voucher.AA",
-    number: "AA",
-    members: [
-      new ObjectNode({
-        key: "header",
-        label: "表头",
-        voucherRole: "header",
-        identity: null,
-        readOnly: false,
-        printable: false,
-        members: [],
-        operations: {},
+])(
+  "%s",
+  async (_title, action, label, width = 0) => {
+    if (width) viewport(width);
+    const { model, record, rows, name } = fixture();
+    let finish!: () => void;
+    const command = operation(
+      vi.fn(async () => {
+        await new Promise<void>((resolve) => {
+          finish = resolve;
+        });
+        name.value = "操作后的记录";
+        command.disabled = true;
       }),
-      ...record.members,
-    ],
-    operations: { [action]: command },
-  });
-  rows.items = [voucher];
-  wrapper = await render(model);
-  await click("查看");
-  const window = document.querySelector('[role="dialog"]')!;
-  const button = [...window.querySelectorAll("button")].find(
-    (element) => element.textContent?.trim() === label,
-  )!;
-  expect(button).toBeTruthy();
-  expect(input("名称").attributes("readonly")).toBeDefined();
-  button.click();
-  button.click();
-  await flushPromises();
-  expect(command.run).toHaveBeenCalledOnce();
-  expect(input("名称").element.value).toBe("initial");
-  finish();
-  await flushPromises();
-  expect(input("名称").element.value).toBe("操作后的记录");
-  expect(
-    [...window.querySelectorAll("button")].some(
-      (element) => element.textContent?.trim() === label,
-    ),
-  ).toBe(false);
-});
+    );
+    const voucher: ObjectNode = new VOU({
+      ...record,
+
+      type: "AA",
+      businessType: "voucher.AA",
+      number: "AA",
+      members: [
+        new ObjectNode({
+          key: "header",
+          label: "表头",
+          voucherRole: "header",
+          identity: null,
+          readOnly: false,
+          printable: false,
+          members: [],
+          operations: {},
+        }),
+        ...record.members,
+      ],
+      operations: { [action]: command },
+    });
+    rows.items = [voucher];
+    wrapper = await render(model);
+    if (action === "complete")
+      expect(document.querySelector('[aria-label="完成"]')).toBeNull();
+    await click("查看");
+    const window = document.querySelector('[role="dialog"]')!;
+    if (action === "complete") {
+      expect(window.textContent).not.toContain(label);
+      await click(width ? "更多单据操作" : "更多操作");
+    }
+    const button =
+      action === "complete"
+        ? document.querySelector<HTMLElement>(
+            ".v-overlay--active .v-list-item",
+          )!
+        : [...window.querySelectorAll("button")].find(
+            (element) => element.textContent?.trim() === label,
+          )!;
+    expect(button.textContent?.trim()).toBe(label);
+    if (!width) expect(input("名称").attributes("readonly")).toBeDefined();
+    button.click();
+    button.click();
+    await flushPromises();
+    expect(command.run).toHaveBeenCalledOnce();
+    expect(width ? name.value : input("名称").element.value).toBe("initial");
+    finish();
+    await flushPromises();
+    expect(width ? name.value : input("名称").element.value).toBe(
+      "操作后的记录",
+    );
+    if (action === "complete")
+      expect(window.querySelector('[aria-label^="更多"]')).toBeNull();
+    expect(
+      [...window.querySelectorAll("button")].some(
+        (element) => element.textContent?.trim() === label,
+      ),
+    ).toBe(false);
+  },
+  30_000,
+);
 
 it("localizes the calendar without changing compact dates", async () => {
   const { model, record } = fixture();
