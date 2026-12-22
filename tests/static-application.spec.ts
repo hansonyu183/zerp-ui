@@ -1134,6 +1134,8 @@ it("displays scalar summary values and opens a target from the exact readable re
   expect(wrapper.find(".zerp-report-group-summary").exists()).toBe(false);
   const path = window.location.pathname;
   const amount = wrapper.get('tbody td[data-label="金额"]');
+  expect(amount.classes()).toContain("zerp-numeric");
+  expect(wrapper.get("tfoot .zerp-numeric").text()).toBe("0");
   await amount.trigger("dblclick");
   expect(wrapper.find('[role="dialog"]').exists()).toBe(false);
   collection.report.cells![1]!.kind = "rowDetail";

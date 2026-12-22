@@ -165,6 +165,7 @@ export type LinkField = RecordLinkField | CollectionLinkField;
 export interface DateField extends NodeBase {
   /** 筛选期间的结束日期字段键，与本字段同属一个对象。 */
   periodEndKey?: string;
+  periodLabel?: string;
   readonly [nodeType]: "date";
   /** 空字符串表示未填；有值时采用 YYYY-MM-DD，不转换时区。 */
   value: string;

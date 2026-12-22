@@ -154,6 +154,10 @@
   color: rgb(var(--v-theme-on-surface));
   padding: 0.5rem;
 }
+.zerp-summary-table :is(td, th).zerp-numeric {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
 .zerp-report-group th {
   text-align: left;
   background: rgb(var(--v-theme-surface-variant));

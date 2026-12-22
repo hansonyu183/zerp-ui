@@ -24,7 +24,11 @@ import type {
 } from "../../../model/business-model";
 import { readable as nodeReadable } from "../../nodes";
 import type { FieldNode } from "../../../model/business-model";
-import { formatField } from "../../../components/forms/model-format";
+import { nodeType } from "../../../model/node-type";
+import {
+  formatField,
+  numericType,
+} from "../../../components/forms/model-format";
 import { targetStamp } from "../../target";
 import { resolveTarget } from "../work-router";
 type Values = Record<string, string | number | boolean | null>;
@@ -62,12 +66,21 @@ function field(row: ObjectNode, key: string) {
 }
 const readableRows = computed(() => props.node.items.filter(nodeReadable));
 const columns = computed<Column<Values>[]>(() =>
-  props.node.columns.filter((column) =>
-    readableRows.value.every((row) => {
-      const n = field(row, column.key);
-      return !n || nodeReadable(n);
-    }),
-  ),
+  props.node.columns
+    .filter((column) =>
+      readableRows.value.every((row) => {
+        const n = field(row, column.key);
+        return !n || nodeReadable(n);
+      }),
+    )
+    .map((column) => ({
+      ...column,
+      numeric: numericType(
+        readableRows.value.length
+          ? field(readableRows.value[0]!, column.key)?.[nodeType]
+          : undefined,
+      ),
+    })),
 );
 // 仅投影可读行和已按成员权限筛选的列。
 function display(node: NodeOrCollection | undefined): Values[string] {
