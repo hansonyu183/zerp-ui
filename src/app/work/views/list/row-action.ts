@@ -34,7 +34,6 @@ export const rowActionIcons = {
   edit: "mdi-pencil-outline",
   send: "mdi-send-outline",
   withdraw: "mdi-email-arrow-left-outline",
-  uncomplete: "mdi-backup-restore",
   void: "mdi-file-cancel-outline",
   unvoid: "mdi-file-restore-outline",
   enable: "mdi-check-circle-outline",

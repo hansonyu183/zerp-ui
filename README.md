@@ -4,7 +4,7 @@
 
 ## 固定版本安装
 
-[ui-v0.55.5](https://github.com/hansonyu183/zerp-ui/releases/tag/ui-v0.55.5) 将单据「完成」收进更多菜单，沿用[单号和账户链接](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.55.5/docs/interfaces/README.md)的访问权限。下载 `zerp-ui-0.55.5.tgz` 和 `SHA256SUMS`，复验时另取 `evidence.json`。
+[ui-v0.55.5](https://github.com/hansonyu183/zerp-ui/releases/tag/ui-v0.55.5) 将单据「完成」和「取消完成」收进更多菜单，沿用[单号和账户链接](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.55.5/docs/interfaces/README.md)的访问权限。下载 `zerp-ui-0.55.5.tgz` 和 `SHA256SUMS`，复验时另取 `evidence.json`。
 
 ```sh
 shasum -a 256 -c SHA256SUMS && pnpm add ./zerp-ui-0.55.5.tgz

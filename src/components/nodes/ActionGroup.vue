@@ -26,7 +26,9 @@ const presentationOrder = [
   ...primary.filter((action) => action !== "update"),
 ];
 const direct = computed(() =>
-  props.actions.filter((action) => action !== "complete"),
+  props.actions.filter(
+    (action) => action !== "complete" && action !== "uncomplete",
+  ),
 );
 const featured = computed(() =>
   xs.value && direct.value.length > directLimit.value

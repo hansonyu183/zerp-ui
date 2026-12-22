@@ -366,6 +366,7 @@ it.each([
   ["withdraws a read-only voucher", "withdraw", "撤回"],
   ["completes a read-only voucher", "complete", "完成"],
   ["completes a mobile voucher", "complete", "完成", 390],
+  ["reopens a mobile voucher", "uncomplete", "取消完成", 390],
   ["reopens a read-only voucher", "uncomplete", "取消完成"],
   [
     "runs available voucher approval from a read-only record",
@@ -415,22 +416,20 @@ it.each([
     });
     rows.items = [voucher];
     wrapper = await render(model);
-    if (action === "complete")
-      expect(document.querySelector('[aria-label="完成"]')).toBeNull();
+    const inMenu = action === "complete" || action === "uncomplete";
+    if (inMenu)
+      expect(document.querySelector(`[aria-label="${label}"]`)).toBeNull();
     await click("查看");
     const window = document.querySelector('[role="dialog"]')!;
-    if (action === "complete") {
+    if (inMenu) {
       expect(window.textContent).not.toContain(label);
       await click(width ? "更多单据操作" : "更多操作");
     }
-    const button =
-      action === "complete"
-        ? document.querySelector<HTMLElement>(
-            ".v-overlay--active .v-list-item",
-          )!
-        : [...window.querySelectorAll("button")].find(
-            (element) => element.textContent?.trim() === label,
-          )!;
+    const button = inMenu
+      ? document.querySelector<HTMLElement>(".v-overlay--active .v-list-item")!
+      : [...window.querySelectorAll("button")].find(
+          (element) => element.textContent?.trim() === label,
+        )!;
     expect(button.textContent?.trim()).toBe(label);
     if (!width) expect(input("名称").attributes("readonly")).toBeDefined();
     button.click();
@@ -443,8 +442,7 @@ it.each([
     expect(width ? name.value : input("名称").element.value).toBe(
       "操作后的记录",
     );
-    if (action === "complete")
-      expect(window.querySelector('[aria-label^="更多"]')).toBeNull();
+    if (inMenu) expect(window.querySelector('[aria-label^="更多"]')).toBeNull();
     expect(
       [...window.querySelectorAll("button")].some(
         (element) => element.textContent?.trim() === label,
