@@ -17,7 +17,6 @@ const primary = [
   "create",
   "submit",
   "approve",
-  "complete",
   "publish",
 ];
 const directLimit = computed(() => (width.value < 360 ? 1 : 2));
@@ -26,13 +25,18 @@ const presentationOrder = [
   "reconcile",
   ...primary.filter((action) => action !== "update"),
 ];
+const direct = computed(() =>
+  props.actions.filter(
+    (action) => action !== "complete" && action !== "uncomplete",
+  ),
+);
 const featured = computed(() =>
-  xs.value && props.actions.length > directLimit.value
+  xs.value && direct.value.length > directLimit.value
     ? [
-        presentationOrder.find((action) => props.actions.includes(action)) ??
-          props.actions[0]!,
+        presentationOrder.find((action) => direct.value.includes(action)) ??
+          direct.value[0]!,
       ]
-    : props.actions,
+    : direct.value,
 );
 const secondary = computed(() =>
   props.actions.filter((action) => !featured.value.includes(action)),

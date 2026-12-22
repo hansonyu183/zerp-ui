@@ -65,7 +65,7 @@ const forward = computed(() => {
   const action = voucher.value?.forwardAction;
   return action && available(record.value, action) ? action : undefined;
 });
-const forwardNames = ["submit", "send", "approve", "complete"];
+const forwardNames = ["submit", "send", "approve"];
 const overflow = computed(() =>
   Object.keys(nodeOperations(record.value)).filter(
     (action) =>

@@ -391,7 +391,7 @@ export interface VOU extends ObjectBase {
     quantities?: readonly { unit: string; value: string }[];
     amount?: { value: string; currency?: string };
   };
-  forwardAction?: "submit" | "send" | "approve" | "complete";
+  forwardAction?: "submit" | "send" | "approve";
   children?: readonly VoucherChild[];
   operations: ObjectOperations & VoucherOperations;
 }

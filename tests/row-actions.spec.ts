@@ -152,25 +152,25 @@ it("provides semantic names for workflow operations", async () => {
   }
 });
 
-it("uses complete and uncomplete actions with stable row identity after reordering", async () => {
+it("uses approve and unapprove actions with stable row identity after reordering", async () => {
   const second = { id: "two", name: "第二条" };
   const w = mount(DataList as Component, {
     props: {
       ...props,
-      actions: () => ["complete", "uncomplete"],
+      actions: () => ["approve", "unapprove"],
       result: { items: [row, second], total: 2 },
     },
   });
   try {
-    await w.get('[aria-label="完成"]').trigger("click");
+    await w.get('[aria-label="审批"]').trigger("click");
     await w.setProps({ result: { items: [second, row], total: 2 } });
-    await w.get('[aria-label="取消完成"]').trigger("click");
+    await w.get('[aria-label="取消审批"]').trigger("click");
     expect(w.emitted("action")).toEqual([
-      ["complete", row],
-      ["uncomplete", second],
+      ["approve", row],
+      ["unapprove", second],
     ]);
     await w.setProps({ resultState: "loading" });
-    await w.get('[aria-label="完成"]').trigger("click");
+    await w.get('[aria-label="审批"]').trigger("click");
     expect(w.emitted("action")).toHaveLength(2);
   } finally {
     w.unmount();
@@ -179,7 +179,7 @@ it("uses complete and uncomplete actions with stable row identity after reorderi
 
 it("keeps an open action menu attached to its original row when an ordinary list is reordered", async () => {
   const second = { id: "two", name: "第二条" };
-  const actions = ["edit", "disable", "complete", "uncomplete"] as const;
+  const actions = ["edit", "disable", "approve", "unapprove"] as const;
   const w = mount(DataList as Component, {
     attachTo: document.body,
     props: {
@@ -195,7 +195,7 @@ it("keeps an open action menu attached to its original row when an ordinary list
     const item = document.querySelector('[role="menuitem"]') as HTMLElement;
     item.click();
     await flushPromises();
-    expect(w.emitted("action")).toEqual([["uncomplete", row]]);
+    expect(w.emitted("action")).toEqual([["unapprove", row]]);
   } finally {
     w.unmount();
   }
