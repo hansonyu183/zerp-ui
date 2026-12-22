@@ -464,3 +464,27 @@ it("localizes the calendar without changing compact dates", async () => {
     language.mockRestore();
   }
 });
+
+it("keeps both dates independently editable on a single period line", async () => {
+  const { model, rows } = fixture();
+  const fields = ["开始日期", "结束日期"].map(
+    (label, i) =>
+      new DateField({
+        key: i ? "end" : "start",
+        label,
+        value: i ? "2026-12-22" : "2026-12-01",
+        readOnly: false,
+        required: false,
+      }),
+  );
+  fields[0]!.periodEndKey = "end";
+  rows.conditions.members.push(...fields);
+  wrapper = await render(model);
+  const period = wrapper.get(".zerp-period");
+  const dates = period.findAll("input");
+  expect(dates.map((d) => d.element.value)).toEqual(["20261201", "20261222"]);
+  await dates[0]!.setValue("20261205");
+  expect(fields.map((f) => f.value)).toEqual(["2026-12-05", "2026-12-22"]);
+  await period.get('[aria-label="清空期间"]').trigger("click");
+  expect(fields.map((f) => f.value)).toEqual(["", ""]);
+});

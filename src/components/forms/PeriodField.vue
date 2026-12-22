@@ -37,7 +37,7 @@ function commit(field: DateField, event: Event) {
   <fieldset class="zerp-period" :disabled="locked">
     <legend>期间</legend>
     <template v-for="(field, i) in [start, end]" :key="field.key">
-      <span v-if="i" aria-hidden="true">至</span>
+      <span v-if="i" aria-hidden="true">—</span>
       <input
         :aria-label="field.label"
         :required="field.required"
@@ -82,22 +82,22 @@ function commit(field: DateField, event: Event) {
   align-items: center;
   gap: 4px;
   min-inline-size: 0;
-  padding: 0 5px 0 10px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.45);
-  border-radius: var(--v-border-radius);
+  padding-inline-start: 30px;
+  border: 0;
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.45);
   min-height: 44px;
 }
 legend {
   position: absolute;
-  top: 0;
+  inset-inline-start: 0;
+  top: 50%;
   transform: translateY(-50%);
   font-size: 12px;
-  background: rgb(var(--v-theme-surface));
-  padding-inline: 4px;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 .zerp-period:focus-within {
   border-color: rgb(var(--v-theme-primary));
-  box-shadow: inset 0 0 0 1px rgb(var(--v-theme-primary));
+  box-shadow: inset 0 -1px rgb(var(--v-theme-primary));
 }
 input {
   min-width: 0;
@@ -109,6 +109,15 @@ input {
 @media (max-width: 599px) {
   input {
     font-size: 16px;
+  }
+}
+@media (max-width: 374px) {
+  .zerp-period {
+    padding-inline-start: 0;
+    gap: 0;
+  }
+  legend {
+    clip-path: inset(50%);
   }
 }
 </style>
