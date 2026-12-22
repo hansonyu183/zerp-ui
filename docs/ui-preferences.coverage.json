@@ -455,7 +455,7 @@
       "file": "tests/report.spec.ts",
       "anchor": "moves %s action %s to the number",
       "surface": "DataList",
-      "assertion": "单号链接移动对应操作，无剩余操作时移除空列"
+      "assertion": "单号链接移动对应操作，无剩余操作时移除空列，双击仅执行可用的原单操作"
     },
     "unit-save-money": {
       "file": "tests/voucher-window.spec.ts",
@@ -957,7 +957,7 @@
       "id": "UI-WORK-04",
       "checks": ["package-full", "row-detail", "unit-number-link"],
       "remaining": "独立安装包场景在翻页后打开并关闭关联窗口，确认地址、查询输入、当前页结果、页码、非零滚动位置及查询次数均保持。真实消费者的数据有效性另验。",
-      "requirementSha256": "474d19b64f30ca7a9c44ef168edda17784010f181455c0324a899c51bdeab097"
+      "requirementSha256": "121b8a8ed0a9c148a6cc546c6ec96646b38a1c00e09fcbd108dff855fb99bc68"
     },
     {
       "id": "UI-WORK-05",

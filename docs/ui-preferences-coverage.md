@@ -535,7 +535,7 @@
 
 [tests/report.spec.ts](../tests/report.spec.ts) · DataList
 
-定位：`moves %s action %s to the number`。单号链接移动对应操作，无剩余操作时移除空列。
+定位：`moves %s action %s to the number`。单号链接移动对应操作，无剩余操作时移除空列，双击仅执行可用的原单操作。
 
 ### unit-save-money
 
