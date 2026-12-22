@@ -67,9 +67,8 @@ const saveUnavailable = computed(() => {
     !actions.value.includes("update")
   );
 });
-const showUnavailable = useBriefNotice(
-  () => saveUnavailable.value && props.node,
-);
+const unavailable = computed(() => (saveUnavailable.value ? {} : undefined));
+const showUnavailable = useBriefNotice(() => unavailable.value);
 const pending = computed(() => isPending(props.node));
 async function action(name: string) {
   const node = props.node;
@@ -94,6 +93,13 @@ async function action(name: string) {
     @action="action"
   >
     <p v-if="showUnavailable" role="status">当前无法保存。</p>
-    <button v-else-if="saveUnavailable" disabled>保存</button>
+    <button
+      v-else-if="saveUnavailable"
+      type="button"
+      aria-label="查看保存提示"
+      @click="showUnavailable = true"
+    >
+      ⓘ
+    </button>
   </ActionGroup>
 </template>

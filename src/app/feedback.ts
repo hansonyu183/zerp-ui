@@ -36,16 +36,19 @@ function directFeedback(model: () => BusinessModel) {
   const active = new Map<symbol, { key: object; session: number }>();
   let page = 0;
   // 记录消息出现时的模型和会话归属，防止旧消息在切换后重新出现。
-  const owners = new WeakMap<
-    Message,
-    {
-      model: BusinessModel;
-      scope: string;
-      revision: string;
-      order: number;
-      execution?: symbol;
-    }
-  >();
+  const owners = shallowReactive(
+    new WeakMap<
+      Message,
+      {
+        model: BusinessModel;
+        scope: string;
+        revision: string;
+        order: number;
+        collapsed?: boolean;
+        execution?: symbol;
+      }
+    >(),
+  );
   const overrides = shallowReactive(new WeakMap<Message, Placement>());
   const localTargets = shallowReactive(
     new Map<NodeOrCollection, { exact: boolean; blocked: () => boolean }>(),
@@ -364,6 +367,9 @@ function directFeedback(model: () => BusinessModel) {
     presentMessages,
     begin,
     reason,
+    revision(message: Message) {
+      return owners.get(toRaw(message));
+    },
     blocking,
     acknowledge,
     transient,
@@ -406,13 +412,20 @@ export function startFeedback(model: () => BusinessModel) {
   return channel;
 }
 
-export function useBriefNotice(source: () => unknown) {
+export function useBriefNotice(
+  source: () => { collapsed?: boolean } | undefined,
+) {
   const visible = shallowRef(false);
-  watch(source, (value) => (visible.value = !!value), { immediate: true });
+  watch(source, (value) => (visible.value = !!value && !value.collapsed), {
+    immediate: true,
+  });
   watch(
     [source, visible],
-    ([, shown], _, cleanup) => {
-      if (!shown) return;
+    ([value, shown], _, cleanup) => {
+      if (!shown) {
+        if (value) value.collapsed = true;
+        return;
+      }
       const timer = setTimeout(() => (visible.value = false), 3000);
       cleanup(() => clearTimeout(timer));
     },

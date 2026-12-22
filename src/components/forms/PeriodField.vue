@@ -103,7 +103,12 @@ input {
   min-width: 0;
   flex: 1;
   text-align: center;
-  font-size: 14px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
+}
+@media (max-width: 599px) {
+  input {
+    font-size: 16px;
+  }
 }
 </style>

@@ -5,7 +5,6 @@ const props = withDefaults(
   defineProps<{
     message?: string;
     kind?: "error" | "warning" | "status";
-    persistent?: boolean;
   }>(),
   { kind: "status" },
 );
@@ -45,7 +44,6 @@ const label = computed(() =>
       <VBtn
         variant="text"
         color=""
-        v-if="!persistent"
         type="button"
         class="zerp-feedback__close"
         :aria-label="`关闭${label}`"

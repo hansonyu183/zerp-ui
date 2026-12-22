@@ -468,7 +468,7 @@ function dateDisplay(date: unknown) {
   padding: 6px;
   border-radius: var(--v-border-radius);
   cursor: pointer;
-  font-size: 14px;
+  font-size: 12px;
 }
 .zerp-fee-payer label:has(:checked) {
   background: rgb(

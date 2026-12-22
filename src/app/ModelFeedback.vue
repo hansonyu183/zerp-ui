@@ -33,7 +33,9 @@ const defaults = injectDefaults();
 const feedback = feedbackForApplication();
 const { blocking, transient, acknowledge, dismissTransient } = feedback;
 const reason = computed(() => feedback.reason(props.target));
-const expanded = useBriefNotice(() => reason.value?.id);
+const expanded = useBriefNotice(
+  () => reason.value && feedback.revision(reason.value),
+);
 const description = useId();
 const workspace = inject(workspaceInsets);
 
