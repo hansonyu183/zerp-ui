@@ -173,7 +173,7 @@ UI 只显示可读节点上已配置且 `disabled` 为 false 的业务操作按�
 
 对象只区分 standard/voucher。既有资料审批、流程、处理、批次、报表及输出通过固定的 document/workflow/processing/batch/report/output 能力表达，各自 operations 的键由类型封闭。它们不改变对象成员结构，不构成另一个宿主或任意命令配置。
 
-`OutputNode` 接收已经生成的有限文档，并提供显式实体结果确认，详见[打印契约](../printing/contract.md)。`InteractionNode` 提供有限问题、目录和网格。`ListCollection.report` 接收消费者提供的合计、呈现结构及带目标的单元格。集合列 `link: "record"` 将本行编辑或查看移到列值，`link: "openVoucher"` 将同名操作移到列值。仅可用操作和非空列值生成链接，已有报表目标优先。单元格 `kind: "rowDetail"` 指定本行的明细链接，桌面双击普通数据格时优先激活本行唯一可用的指定链接。没有指定链接时执行本行获准的 `openVoucher` 操作。关联和报表下钻的权限边界见[工作台与记录目标链接](#工作台与记录目标链接)，各业务族的能力对应见[迁移清单](static-migration.md)。
+`OutputNode` 接收已经生成的有限文档，并提供显式实体结果确认，详见[打印契约](../printing/contract.md)。`InteractionNode` 提供有限问题、目录和网格。`ListCollection.report` 接收消费者提供的合计、呈现结构及带目标的单元格。集合列 `link: "record"` 将本行编辑或查看移到列值，`link: "openVoucher"` 将同名操作移到列值。仅可用操作和非空列值生成链接，已有报表目标优先。单元格 `kind: "rowDetail"` 指定本行的明细链接，桌面双击普通数据格时优先激活本行唯一可用的指定链接。没有指定链接时激活本行唯一的记录或原单链接，否则尝试本行获准的 `openVoucher` 操作。关联和报表下钻的权限边界见[工作台与记录目标链接](#工作台与记录目标链接)，各业务族的能力对应见[迁移清单](static-migration.md)。
 
 ## 验收边界
 

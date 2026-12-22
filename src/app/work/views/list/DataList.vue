@@ -180,15 +180,14 @@ function dispatch(action: RowAction, row: R) {
   )
     emit("action", action, row);
 }
-function drill(event: MouseEvent, row: R) {
+function drill(event: MouseEvent, row: R, index: number) {
   if (xs.value || loading.value || !plainClick(event)) return;
   const buttons = (event.currentTarget as HTMLElement)
     .closest("tr")!
     .querySelectorAll<HTMLButtonElement>("button[data-row-detail]");
   if (buttons.length === 1) buttons[0]!.click();
   else if (!buttons.length) {
-    const actions =
-      projectedActions.value[props.result.items.indexOf(row)]!.links;
+    const actions = projectedActions.value[index]!.links;
     const action =
       actions.size === 1 ? actions.values().next().value : undefined;
     if (action) dispatch(action, row);
@@ -273,7 +272,9 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
                   : displayColumns"
                 role="cell"
                 :key="entry.key"
-                @dblclick.self="entry.kind === 'data' && drill($event, row)"
+                @dblclick.self="
+                  entry.kind === 'data' && drill($event, row, index)
+                "
                 :data-label="
                   entry.kind === 'data' ? entry.column.label : '操作'
                 "
