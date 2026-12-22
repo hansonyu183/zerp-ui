@@ -296,6 +296,24 @@ function dateDisplay(date: unknown) {
       </span>
     </template>
   </VTextField>
+  <fieldset
+    v-else-if="
+      reference && node.transferRole === 'feePayer' && !reference.multiple
+    "
+    class="zerp-fee-payer"
+    :disabled="disabled"
+  >
+    <legend>{{ node.label }}</legend>
+    <label v-for="option in reference.options" :key="option.id">
+      <input
+        type="radio"
+        :checked="reference.value?.id === option.id"
+        :disabled="!option.selectable"
+        @change="setValue(option)"
+      />
+      {{ option.name }}
+    </label>
+  </fieldset>
   <ReferencePicker
     v-else-if="reference"
     :adapter="adapter"
@@ -424,5 +442,44 @@ function dateDisplay(date: unknown) {
 <style scoped>
 .zerp-readonly-text :deep(textarea) {
   overflow-wrap: anywhere;
+}
+
+.zerp-fee-payer {
+  display: flex;
+  align-items: center;
+  position: relative;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.45);
+  border-radius: var(--v-border-radius);
+  padding: 4px;
+  min-height: 44px;
+}
+.zerp-fee-payer legend {
+  position: absolute;
+  top: 0;
+  transform: translateY(-50%);
+  left: 10px;
+  padding-inline: 4px;
+  font-size: 12px;
+  background: rgb(var(--v-theme-surface));
+}
+.zerp-fee-payer label {
+  flex: 1;
+  text-align: center;
+  padding: 6px;
+  border-radius: var(--v-border-radius);
+  cursor: pointer;
+  font-size: 14px;
+}
+.zerp-fee-payer label:has(:checked) {
+  background: rgb(
+    var(--v-theme-secondary-container, var(--v-theme-surface-variant))
+  );
+  color: rgb(
+    var(--v-theme-on-secondary-container, var(--v-theme-on-surface-variant))
+  );
+}
+.zerp-fee-payer input {
+  accent-color: rgb(var(--v-theme-primary));
+  vertical-align: middle;
 }
 </style>

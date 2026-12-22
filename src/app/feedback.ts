@@ -406,6 +406,21 @@ export function startFeedback(model: () => BusinessModel) {
   return channel;
 }
 
+export function useBriefNotice(source: () => unknown) {
+  const visible = shallowRef(false);
+  watch(source, (value) => (visible.value = !!value), { immediate: true });
+  watch(
+    [source, visible],
+    ([, shown], _, cleanup) => {
+      if (!shown) return;
+      const timer = setTimeout(() => (visible.value = false), 3000);
+      cleanup(() => clearTimeout(timer));
+    },
+    { immediate: true },
+  );
+  return visible;
+}
+
 export function feedbackForApplication() {
   return feedback!;
 }

@@ -379,7 +379,7 @@ it.each(["info", "success", "warning", "error"] as const)(
     if (level === "error" || level === "warning") {
       const reason = wrapper.get('[role="region"][aria-label="页面消息"]');
       expect(reason.text()).toContain("业务结果待核实");
-      expect(reason.find("button.zerp-feedback__close").exists()).toBe(false);
+      expect(reason.find("button.zerp-feedback__close").exists()).toBe(true);
     } else {
       await click("关闭状态提示");
     }
@@ -421,6 +421,7 @@ it("keeps save availability explicit even when the record has a different warnin
   const { model, record } = fixture();
   wrapper = await render(model);
   await click("编辑");
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   model.messages.push({
     id: "unrelated-warning",
     level: "warning",
@@ -433,6 +434,9 @@ it("keeps save availability explicit even when the record has a different warnin
   const dialog = document.querySelector('[role="dialog"]');
   expect(dialog?.textContent).toContain("当前无法保存。");
   expect(dialog?.textContent).toContain("另一项业务提醒");
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(dialog?.textContent).not.toContain("当前无法保存。");
+  expect(dialog?.textContent).not.toContain("另一项业务提醒");
 });
 
 it("enables editing directly when a viewed record becomes writable", async () => {

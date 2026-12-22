@@ -24,6 +24,18 @@ export interface Owner {
 
 /** key 在同一所属对象内稳定且唯一，不随显示文案或数组重排变化。 */
 interface NodeBase {
+  /** 资金划转表头的业务角色。 */
+  transferRole?:
+    | "source"
+    | "destination"
+    | "outSubject"
+    | "inSubject"
+    | "principal"
+    | "ticket"
+    | "fee"
+    | "feeSubject"
+    | "feePayer"
+    | "note";
   key: string;
   label: string;
   /** false 排除节点及其所属内容的读取、呈现和操作。缺省可读。 */
@@ -151,6 +163,8 @@ export interface CollectionLinkField extends LinkValue {
 export type LinkField = RecordLinkField | CollectionLinkField;
 
 export interface DateField extends NodeBase {
+  /** 筛选期间的结束日期字段键，与本字段同属一个对象。 */
+  periodEndKey?: string;
   readonly [nodeType]: "date";
   /** 空字符串表示未填；有值时采用 YYYY-MM-DD，不转换时区。 */
   value: string;

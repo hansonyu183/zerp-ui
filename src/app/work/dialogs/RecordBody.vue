@@ -230,6 +230,22 @@ function renderInRow(group: RecordsNode, node: ModelNode) {
     )
   );
 }
+function sections(fields: ModelNode[]) {
+  const parts = new Map<string, ModelNode[]>();
+  for (const field of fields) {
+    const role = field.transferRole;
+    const key = !role
+      ? "base"
+      : role === "note"
+        ? "note"
+        : role.startsWith("fee")
+          ? "fees"
+          : "transfer";
+    if (!parts.has(key)) parts.set(key, []);
+    parts.get(key)!.push(field);
+  }
+  return parts;
+}
 function wideField(node: ModelNode) {
   return (
     ["longText", "interactions", "output", "records", "object"].includes(
@@ -362,15 +378,19 @@ async function returnToRows() {
               </h3>
               <template v-if="tab.kind === 'fields'">
                 <div
+                  v-for="[section, fields] in sections(tab.fields)"
+                  :key="section"
                   class="zerp-record-fields"
                   :class="{
+                    ['zerp-record-fields--' + section]: true,
                     'zerp-record-fields--short':
                       !xs && !tab.owner && tab.fields.length <= 3,
                   }"
                 >
                   <Node
-                    v-for="field in tab.fields"
+                    v-for="field in fields"
                     :key="field.key"
+                    :data-transfer="field.transferRole"
                     :node="field"
                     :class="{ 'zerp-record-field-wide': wideField(field) }"
                     :read-only="
@@ -567,6 +587,48 @@ async function returnToRows() {
 }
 .zerp-record-fields--short {
   grid-template-columns: minmax(0, 1fr);
+}
+.zerp-record-fields + .zerp-record-fields {
+  margin-top: 16px;
+}
+.zerp-record-fields--transfer {
+  position: relative;
+  padding: 14px 10px;
+  background: rgba(var(--v-theme-primary), 0.05);
+  border-radius: 8px;
+  gap: 14px 32px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.zerp-record-fields--transfer:has([data-transfer="source"]):has(
+    [data-transfer="destination"]
+  )::after {
+  content: "→";
+  position: absolute;
+  top: 36px;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: rgb(var(--v-theme-primary));
+  font-size: 20px;
+}
+[data-transfer="principal"] :deep(input) {
+  font-weight: 600;
+  color: rgb(var(--v-theme-primary));
+}
+[data-transfer="note"] {
+  grid-column: 1/-1;
+}
+@container (max-width:799px) {
+  [data-transfer="feePayer"] {
+    grid-column: 1/-1;
+  }
+}
+@container (max-width:350px) {
+  .zerp-record-fields--transfer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .zerp-record-fields--transfer::after {
+    display: none;
+  }
 }
 .zerp-record-fields--above {
   margin-block-end: 12px;

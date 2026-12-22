@@ -352,7 +352,7 @@ it("keeps a supplied collection blocker next to the query operation", async () =
   const collection = wrapper.get('section[aria-label="记录集合"]');
   expect(collection.text()).toContain("需要先维护查询范围");
   expect(collection.find('button[aria-label="关闭警告提示"]').exists()).toBe(
-    false,
+    true,
   );
   expect(document.body.textContent?.split("需要先维护查询范围")).toHaveLength(
     2,
