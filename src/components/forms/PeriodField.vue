@@ -111,4 +111,13 @@ input {
     font-size: 16px;
   }
 }
+@media (max-width: 374px) {
+  .zerp-period {
+    padding-inline-start: 0;
+    gap: 0;
+  }
+  legend {
+    clip-path: inset(50%);
+  }
+}
 </style>
