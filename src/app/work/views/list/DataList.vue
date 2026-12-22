@@ -186,7 +186,14 @@ function drill(event: MouseEvent, row: R) {
     .closest("tr")!
     .querySelectorAll<HTMLButtonElement>("button[data-row-detail]");
   if (buttons.length === 1) buttons[0]!.click();
-  else if (!buttons.length) dispatch("openVoucher", row);
+  else if (!buttons.length) {
+    const actions =
+      projectedActions.value[props.result.items.indexOf(row)]!.links;
+    const action =
+      actions.size === 1 ? actions.values().next().value : undefined;
+    if (action) dispatch(action, row);
+    else dispatch("openVoucher", row);
+  }
 }
 function activateCell(
   event: MouseEvent | KeyboardEvent,
@@ -232,7 +239,10 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
               v-for="entry in displayColumns"
               :key="entry.key"
               scope="col"
-              :class="{ 'zerp-list__actions': entry.kind === 'actions' }"
+              :class="{
+                'zerp-list__actions': entry.kind === 'actions',
+                'zerp-numeric': entry.kind === 'data' && entry.column.numeric,
+              }"
             >
               <template v-if="entry.kind === 'actions'">操作</template>
               <template v-else>{{ entry.column.label }}</template>
@@ -267,7 +277,10 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
                 :data-label="
                   entry.kind === 'data' ? entry.column.label : '操作'
                 "
-                :class="{ 'zerp-list__actions': entry.kind === 'actions' }"
+                :class="{
+                  'zerp-list__actions': entry.kind === 'actions',
+                  'zerp-numeric': entry.kind === 'data' && entry.column.numeric,
+                }"
                 :style="
                   entry.kind === 'data'
                     ? presentationStyle(row, entry.column.key)

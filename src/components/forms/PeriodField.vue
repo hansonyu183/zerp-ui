@@ -34,8 +34,12 @@ function commit(field: DateField, event: Event) {
 }
 </script>
 <template>
-  <fieldset class="zerp-period" :disabled="locked">
-    <legend>期间</legend>
+  <fieldset
+    class="zerp-period"
+    :class="{ named: start.periodLabel }"
+    :disabled="locked"
+  >
+    <legend>{{ start.periodLabel || "期间" }}</legend>
     <template v-for="(field, i) in [start, end]" :key="field.key">
       <span v-if="i" aria-hidden="true">—</span>
       <input
@@ -119,5 +123,14 @@ input {
   legend {
     clip-path: inset(50%);
   }
+}
+.zerp-period.named {
+  padding: 14px 0 0;
+  min-height: 50px;
+}
+.named legend {
+  clip-path: none;
+  top: 0;
+  transform: none;
 }
 </style>

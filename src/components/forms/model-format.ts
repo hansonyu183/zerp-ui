@@ -44,6 +44,10 @@ export function scaleDecimal(value: string, scale = 1, inverse = false) {
   return decimals ? `${sign}${integer}.${decimals}` : `${sign}${integer}`;
 }
 
+export function numericType(type: string | undefined) {
+  return type === "integer" || type === "decimal" || type === "money";
+}
+
 export function decimal(value: string, format: DecimalFormat = {}): string {
   if (value === "") return "";
   const match = decimalParts.exec(value);

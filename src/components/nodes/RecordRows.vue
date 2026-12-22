@@ -6,7 +6,7 @@ import { available, readable, writable } from "../../app/nodes";
 import { runOperation } from "../../app/node-actions";
 import { isPending } from "../../app/usePending";
 import type { Node, ObjectNode, RecordsNode } from "../../model/business-model";
-import { formatField } from "../forms/model-format";
+import { formatField, numericType } from "../forms/model-format";
 import type { RecordRow } from "./record-rows";
 
 const props = defineProps<{
@@ -39,8 +39,7 @@ function summary({ row, fields }: RecordRow) {
       const value =
         type === "date" ? field.value.replaceAll("-", "") : formatField(field);
       const text = [field.label, value].filter(Boolean).join(" ");
-      if (type === "integer" || type === "decimal" || type === "money")
-        numbers.push(text);
+      if (numericType(type)) numbers.push(text);
       else facts.push(text);
     } catch {
       // The full row editor presents the field's validation feedback.

@@ -284,15 +284,15 @@ it.each([
     expect(w.emitted("action")).toEqual([[action, row]]);
     const cell = w.get("tbody td");
     await cell.trigger("dblclick");
-    const count = action === "openVoucher" ? 2 : 1;
-    expect(w.emitted("action")).toHaveLength(count);
+
+    expect(w.emitted("action")).toHaveLength(2);
     await w.setProps({ actions: () => [action, "delete"] });
     expect(w.get("thead").text()).toContain("操作");
     expect(w.findAll("tbody .zerp-list__actions button")).toHaveLength(1);
     await w.setProps({ actions: () => [] });
     expect(w.find(".zerp-cell-link").exists()).toBe(false);
     await w.get("tbody td").trigger("dblclick");
-    expect(w.emitted("action")).toHaveLength(count);
+    expect(w.emitted("action")).toHaveLength(2);
     w.unmount();
   },
 );

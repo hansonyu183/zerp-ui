@@ -4,6 +4,7 @@ export type Page<T> = { items: readonly T[]; total: number };
 export type Column<R> = {
   key: Extract<keyof R, string>;
   label: string;
+  numeric?: boolean;
   link?: ModelColumn["link"];
 };
 export type DisplayColumn<R> =

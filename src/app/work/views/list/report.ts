@@ -36,13 +36,18 @@ function object(
 export function validateReportColumns<R>(columns: readonly Column<R>[]) {
   const seen = new Set<string>();
   for (const column of columns) {
-    object(column, ["key", "label", "link"], "报表列定义包含不支持的属性。");
+    object(
+      column,
+      ["key", "label", "link", "numeric"],
+      "报表列定义包含不支持的属性。",
+    );
     if (
       typeof column.key !== "string" ||
       !column.key ||
       seen.has(column.key) ||
       typeof column.label !== "string" ||
       !column.label ||
+      (column.numeric !== undefined && typeof column.numeric !== "boolean") ||
       (column.link !== undefined &&
         column.link !== "record" &&
         column.link !== "openVoucher")

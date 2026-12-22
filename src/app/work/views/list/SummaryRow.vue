@@ -20,7 +20,9 @@ const cells = computed(() =>
         ? values[column.key]
         : undefined;
     if (props.mobile && (value == null || value === "")) return [];
-    return [{ key: entry.key, label: column?.label, value }];
+    return [
+      { key: entry.key, label: column?.label, numeric: column?.numeric, value },
+    ];
   }),
 );
 const caption = computed(
@@ -36,6 +38,7 @@ const caption = computed(
       :key="cell.key"
       role="cell"
       :data-label="cell.label"
+      :class="{ 'zerp-numeric': cell.numeric }"
     >
       <span v-if="mobile" class="zerp-summary-label">{{ cell.label }}</span>
       <span v-else-if="index === 0" class="zerp-summary-caption">{{
