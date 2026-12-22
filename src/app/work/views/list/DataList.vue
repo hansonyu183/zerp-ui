@@ -180,12 +180,13 @@ function dispatch(action: RowAction, row: R) {
   )
     emit("action", action, row);
 }
-function drill(event: MouseEvent) {
+function drill(event: MouseEvent, row: R) {
   if (xs.value || loading.value || !plainClick(event)) return;
   const buttons = (event.currentTarget as HTMLElement)
     .closest("tr")!
     .querySelectorAll<HTMLButtonElement>("button[data-row-detail]");
   if (buttons.length === 1) buttons[0]!.click();
+  else if (!buttons.length) dispatch("openVoucher", row);
 }
 function activateCell(
   event: MouseEvent | KeyboardEvent,
@@ -262,7 +263,7 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
                   : displayColumns"
                 role="cell"
                 :key="entry.key"
-                @dblclick.self="entry.kind === 'data' && drill($event)"
+                @dblclick.self="entry.kind === 'data' && drill($event, row)"
                 :data-label="
                   entry.kind === 'data' ? entry.column.label : '操作'
                 "
