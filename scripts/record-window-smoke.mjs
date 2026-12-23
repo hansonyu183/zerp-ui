@@ -14,10 +14,23 @@ export async function recordWindowSmoke(page) {
   const button = (scope, name) =>
     scope.getByRole("button", { name, exact: true });
   const dialog = page.getByRole("dialog", { name: "客户", exact: true });
-  await button(
+  const edit = button(
     page.getByRole("row").filter({ hasText: "合成客户甲" }),
     "编辑",
-  ).click();
+  );
+  const draft = page.getByRole("dialog", { name: "新增", exact: true });
+  for (const [action, expected] of [
+    ["复制新增", "合成客户甲"],
+    ["新增", ""],
+  ]) {
+    await edit.click();
+    await button(dialog.locator(".zerp-record-footer"), action).click();
+    await expect(
+      draft.getByRole("textbox", { name: "客户名称", exact: true }),
+    ).toHaveValue(expected);
+    await button(draft, "关闭").click();
+  }
+  await edit.click();
   await expect(dialog.getByRole("tab")).toHaveText([
     "基本信息",
     "结算",
@@ -98,7 +111,7 @@ export async function recordWindowSmoke(page) {
   await button(dialog, "返回").click();
   const updatedRow = button(dialog, /^联系人 联系人姓名 更新联系人/);
   await expect(updatedRow).toBeFocused();
-  await button(dialog, "新增").click();
+  await button(body, "新增").click();
   await expect(
     dialog.getByRole("button", { name: "删除 联系人", exact: true }),
   ).toHaveCount(2);
