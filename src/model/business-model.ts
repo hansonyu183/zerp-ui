@@ -380,6 +380,8 @@ export interface VOU extends ObjectBase {
   readonly type: string;
   readonly number: string;
   readonly status?: string;
+  /** 表头、明细和表尾同属一个业务区块。 */
+  readonly singleSection?: boolean;
   members: [
     ObjectBase & {
       family: "standard";

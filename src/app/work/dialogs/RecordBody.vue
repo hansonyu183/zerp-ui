@@ -39,8 +39,6 @@ const { xs } = useDisplay();
 const voucher = computed(() =>
   props.record.family === "voucher" ? props.record : undefined,
 );
-const stacked = computed(() => !xs.value && !voucher.value);
-provide(stackedRecordGroups, stacked);
 const emit = defineEmits<{
   visit: [target: CollectionTarget];
   rowEditing: [editing: boolean];
@@ -101,6 +99,12 @@ const parents = computed(() =>
     return group ? [{ row, group }] : [];
   }),
 );
+const stacked = computed(() =>
+  voucher.value
+    ? !!voucher.value.singleSection && !parents.value.length
+    : !xs.value,
+);
+provide(stackedRecordGroups, stacked);
 const parent = computed(
   () =>
     parents.value.find(({ row }) => keyOf(row) === parentKey.value) ??
@@ -136,7 +140,10 @@ const tabs = computed<Tab[]>(() => {
     const key = "group:" + node.key;
     if (
       node[nodeType] === "object" &&
-      (heading || (xs.value && voucher.value && node.voucherRole === "tail"))
+      (heading ||
+        ((xs.value || stacked.value) &&
+          voucher.value &&
+          node.voucherRole === "tail"))
     ) {
       sections.push({
         key,
@@ -161,6 +168,9 @@ const tabs = computed<Tab[]>(() => {
   }
   return sections;
 });
+const directory = computed(
+  () => stacked.value && !voucher.value && tabs.value.length > 1,
+);
 const visited = ref(new Set<string>());
 const scrollPositions = new Map<string, number>();
 const tabScroll = () => scrollPositions.get(selected.value ?? "") ?? 0;
@@ -326,7 +336,7 @@ async function returnToRows() {
     </VTabs>
     <div class="zerp-record-body">
       <nav
-        v-if="stacked && tabs.length > 1"
+        v-if="directory"
         :class="{ 'zerp-record-directory--inactive': rowEdit }"
         class="zerp-record-directory"
         aria-label="记录区块"
@@ -362,7 +372,7 @@ async function returnToRows() {
               v-show="stacked || selected === tab.key"
               :id="tabId + '-panel-' + tab.key"
               :class="{ 'zerp-record-section': stacked }"
-              :tabindex="stacked && tabs.length > 1 ? -1 : undefined"
+              :tabindex="directory ? -1 : undefined"
               :role="!stacked && tabs.length > 1 ? 'tabpanel' : undefined"
               :aria-labelledby="
                 !stacked && tabs.length > 1
@@ -370,10 +380,7 @@ async function returnToRows() {
                   : undefined
               "
             >
-              <h3
-                v-if="stacked && tabs.length > 1"
-                class="zerp-record-section-title"
-              >
+              <h3 v-if="directory" class="zerp-record-section-title">
                 {{ tab.label }}
               </h3>
               <template v-if="tab.kind === 'fields'">

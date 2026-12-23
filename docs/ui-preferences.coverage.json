@@ -666,8 +666,8 @@
     {
       "id": "UI-MOBILE-04",
       "checks": ["unit-vou-window", "package-vou-window"],
-      "remaining": "公开 App 的合成 VOU 验证移动窗口、业务区块标签、所属明细及窗口状态。真实业务字段与权限组合另行验收。",
-      "requirementSha256": "43af2b24ff157f46c76450649f235b636738590110c301698e3c89959dc430c1"
+      "remaining": "公开 App 的合成 VOU 验证移动窗口、业务区块标签、所属明细及窗口状态。单元测试还覆盖单区块表头、明细编辑、表尾顺序和子明细页签。真实业务字段与权限组合另行验收。",
+      "requirementSha256": "139851cb9ab6956066c04597c25d8c5fe5b90a5dd73f125cab2d1dfd4345c110"
     },
     {
       "id": "UI-ACTION-01",
