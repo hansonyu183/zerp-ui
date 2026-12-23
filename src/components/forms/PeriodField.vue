@@ -34,11 +34,7 @@ function commit(field: DateField, event: Event) {
 }
 </script>
 <template>
-  <fieldset
-    class="zerp-period"
-    :class="{ named: start.periodLabel }"
-    :disabled="locked"
-  >
+  <fieldset class="zerp-period" :disabled="locked">
     <legend>{{ start.periodLabel || "期间" }}</legend>
     <template v-for="(field, i) in [start, end]" :key="field.key">
       <span v-if="i" aria-hidden="true">—</span>
@@ -81,56 +77,55 @@ function commit(field: DateField, event: Event) {
 </template>
 <style scoped>
 .zerp-period {
-  position: relative;
+  container-type: inline-size;
   display: flex;
   align-items: center;
   gap: 4px;
   min-inline-size: 0;
-  padding-inline-start: 30px;
-  border: 0;
-  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.45);
-  min-height: 44px;
-}
-legend {
-  position: absolute;
-  inset-inline-start: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 12px;
+  margin: 0;
+  padding: 0 6px 0 16px;
+  height: 40px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.38);
+  border-radius: 4px;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
+legend {
+  float: inline-start;
+  padding: 0;
+  font-size: 12px;
+}
+@container (max-width: 310px) {
+  legend {
+    max-width: 2em;
+  }
+}
 .zerp-period:focus-within {
-  border-color: rgb(var(--v-theme-primary));
-  box-shadow: inset 0 -1px rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primary));
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
 }
 input {
   min-width: 0;
   flex: 1;
+  appearance: none;
+  border: 0;
+  outline: none;
+  background: transparent;
+  padding: 0;
+  color: rgb(var(--v-theme-on-surface));
+  caret-color: rgb(var(--v-theme-primary));
   text-align: center;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 599px) {
+  .zerp-period {
+    height: 48px;
+    padding-inline: 4px;
+    gap: 0;
+  }
   input {
     font-size: 16px;
   }
-}
-@media (max-width: 374px) {
-  .zerp-period {
-    padding-inline-start: 0;
-    gap: 0;
-  }
-  legend {
-    clip-path: inset(50%);
-  }
-}
-.zerp-period.named {
-  padding: 14px 0 0;
-  min-height: 50px;
-}
-.named legend {
-  clip-path: none;
-  top: 0;
-  transform: none;
 }
 </style>
