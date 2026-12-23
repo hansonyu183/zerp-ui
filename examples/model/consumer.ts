@@ -480,7 +480,10 @@ function newCustomer(initialName = "") {
 customers.operations.create = {
   disabled: false,
   run: () => newCustomer(),
-  copy: (source) => newCustomer(source === customer ? name.value : ""),
+  copy(source) {
+    const field = source.members.find((member) => member.key === "name");
+    if (field instanceof TextField) newCustomer(field.value);
+  },
 };
 const contacts: ListCollection = reactive(
   new ListCollection({
