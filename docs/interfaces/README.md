@@ -59,6 +59,7 @@ BusinessModel.work.members
 从 `@zerp/ui/model` 导入 `VOU`，在业务源码中使用 `new VOU(...)`。单据表头以 `new ObjectNode({ ...配置, voucherRole: "header" })` 构造。记录仍通过 `App`、集合和记录窗口入口打开。桌面和手机共用记录窗口及分组 Tab，桌面用明细表格，手机用可点开的连续摘要行。下述底部流程与创建下级入口适用于手机单据窗口。
 
 - 首个 `members` 成员是 `voucherRole: "header"` 的标准对象。直属 `RecordsNode` 用 `voucherRole: "details"` 标识主明细，标准对象用 `voucherRole: "tail"` 标识表尾。主明细行中的所属 `RecordsNode` 可以用 `voucherRole: "subdetails"` 标记子明细。各角色节点唯一，子明细在各行中声明同一结构。手机端把直属普通字段和关联内容放入可读的表头区块。桌面端和表头不可读时，可读的直属内容显示在区块上方。原有列表列和打印路径仍可引用直属字段。
+- 单据可声明 `singleSection: true`，表示全部成员同属一个区块。桌面和手机按成员顺序连续显示，不生成区块导航。
 - 分组 Tab 取对应节点的 `label`。桌面和手机均根据可读子明细分组显示独立 Tab，一次显示一条主明细所属的子明细组。改名使用同一个 `key`，组件保留选中区块和原值。手机明细行使用可读成员的格式化值。描述放在左侧，整数、小数及金额靠右。业务方可通过 `voucherSummary` 提供补充文本。
 - `number` 和 `status` 显示在手机单据的标题区。可用 getter 从既有业务字段取值。可选 `totals.quantities` 及 `totals.amount` 由业务方提供十进制字符串，UI 只格式化。声明 `forwardAction` 指定唯一的当前流程动作，操作资格仍以操作的 `disabled` 为准。
 - `children` 有序列出创建下级的类型名、目标集合及回调。回调接收来源 `VOU`，成功时将由源码定义的新单写入目标集合的 `draft`。目标集合须在应用静态工作区声明。子单和来源单的 `businessType` 不同时，UI 在原页面打开独立子窗口并保留来源窗口。模型负责编号、保存、子明细随主行删除、流程资格和写回。

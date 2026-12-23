@@ -391,3 +391,52 @@ it("closes the voucher window after the consumer confirms deletion", async () =>
   expect(rows.items).toHaveLength(0);
   expect(rows.selected).toBeNull();
 });
+
+it.each([390, 1280])(
+  "keeps a single voucher section together at %i px",
+  async (value) => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value });
+    window.dispatchEvent(new Event("resize"));
+    const { model, rows } = fixture();
+    const record = Object.assign(
+      voucher("X01", "收支单", "X", [field("account", "账户")]),
+      { singleSection: true },
+    );
+    const line = object("line", "费用", [field("abstract", "摘要", "原值")]);
+    record.members.push(
+      new RecordsNode({
+        key: "lines",
+        label: "明细",
+        voucherRole: "details",
+        readOnly: false,
+        selected: null,
+        items: [line],
+        operations: {},
+      }),
+      new ObjectNode({
+        ...object("end", "经办", [field("note", "备注")]),
+        voucherRole: "tail",
+      }),
+    );
+    rows.items = [record];
+    wrapper = await render(model);
+    await click("编辑");
+    expect(tabs()).toHaveLength(0);
+    expect(document.querySelector(".zerp-record-directory")).toBeNull();
+    const table = document.querySelector('section[aria-label="明细"]')!;
+    expect(
+      input("账户").element.compareDocumentPosition(table) &
+        window.Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      input("备注").element.compareDocumentPosition(table) &
+        window.Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBeTruthy();
+    if (value === 390)
+      await new DOMWrapper(
+        table.querySelector(".zerp-record-row-open")!,
+      ).trigger("click");
+    await input("摘要").setValue("改后");
+    expect(line.members[0]).toMatchObject({ value: "改后" });
+  },
+);
