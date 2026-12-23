@@ -517,7 +517,7 @@
 
 [scripts/record-window-smoke.mjs](../scripts/record-window-smoke.mjs) · installed-tgz/public-entry
 
-定位：`shared-object-record-window-and-status-popup`。普通对象复用窗口、核对两栏间视口和正文滚动、拖动、工作台底栏高度、左侧相邻入口及导航和窗口图标主题色、窗口弹出恢复、未保存关闭确认、焦点恢复、桌面同页分组与明细、键盘目录定位、窗口缩小时的正文滚动及两端切换保留输入和区块状态。
+定位：`shared-object-record-window-and-status-popup`。普通对象窗口新增与复制新增、核对两栏间视口和正文滚动、拖动、工作台底栏高度、左侧相邻入口及导航和窗口图标主题色、窗口弹出恢复、未保存关闭确认、焦点恢复、桌面同页分组与明细、键盘目录定位、窗口缩小时的正文滚动及两端切换保留输入和区块状态。
 
 ### unit-display-label
 

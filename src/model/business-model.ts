@@ -544,7 +544,10 @@ export interface ListCollection {
   load?: (request: { page: number; pageSize: number }) => Promise<void>;
   operations: {
     query?: Operation<{ page: number; pageSize: number }>;
-    create?: Operation;
+    create?: Operation & {
+      /** 按当前对象的业务值初始化独立草稿，沿用新增资格。 */
+      copy?(source: ObjectNode): void | Promise<void>;
+    };
     export?: Operation;
   };
   /** 自动产生单条记录打印入口；缺省不显示。拼写沿用用户确认的接口。 */

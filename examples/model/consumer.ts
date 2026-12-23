@@ -458,11 +458,11 @@ customers.load = async ({ page }) => {
   customers.items = [customer];
   customers.total = keyword === "可重试读取" ? customers.pageSize + 1 : 1;
 };
-customers.operations.create = operation(async () => {
+function newCustomer(initialName = "") {
   trace("customers.create");
   const draft = object("new-customer", "客户", [
     text("code", "编号"),
-    text("name", "客户名称"),
+    text("name", "客户名称", initialName),
   ]);
   draft.businessType = "customer";
   draft.operations.update = {
@@ -476,7 +476,15 @@ customers.operations.create = operation(async () => {
     },
   };
   customers.draft = draft;
-});
+}
+customers.operations.create = {
+  disabled: false,
+  run: () => newCustomer(),
+  copy(source) {
+    const field = source.members.find((member) => member.key === "name");
+    if (field instanceof TextField) newCustomer(field.value);
+  },
+};
 const contacts: ListCollection = reactive(
   new ListCollection({
     key: "contacts",

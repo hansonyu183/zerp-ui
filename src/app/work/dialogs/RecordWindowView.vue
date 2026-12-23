@@ -98,12 +98,13 @@ async function run(action: string) {
   if (mobileVoucher.value && action === "delete" && completed)
     props.windows.close(props.entry);
 }
-async function create(child?: VoucherChild) {
+async function create(target?: VoucherChild | "copy") {
   if (busy.value || props.background) return;
-  await props.windows.createVoucher(
+  await props.windows.createRecord(
     props.entry,
-    child,
-    child ? childTrigger.value?.$el : undefined,
+    target === "copy"
+      ? { copy: true }
+      : { child: target, trigger: childTrigger.value?.$el },
   );
 }
 </script>
@@ -247,15 +248,31 @@ async function create(child?: VoucherChild) {
           /></VList>
         </VMenu>
       </div>
-      <NodeActions
-        v-else
-        class="zerp-record-footer"
-        :node="record"
-        :read-only="readOnly"
-        :editing="editing"
-        :voucher-action="voucher ? run : undefined"
-        :save="(node) => windows.save(entry, node)"
-      />
+      <div v-else class="zerp-record-footer">
+        <template
+          v-if="
+            !voucher &&
+            entry.collection.draft !== record &&
+            available(entry.collection, 'create')
+          "
+        >
+          <VBtn variant="text" :disabled="busy" @click="create()">新增</VBtn>
+          <VBtn
+            v-if="entry.collection.operations.create?.copy"
+            variant="text"
+            :disabled="busy"
+            @click="create('copy')"
+            >复制新增</VBtn
+          >
+        </template>
+        <NodeActions
+          :node="record"
+          :read-only="readOnly"
+          :editing="editing"
+          :voucher-action="voucher ? run : undefined"
+          :save="(node) => windows.save(entry, node)"
+        />
+      </div>
     </template>
     <template #feedback
       ><ModelFeedback
