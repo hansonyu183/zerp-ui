@@ -39,10 +39,6 @@ const { xs } = useDisplay();
 const voucher = computed(() =>
   props.record.family === "voucher" ? props.record : undefined,
 );
-const stacked = computed(() =>
-  voucher.value ? !!voucher.value.singleSection : !xs.value,
-);
-provide(stackedRecordGroups, stacked);
 const emit = defineEmits<{
   visit: [target: CollectionTarget];
   rowEditing: [editing: boolean];
@@ -103,6 +99,12 @@ const parents = computed(() =>
     return group ? [{ row, group }] : [];
   }),
 );
+const stacked = computed(() =>
+  voucher.value
+    ? !!voucher.value.singleSection && !parents.value.length
+    : !xs.value,
+);
+provide(stackedRecordGroups, stacked);
 const parent = computed(
   () =>
     parents.value.find(({ row }) => keyOf(row) === parentKey.value) ??

@@ -438,5 +438,19 @@ it.each([390, 1280])(
       ).trigger("click");
     await input("摘要").setValue("改后");
     expect(line.members[0]).toMatchObject({ value: "改后" });
+    if (value === 390) await click("返回");
+    line.members.push(
+      new RecordsNode({
+        key: "parts",
+        label: "分摊",
+        voucherRole: "subdetails",
+        readOnly: false,
+        selected: null,
+        items: [],
+        operations: {},
+      }),
+    );
+    await flushPromises();
+    expect(tabs().map((tab) => tab.textContent)).toContain("分摊");
   },
 );
