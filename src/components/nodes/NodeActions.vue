@@ -15,7 +15,7 @@ import ActionGroup from "./ActionGroup.vue";
 const props = defineProps<{
   node: Node;
   readOnly?: boolean;
-  allowVoucherRecordActions?: boolean;
+  voucherAction?: (action: string) => Promise<void>;
   editing?: boolean;
   profile?: boolean;
   formAction?: { name: string; disabled: boolean; run: () => unknown };
@@ -33,7 +33,7 @@ const actions = computed(() => {
         !(name === "print" && node[nodeType] === "output") &&
         (!props.readOnly ||
           node[nodeType] === "output" ||
-          (props.allowVoucherRecordActions &&
+          (props.voucherAction &&
             node[nodeType] === "object" &&
             node.family === "voucher" &&
             [
@@ -80,6 +80,7 @@ async function action(name: string) {
     await props.formAction.run();
     return;
   }
+  if (props.voucherAction) return props.voucherAction(name);
   await runOperation(node, name, !!props.formAction);
 }
 </script>

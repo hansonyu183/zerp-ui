@@ -10,8 +10,10 @@ import {
 import type {
   ListCollection,
   ObjectNode,
+  Operation,
   VoucherChild,
 } from "../../../model/business-model";
+import { nodeOperation } from "../../../model/operations";
 import { useDisplay } from "vuetify";
 import { isPending } from "../../usePending";
 import { canSelectRecord, readable } from "../../nodes";
@@ -303,9 +305,15 @@ export function useRecordWindows() {
     if (pending.kind === "switch") open(pending.request, true);
     else if (!managementLocked(pending.entry)) close(pending.entry);
   }
-  async function save(entry: RecordWindow, node: ObjectNode) {
+  async function save(
+    entry: RecordWindow,
+    node: ObjectNode,
+    action = "update",
+  ) {
     const baseline = entry.baseline;
-    const operation = node.operations.update;
+    const current = () =>
+      nodeOperation(node, action) as Operation<ObjectNode> | undefined;
+    const operation = current();
     if (
       entry.saving ||
       typeof baseline === "string" ||
@@ -313,6 +321,8 @@ export function useRecordWindows() {
       operation.disabled
     )
       return;
+    // Workflow readback replaces confirmed values but does not save local edits.
+    const refresh = action === "update" || !edited(node, baseline);
     const identity = node.identity;
     const raw = toRaw(node);
     // A successful save may leave the selected record read-only.
@@ -330,15 +340,23 @@ export function useRecordWindows() {
       const result = await runWithFeedback(
         node,
         () => operation.run(node),
-        () =>
-          windows.get(entry.type) === entry &&
-          (identity === null || node.identity === identity) &&
-          (node.operations.update === operation || adoptedReadOnly()) &&
-          readable(node),
+        () => {
+          if (
+            windows.get(entry.type) !== entry ||
+            (identity !== null && node.identity !== identity)
+          )
+            return false;
+          const active = current();
+          return (
+            (active === operation ||
+              (action === "update" ? adoptedReadOnly() : !active)) &&
+            readable(node)
+          );
+        },
         node,
         true,
       );
-      if (result && windows.get(entry.type) === entry) {
+      if (result && refresh && windows.get(entry.type) === entry) {
         entry.baseline = updateBaseline(entry.record, baseline, node);
       }
     } finally {
