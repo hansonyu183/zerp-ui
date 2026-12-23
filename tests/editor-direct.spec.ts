@@ -509,3 +509,44 @@ it("keeps both dates independently editable on a single period line", async () =
   await period.get('[aria-label="清空期间"]').trigger("click");
   expect(fields.map((f) => f.value)).toEqual(["", ""]);
 });
+
+it.each([390, 1280])(
+  "creates independent objects from the editor at %i",
+  async (width) => {
+    viewport(width);
+    const { model, rows, record, name } = fixture();
+    function draft(value: string) {
+      const node = object("r1", "记录", [field("name", "名称", value)]);
+      node.identity = null;
+      node.operations.update = operation();
+      rows.draft = node;
+    }
+    const copy = vi.fn((source: ObjectNode) => {
+      expect(source).toBe(record);
+      draft(name.value);
+    });
+    rows.operations.create = { disabled: true, run: () => draft("默认"), copy };
+    wrapper = await render(model);
+    await click("编辑");
+    const footer = () => document.querySelector(".zerp-record-footer")!;
+    expect(footer().textContent).not.toContain("新增");
+    rows.operations.create.disabled = false;
+    await flushPromises();
+    await input("名称").setValue("来源");
+    await click("复制新增");
+    await click("取消");
+    expect(copy).not.toHaveBeenCalled();
+    await click("复制新增");
+    await click("继续切换");
+    expect(rows.selected).toBe(rows.draft);
+    expect(input("名称").element.value).toBe("来源");
+    await input("名称").setValue("副本");
+    expect(name.value).toBe("来源");
+    await click("关闭");
+    await click("关闭窗口");
+    await click("编辑");
+    footer().querySelector("button")!.click();
+    await flushPromises();
+    expect(input("名称").element.value).toBe("默认");
+  },
+);

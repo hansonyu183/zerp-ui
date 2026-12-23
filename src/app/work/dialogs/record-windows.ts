@@ -46,6 +46,7 @@ export type RecordWindow = Omit<RecordRequest, "resolvedId"> & {
 
 type WindowConfirmation =
   | { kind: "switch"; request: RecordRequest }
+  | { kind: "create"; entry: RecordWindow; copy: boolean }
   | { kind: "close"; entry: RecordWindow };
 
 export type RecordWindowsState = ReturnType<typeof useRecordWindows>;
@@ -238,18 +239,27 @@ export function useRecordWindows() {
         parent: entry.parent,
       });
   }
-  async function createVoucher(
+  async function createRecord(
     entry: RecordWindow,
-    child?: VoucherChild,
-    trigger?: HTMLElement | null,
+    {
+      child,
+      trigger,
+      copy = false,
+      confirmed = false,
+    }: {
+      child?: VoucherChild;
+      trigger?: HTMLElement | null;
+      copy?: boolean;
+      confirmed?: boolean;
+    },
   ) {
     const source = entry.record;
-    if (source.family !== "voucher") return;
+
     const collection = child?.collection ?? entry.collection;
     const operation = child?.create ?? collection.operations.create;
     const previous = collection.draft;
     const identity = source.identity;
-    if (!operation || operation.disabled) return;
+    if (!operation) return;
     const valid = () =>
       windows.get(entry.type) === entry &&
       foreground.value === entry &&
@@ -257,9 +267,21 @@ export function useRecordWindows() {
       readable(source) &&
       readable(collection) &&
       (child
-        ? source.children?.includes(child) && child.create === operation
-        : collection.operations.create === operation);
-    if (!valid()) return;
+        ? source.family === "voucher" &&
+          source.children?.includes(child) &&
+          child.create === operation
+        : collection.operations.create === operation) &&
+      !operation.disabled;
+    if (!valid() || managementLocked(entry)) return;
+    if (
+      source.family !== "voucher" &&
+      !confirmed &&
+      typeof entry.baseline !== "string" &&
+      edited(source, entry.baseline)
+    ) {
+      confirm.value = { kind: "create", entry, copy };
+      return;
+    }
     if (previous?.family === "voucher") {
       const draftWindow = windows.get(previous.businessType);
       if (draftWindow?.record === previous && readable(previous)) {
@@ -272,10 +294,12 @@ export function useRecordWindows() {
     try {
       created = await runWithFeedback(
         collection,
-        () =>
-          child
-            ? child.create.run(source)
-            : collection.operations.create?.run(),
+        () => {
+          if (child && source.family === "voucher")
+            return child.create.run(source);
+          const create = collection.operations.create;
+          return copy ? create?.copy?.(source) : create?.run();
+        },
         () => !!valid(),
         source,
         true,
@@ -284,25 +308,24 @@ export function useRecordWindows() {
       entry.creating = false;
     }
     const record = collection.draft;
-    if (
-      !created ||
-      !valid() ||
-      record === previous ||
-      record?.family !== "voucher"
-    )
-      return;
-    open({
-      collection,
-      record,
-      parent: child ? entry : entry.parent,
-      focus: child ? () => trigger ?? null : entry.focus,
-    });
+    if (!created || !valid() || record === previous || !record) return;
+    open(
+      {
+        collection,
+        record,
+        parent: child ? entry : entry.parent,
+        focus: child ? () => trigger ?? null : entry.focus,
+      },
+      confirmed,
+    );
   }
   function resolveConfirmation(accepted: boolean) {
     const pending = confirm.value;
     confirm.value = undefined;
     if (!accepted || !pending) return;
     if (pending.kind === "switch") open(pending.request, true);
+    else if (pending.kind === "create")
+      void createRecord(pending.entry, { copy: pending.copy, confirmed: true });
     else if (!managementLocked(pending.entry)) close(pending.entry);
   }
   async function save(
@@ -373,7 +396,7 @@ export function useRecordWindows() {
     minimize,
     adjacent,
     move,
-    createVoucher,
+    createRecord,
     close,
     requestClose,
     resolveConfirmation,
