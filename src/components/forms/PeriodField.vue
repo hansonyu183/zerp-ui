@@ -85,10 +85,17 @@ function commit(field: DateField, event: Event) {
   min-inline-size: 0;
   margin: 0;
   padding: 0 6px 0 16px;
-  height: 40px;
+  height: max(40px, var(--zerp-control-size));
   border: 1px solid rgba(var(--v-theme-on-surface), 0.38);
   border-radius: 4px;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+[class*="v-theme--zerp-md1-"] .zerp-period {
+  height: var(--zerp-control-size);
+  border-radius: 2px;
+}
+[class*="v-theme--zerp-md2-"] .zerp-period {
+  border-radius: 4px 4px 0 0;
 }
 legend {
   float: inline-start;
@@ -121,7 +128,6 @@ input {
 }
 @media (max-width: 599px) {
   .zerp-period {
-    height: 48px;
     padding-inline: 4px;
     gap: 0;
   }
