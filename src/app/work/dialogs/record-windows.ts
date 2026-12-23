@@ -104,6 +104,12 @@ export function useRecordWindows() {
 
   onBeforeUnmount(() => windows.clear());
 
+  function hasUnsavedChanges(entry: RecordWindow) {
+    return (
+      typeof entry.baseline !== "string" && edited(entry.record, entry.baseline)
+    );
+  }
+
   function open(request: RecordRequest, confirmed = false) {
     if (confirm.value) return false;
     const { record, collection, resolvedId } = request;
@@ -131,12 +137,7 @@ export function useRecordWindows() {
       return true;
     }
     if (existing && managementLocked(existing)) return false;
-    if (
-      existing &&
-      !confirmed &&
-      typeof existing.baseline !== "string" &&
-      edited(existing.record, existing.baseline)
-    ) {
+    if (existing && !confirmed && hasUnsavedChanges(existing)) {
       confirm.value = { kind: "switch", request };
       return true;
     }
@@ -204,11 +205,7 @@ export function useRecordWindows() {
       !visible.value.includes(entry)
     )
       return;
-    if (
-      typeof entry.baseline !== "string" &&
-      edited(entry.record, entry.baseline)
-    )
-      confirm.value = { kind: "close", entry };
+    if (hasUnsavedChanges(entry)) confirm.value = { kind: "close", entry };
     else close(entry);
   }
   function minimize(entry: RecordWindow) {
@@ -273,12 +270,7 @@ export function useRecordWindows() {
         : collection.operations.create === operation) &&
       !operation.disabled;
     if (!valid() || managementLocked(entry)) return;
-    if (
-      source.family !== "voucher" &&
-      !confirmed &&
-      typeof entry.baseline !== "string" &&
-      edited(source, entry.baseline)
-    ) {
+    if (source.family !== "voucher" && !confirmed && hasUnsavedChanges(entry)) {
       confirm.value = { kind: "create", entry, copy };
       return;
     }
