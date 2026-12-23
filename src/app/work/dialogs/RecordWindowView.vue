@@ -82,8 +82,24 @@ function returnFocus() {
 }
 async function run(action: string) {
   if (busy.value || props.background) return;
+  if (
+    voucher.value &&
+    [
+      "submit",
+      "send",
+      "withdraw",
+      "approve",
+      "unapprove",
+      "complete",
+      "uncomplete",
+      "void",
+      "unvoid",
+    ].includes(action)
+  )
+    return props.windows.save(props.entry, record.value, action);
   const completed = await runOperation(record.value, action);
-  if (action === "delete" && completed) props.windows.close(props.entry);
+  if (mobileVoucher.value && action === "delete" && completed)
+    props.windows.close(props.entry);
 }
 async function create(child?: VoucherChild) {
   if (busy.value || props.background) return;
@@ -240,7 +256,7 @@ async function create(child?: VoucherChild) {
         :node="record"
         :read-only="readOnly"
         :editing="editing"
-        allow-voucher-record-actions
+        :voucher-action="voucher ? run : undefined"
         :save="(node) => windows.save(entry, node)"
       />
     </template>

@@ -454,3 +454,42 @@ it.each([390, 1280])(
     expect(tabs().map((tab) => tab.textContent)).toContain("分摊");
   },
 );
+
+it.each([true, false])(
+  "keeps the correct close prompt after approval (saved: %s)",
+  async (saved) => {
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      value: 1280,
+    });
+    window.dispatchEvent(new Event("resize"));
+    const { model, rows } = fixture();
+    const note = field("note", "摘要", "原值");
+    const record = voucher("X01", "收支单", "X", [note]);
+    record.operations.approve = operation(
+      vi.fn(async () => {
+        if (saved) note.value = "回读值";
+        record.readOnly = true;
+        delete record.operations.update;
+        delete record.operations.approve;
+      }),
+    );
+    rows.items = [record];
+    wrapper = await render(model);
+    await click("编辑");
+    await input("摘要").setValue("修改");
+    async function press(label: string) {
+      const button = Array.from(
+        document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'),
+      ).find((b) => b.textContent?.trim() === label)!;
+      button.click();
+      await flushPromises();
+    }
+    if (saved) await press("保存");
+    await press("审批");
+    expect(record.readOnly).toBe(true);
+    expect(note.value).toBe(saved ? "回读值" : "修改");
+    await click("关闭");
+    expect(!!document.querySelector('[aria-label="关闭窗口？"]')).toBe(!saved);
+  },
+);
