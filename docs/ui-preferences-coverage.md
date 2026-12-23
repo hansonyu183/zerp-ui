@@ -37,7 +37,7 @@
 | UI-MOBILE-01 | [package-layout](#package-layout)、[unit-actions](#unit-actions)、[package-application-alignment](#package-application-alignment)、[package-object-window](#package-object-window)、[unit-mobile-interaction-grid](#unit-mobile-interaction-grid)、[unit-mobile-totals](#unit-mobile-totals) | 合成模型覆盖手机列表摘要表格、普通对象逐行操作和桌面明细表。其它字段组合及真实消费者另验收。 |
 | UI-MOBILE-02 | [package-vou-window](#package-vou-window) | 覆盖单据描述与数值分列。通用摘要行的多种长值与宽度组合尚未穷举。 |
 | UI-MOBILE-03 | 无自动断言 | 现有列表行操作继续可达。各选择组合、全选半选与窄屏换行尚未穷举。 |
-| UI-MOBILE-04 | [unit-vou-window](#unit-vou-window)、[package-vou-window](#package-vou-window) | 公开 App 的合成 VOU 验证移动窗口、业务区块标签、所属明细及窗口状态。真实业务字段与权限组合另行验收。 |
+| UI-MOBILE-04 | [unit-vou-window](#unit-vou-window)、[package-vou-window](#package-vou-window) | 公开 App 的合成 VOU 验证移动窗口、业务区块标签、所属明细及窗口状态。单元测试还覆盖单区块表头、明细编辑、表尾顺序和子明细页签。真实业务字段与权限组合另行验收。 |
 | UI-ACTION-01 | [unit-actions](#unit-actions)、[unit-mobile-action-overflow](#unit-mobile-action-overflow) | 操作可用性、手机详情主操作与更多入口有代表性证据；图标语义及各类宽度和流程组合未穷举。 |
 | UI-ACTION-02 | [unit-actions](#unit-actions)、[package-layout](#package-layout) | 手机短文字已验，桌面图标及hover/focus hint尚未完整验证。 |
 | UI-ACTION-03 | [unit-actions](#unit-actions)、[unit-review](#unit-review)、[package-readonly-reference-feedback](#package-readonly-reference-feedback)、[package-save-qualification](#package-save-qualification)、[package-auth-alignment](#package-auth-alignment)、[unit-auth-session-actions](#unit-auth-session-actions)、[unit-available-operations](#unit-available-operations)、[unit-operation-pending](#unit-operation-pending)、[unit-reference-sync-load](#unit-reference-sync-load)、[unit-direct-edit](#unit-direct-edit) | 覆盖代表性撤权、禁用、查询及保存的运行中互斥、按回调返回值呈现忙碌、匿名登录操作。互斥覆盖未穷举全部后端回调。 |
