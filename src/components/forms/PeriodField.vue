@@ -67,6 +67,7 @@ function commit(field: DateField, event: Event) {
           variant="text"
       /></template>
       <VDatePicker
+        max-width="calc(100vw - 24px)"
         multiple="range"
         hide-header
         :model-value="dates"
