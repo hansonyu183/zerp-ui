@@ -340,12 +340,19 @@ export function useRecordWindows() {
       const result = await runWithFeedback(
         node,
         () => operation.run(node),
-        () =>
-          windows.get(entry.type) === entry &&
-          (identity === null || node.identity === identity) &&
-          (current() === operation ||
-            (action === "update" ? adoptedReadOnly() : !current())) &&
-          readable(node),
+        () => {
+          if (
+            windows.get(entry.type) !== entry ||
+            (identity !== null && node.identity !== identity)
+          )
+            return false;
+          const active = current();
+          return (
+            (active === operation ||
+              (action === "update" ? adoptedReadOnly() : !active)) &&
+            readable(node)
+          );
+        },
         node,
         true,
       );

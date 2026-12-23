@@ -83,12 +83,9 @@ function returnFocus() {
 async function run(action: string) {
   if (busy.value || props.background) return;
   if (
-    voucher.value &&
     [
-      "submit",
-      "send",
+      ...forwardNames,
       "withdraw",
-      "approve",
       "unapprove",
       "complete",
       "uncomplete",
