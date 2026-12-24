@@ -55,7 +55,6 @@ for (const row of coverage.clauses) {
   for (const key of row.checks)
     assert.ok(Object.hasOwn(coverage.checks, key), `Unknown check: ${key}`);
 }
-const partial = coverage.clauses.filter((row) => row.checks.length).length;
 if (process.argv.includes("--report")) {
   const lines = [
     "## 条款映射",
@@ -80,6 +79,7 @@ if (process.argv.includes("--report")) {
   }
   console.log(lines.join("\n"));
 } else {
+  const partial = coverage.clauses.filter((row) => row.checks.length).length;
   console.log(
     JSON.stringify({
       clauses: ids.length,
