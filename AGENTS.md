@@ -1,6 +1,6 @@
 # ZERP UI
 
-使用共享工程环境时，通过已安装的 `$coding` 读取 `code/AGENTS.md` 和开发、测试、验收、交付流程。遵守本仓专项规则与门禁。限本任务改动，保留他人工作并回收本次独占资源，报告保留项。
+共享工程流程用 `$coding`。
 
 本仓库独立开发 `@zerp/ui`，使用 Vue/Vuetify，遵循深模块、小接口。正式规格、决策和实施状态在本仓库 GitHub Issues；修改前读取当前工单及其父规格。
 
@@ -11,10 +11,10 @@
 - 原 ZERP 仓库是只读行为参考。不得修改其代码、配置、依赖、文档或部署。
 - 每个切片提供只绑定 App model 的独立消费者及强类型业务回调验证。
 - 公司 DTO、领域规则、API 路径、凭证和 Session store 归消费者。页面路由由库根据静态业务模型管理，见 UI-NAV-03。库通过有限强类型接口封装生命周期，不创建通用配置平台。
-- 唯一公开组件为 `App`，消费者从 `@zerp/ui/model` 导入构造器，通过 `new` 在源码中定义业务节点。定义或变更模型接口前读取[静态模型接口](docs/interfaces/README.md)。
+- 定义或变更模型接口前读取[静态模型接口](docs/interfaces/README.md)。
 - 各业务族运行时固定交互语义；字段/局部区块仅暴露所辖值、必要目录、模式与局部事件。
 - 不增加旧版兼容层、重复实现或任意模板/render/字符串命令；现有依赖可满足需求时优先复用。
-- 必须使用消费者源码直接定义的完整静态 BusinessModel。严禁运行时向后端查询字段结构，或从登录、恢复、application、列表、详情、新增、报表等响应中的 definition/schema/fields/metadata 推导、补齐或替换模型结构；不得以“动态业务事实”、缓存或归一化包装规避。`BusinessModel.work.members` 允许业务栏目、领域分组或直属 `ListCollection`。侧栏由源码静态结构生成；栏目内的分类与领域按成员数组顺序呈现。领域分组不拥有整体保存，各集合独立查询、授权和保存。字段、领域/字段分组、列、节点类型和关系在源码确定，后端数据只更新既定模型的业务值、身份、权限及操作资格。详见 docs/ui-preferences.md 的 UI-BOUND-03。
+- 静态模型边界遵循 [UI-BOUND-03](docs/ui-preferences.md)。禁止从后端响应推导或替换字段结构。
 
 ## 个性化 UI 规范
 
@@ -30,16 +30,4 @@
 - 资源/会话切换隔离迟到 UI 反馈；消费者及后端负责请求有效性和未知结果恢复。窗口编辑状态遵循 UI-FORM-10。库不保存冻结请求或前端原请求日志。
 - 不提交凭证、Cookie、Token、测试账号或公司数据。
 
-## Agent skills
-
-### Issue tracker
-
-议题操作前读取 [工单流程](docs/agents/issue-tracker.md)；正式规格、决策和工单维护于本仓库 GitHub Issues。
-
-### Triage labels
-
-分诊及调整标签前读取 [分诊标签](docs/agents/triage-labels.md)；采用五个默认 triage 标签。
-
-### Domain docs
-
-采用 single-context 布局。探索代码及讨论领域术语、架构决策前读取 [领域文档](docs/agents/domain.md)。
+按需查[工单](docs/agents/issue-tracker.md)、[分诊](docs/agents/triage-labels.md)和[领域约定](docs/agents/domain.md)。
