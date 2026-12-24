@@ -521,19 +521,26 @@ it.each([390, 1440])(
       copy,
     };
     wrapper = await render(model);
-    const footer = () => document.querySelector(".zerp-record-footer")!;
+    const actions = () =>
+      document.querySelector(".zerp-record-dialog__actions")!;
     await click("编辑");
     await input("备注").setValue("未保存");
+    expect(
+      actions().querySelector('[aria-label="复制新增"] .mdi-content-copy'),
+    ).not.toBeNull();
     await click("复制新增");
     await click("取消");
     expect(copy).not.toHaveBeenCalled();
     await click("复制新增");
     await click("继续切换");
     expect(input("备注").element.value).toBe("副本");
-    expect(footer().textContent).not.toContain("新增");
+    expect(actions().querySelector('[aria-label="新增"]')).toBeNull();
     await click(value === 390 ? "关闭单据窗口" : "关闭");
     await click("编辑");
-    footer().querySelector("button")!.click();
+    expect(
+      actions().querySelector('[aria-label="新增"] .mdi-plus'),
+    ).not.toBeNull();
+    actions().querySelector<HTMLButtonElement>('[aria-label="新增"]')!.click();
     await flushPromises();
     expect(input("备注").element.value).toBe("默认");
   },

@@ -24,7 +24,13 @@ export async function recordWindowSmoke(page) {
     ["新增", ""],
   ]) {
     await edit.click();
-    await button(dialog.locator(".zerp-record-footer"), action).click();
+    await expect(
+      button(dialog.locator(".zerp-record-footer"), action),
+    ).toHaveCount(0);
+    const actions = dialog.locator(".zerp-record-dialog__actions");
+    await expect(button(actions, "新增")).toBeInViewport({ ratio: 1 });
+    await expect(button(actions, "复制新增")).toBeInViewport({ ratio: 1 });
+    await button(actions, action).click();
     await expect(
       draft.getByRole("textbox", { name: "客户名称", exact: true }),
     ).toHaveValue(expected);
