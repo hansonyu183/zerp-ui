@@ -385,6 +385,9 @@ onBeforeUnmount(() => {
   border-block-start: thin solid
     rgba(var(--v-border-color), var(--v-border-opacity));
 }
+.zerp-workspace-dialog :deep(.zerp-record-footer .zerp-business-actions) {
+  margin-block: 0;
+}
 .zerp-workspace-dialog :deep(.zerp-record-footer .v-btn) {
   min-block-size: var(--zerp-control-size);
 }
@@ -413,6 +416,18 @@ onBeforeUnmount(() => {
   .zerp-record-dialog__actions {
     grid-row: 2;
     grid-column: 1 / -1;
+  }
+}
+@media (max-width: 599px) and (max-height: 399px) {
+  .zerp-workspace-dialog {
+    max-block-size: 100%;
+  }
+  .zerp-workspace-dialog .zerp-record-dialog__header {
+    padding-block: 0;
+    row-gap: 0;
+  }
+  .zerp-workspace-dialog :deep(.zerp-record-footer) {
+    padding-block: 0;
   }
 }
 </style>
