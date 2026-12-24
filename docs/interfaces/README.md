@@ -125,15 +125,7 @@ UI 只显示可读节点上已配置且 `disabled` 为 false 的业务操作按�
 
 ## 引用与格式
 
-业务方从 `@zerp/ui/model` 导入构造器，完整模型以 `new BusinessModel(...)` 构造。业务栏目、分类、领域、独立集合、工作台分别使用 `Category`、`DomainSection`、`DomainGroup`、`ListCollection`、`Workbench`。对象和局部节点使用 `ObjectNode`、`VOU`、`RecordsNode`、`InteractionNode` 和 `OutputNode`。字段构造器决定 UI 行为，源码可用 `instanceof` 按构造器识别字段。
-
-| 用途 | 构造器 |
-| --- | --- |
-| 文本和只读展示 | `TextField`、`LongTextField`、`LabelField` |
-| 数字和布尔 | `IntegerField`、`DecimalField`、`MoneyField`、`BooleanField` |
-| 日期和时间 | `DateField`、`DateTimeField` |
-| 密码、密钥和文件 | `PasswordField`、`SecretField`、`AttachmentsField` |
-| 引用与跳转 | `SelectField`、`ReferenceField`、`TreeReferenceField`、`TableReferenceField`、`CascadeReferenceField`、`RecordLinkField`、`CollectionLinkField` |
+业务方从 `@zerp/ui/model` 导入构造器，完整模型以 `new BusinessModel(...)` 构造。业务栏目、分类、领域、独立集合、工作台分别使用 `Category`、`DomainSection`、`DomainGroup`、`ListCollection`、`Workbench`。对象和局部节点使用 `ObjectNode`、`VOU`、`RecordsNode`、`InteractionNode` 和 `OutputNode`。[FieldNode 的同名构造器](../../src/model/business-model.ts)决定字段的 UI 行为，源码可用 `instanceof` 按构造器识别字段。
 
 候选项、格式、回调、打印模板和目标引用仍是普通业务数据。复制业务节点时把复制的值传给原节点对应的构造器，保留其类别及 UI 行为。节点声明由构造器确定类别，初始化参数无需提供 `kind`。
 

@@ -27,6 +27,15 @@ import type {
   InteractionDownload,
 } from "@zerp/ui/model";
 
+type ModelExports = typeof import("@zerp/ui/model");
+type PublicField = InstanceType<
+  ModelExports[Extract<keyof ModelExports, `${string}Field`>]
+>;
+declare const field: FieldNode;
+declare const constructed: PublicField;
+field satisfies PublicField;
+constructed satisfies FieldNode;
+
 declare const object: ObjectNode;
 declare const collection: ListCollection;
 declare const records: RecordsNode;
