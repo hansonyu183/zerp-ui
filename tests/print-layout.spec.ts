@@ -40,6 +40,13 @@ const source: ListCollection = new ListCollection({
 afterEach(() => {
   vi.restoreAllMocks();
 });
+it("rejects an already cancelled print before mounting the measurement frame", async () => {
+  const append = vi.spyOn(document.body, "append");
+  await expect(
+    layoutPrintTemplate(template, source, () => true, AbortSignal.abort()),
+  ).rejects.toMatchObject({ name: "AbortError" });
+  expect(append).not.toHaveBeenCalled();
+});
 it("removes the isolated measurement frame when cancelled before its load", async () => {
   const controller = new AbortController();
   const result = layoutPrintTemplate(
