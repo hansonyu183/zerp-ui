@@ -4,7 +4,7 @@ import { layoutPrintTemplate } from "../src/components/printing/print-layout";
 import { printTextStyle } from "../src/components/printing/printing";
 
 it("uses the default print style and rejects arbitrary font families", () => {
-  const style = printTextStyle({});
+  const rules = printTextStyle({}).split(";");
   for (const rule of [
     "font-family:sans-serif",
     "font-size:10pt",
@@ -13,7 +13,7 @@ it("uses the default print style and rejects arbitrary font families", () => {
     "text-align:left",
     "font-weight:normal",
   ])
-    expect(style.split(";")).toContain(rule);
+    expect(rules).toContain(rule);
   expect(() => printTextStyle(JSON.parse('{"font":"Arial"}'))).toThrow(
     "打印字体无效",
   );
