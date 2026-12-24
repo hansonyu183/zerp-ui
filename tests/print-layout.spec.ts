@@ -1,6 +1,24 @@
 import { ListCollection, ObjectNode, type PrintTemplate } from "../src/model";
 import { afterEach, expect, it, vi } from "vitest";
 import { layoutPrintTemplate } from "../src/components/printing/print-layout";
+import { printTextStyle } from "../src/components/printing/printing";
+
+it("uses the default print style and rejects arbitrary font families", () => {
+  const style = printTextStyle({});
+  for (const rule of [
+    "font-family:sans-serif",
+    "font-size:10pt",
+    "line-height:1.2",
+    "white-space:pre-wrap",
+    "text-align:left",
+    "font-weight:normal",
+  ])
+    expect(style.split(";")).toContain(rule);
+  expect(() => printTextStyle(JSON.parse('{"font":"Arial"}'))).toThrow(
+    "打印字体无效",
+  );
+});
+
 const template: PrintTemplate = {
   label: "测试",
   page: { width: 80, height: 80, margin: 5 },

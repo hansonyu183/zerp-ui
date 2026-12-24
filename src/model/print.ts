@@ -1,8 +1,13 @@
 /** Physical clockwise rotation, around the centre of the content sheet. */
 type Rotation = 0 | 90 | 180 | 270;
-type PrintFont = "sans-serif" | "serif" | "monospace" | "cjk-sans";
+export const printFonts = [
+  "sans-serif",
+  "serif",
+  "monospace",
+  "cjk-sans",
+] as const;
 export type PrintTextStyle = {
-  font?: PrintFont;
+  font?: (typeof printFonts)[number];
   size?: number;
   bold?: boolean;
   align?: "left" | "center" | "right";

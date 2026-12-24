@@ -1,4 +1,8 @@
-import type { PrintDocument, PrintTextStyle } from "../../model/print";
+import {
+  printFonts,
+  type PrintDocument,
+  type PrintTextStyle,
+} from "../../model/print";
 
 const escape = (value: string) =>
   value.replace(
@@ -26,10 +30,7 @@ export function printTextStyle(item: PrintTextStyle) {
     !["left", "center", "right"].includes(item.align)
   )
     throw Error("打印对齐无效。");
-  if (
-    item.font !== undefined &&
-    !["sans-serif", "serif", "monospace", "cjk-sans"].includes(item.font)
-  )
+  if (item.font !== undefined && !printFonts.includes(item.font))
     throw Error("打印字体无效。");
   if (item.wrap !== undefined && !["word", "none"].includes(item.wrap))
     throw Error("打印换行无效。");
