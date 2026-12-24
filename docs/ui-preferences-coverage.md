@@ -505,7 +505,7 @@
 
 [tests/voucher-window.spec.ts](../tests/voucher-window.spec.ts) · source/public-entry
 
-定位：`uses business group labels, edits and removes owned rows`。业务分组改名不重置输入、从属明细随主行移除、最小化和下级窗口保留原编辑对象。
+定位：`uses business group labels, edits and removes owned rows`。桌面和手机单据窗口新增与复制新增、业务分组改名不重置输入、从属明细随主行移除、最小化和下级窗口保留原编辑对象。
 
 ### package-vou-window
 
