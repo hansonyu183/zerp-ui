@@ -30,4 +30,4 @@
 - 资源/会话切换隔离迟到 UI 反馈；消费者及后端负责请求有效性和未知结果恢复。窗口编辑状态遵循 UI-FORM-10。库不保存冻结请求或前端原请求日志。
 - 不提交凭证、Cookie、Token、测试账号或公司数据。
 
-按需查[工单](docs/agents/issue-tracker.md)、[分诊](docs/agents/triage-labels.md)和[领域约定](docs/agents/domain.md)。
+工单操作、分诊、代码探索前分别查[工单](docs/agents/issue-tracker.md)、[分诊](docs/agents/triage-labels.md)和[领域约定](docs/agents/domain.md)。
