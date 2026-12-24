@@ -528,11 +528,15 @@ it.each([390, 1280])(
     rows.operations.create = { disabled: true, run: () => draft("默认"), copy };
     wrapper = await render(model);
     await click("编辑");
-    const footer = () => document.querySelector(".zerp-record-footer")!;
-    expect(footer().textContent).not.toContain("新增");
+    const actions = () =>
+      document.querySelector(".zerp-record-dialog__actions")!;
+    expect(actions().querySelector('[aria-label="新增"]')).toBeNull();
     rows.operations.create.disabled = false;
     await flushPromises();
     await input("名称").setValue("来源");
+    expect(
+      actions().querySelector('[aria-label="复制新增"] .mdi-content-copy'),
+    ).not.toBeNull();
     await click("复制新增");
     await click("取消");
     expect(copy).not.toHaveBeenCalled();
@@ -545,7 +549,10 @@ it.each([390, 1280])(
     await click("关闭");
     await click("关闭窗口");
     await click("编辑");
-    footer().querySelector("button")!.click();
+    expect(
+      actions().querySelector('[aria-label="新增"] .mdi-plus'),
+    ).not.toBeNull();
+    actions().querySelector<HTMLButtonElement>('[aria-label="新增"]')!.click();
     await flushPromises();
     expect(input("名称").element.value).toBe("默认");
   },

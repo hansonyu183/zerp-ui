@@ -44,6 +44,12 @@ const title = computed(() =>
     : record.value.label,
 );
 const rowEditing = ref(false);
+const showActions = computed(
+  () =>
+    !rowEditing.value &&
+    !props.entry.print &&
+    props.entry.baseline !== "failed",
+);
 const childTrigger = useTemplateRef<ComponentPublicInstance>("childTrigger");
 const closeBlocked = computed(
   () => props.blocked || props.windows.managementLocked(props.entry),
@@ -137,6 +143,32 @@ async function create(target?: VoucherChild | "copy") {
       <div class="zerp-voucher-heading-number">{{ voucher.number }}</div>
     </template>
     <template #actions>
+      <template
+        v-if="
+          showActions &&
+          entry.collection.draft !== record &&
+          available(entry.collection, 'create')
+        "
+      >
+        <VBtn
+          class="zerp-record-create"
+          icon="mdi-plus"
+          variant="text"
+          aria-label="新增"
+          title="新增"
+          :disabled="busy"
+          @click="create()"
+        />
+        <VBtn
+          v-if="entry.collection.operations.create?.copy"
+          icon="mdi-content-copy"
+          variant="text"
+          aria-label="复制新增"
+          title="复制新增"
+          :disabled="busy"
+          @click="create('copy')"
+        />
+      </template>
       <VBtn
         icon="mdi-chevron-left"
         variant="text"
@@ -178,26 +210,8 @@ async function create(target?: VoucherChild | "copy") {
       @visit="emit('visit', $event)"
       @row-editing="rowEditing = $event"
     />
-    <template
-      v-if="!rowEditing && !entry.print && entry.baseline !== 'failed'"
-      #footer
-    >
+    <template v-if="showActions" #footer>
       <div class="zerp-record-footer">
-        <template
-          v-if="
-            entry.collection.draft !== record &&
-            available(entry.collection, 'create')
-          "
-        >
-          <VBtn variant="text" :disabled="busy" @click="create()">新增</VBtn>
-          <VBtn
-            v-if="entry.collection.operations.create?.copy"
-            variant="text"
-            :disabled="busy"
-            @click="create('copy')"
-            >复制新增</VBtn
-          >
-        </template>
         <template v-if="mobileVoucher">
           <VBtn
             v-if="editing && available(record, 'update')"

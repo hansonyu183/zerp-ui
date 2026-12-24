@@ -220,6 +220,8 @@ onBeforeUnmount(() => {
             </div>
             <div v-if="workspace" class="zerp-record-dialog__actions">
               <slot name="actions" />
+            </div>
+            <div v-if="workspace" class="zerp-record-dialog__controls">
               <VBtn
                 type="button"
                 icon="mdi-minus"
@@ -356,6 +358,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   padding: 0;
 }
+.zerp-record-dialog__controls,
 .zerp-record-dialog__actions {
   display: flex;
   flex: none;
@@ -363,12 +366,12 @@ onBeforeUnmount(() => {
   overflow-x: auto;
   align-items: center;
 }
-.zerp-record-dialog__actions :deep(.v-btn--icon) {
+.zerp-record-dialog__header :deep(.v-btn--icon) {
   flex: none;
   inline-size: 48px;
   block-size: 48px;
 }
-.zerp-record-dialog__actions :deep(.v-btn:focus-visible) {
+.zerp-record-dialog__header :deep(.v-btn:focus-visible) {
   outline-offset: -3px;
 }
 .zerp-workspace-dialog :deep(.zerp-record-footer) {
@@ -381,6 +384,9 @@ onBeforeUnmount(() => {
   padding: 8px;
   border-block-start: thin solid
     rgba(var(--v-border-color), var(--v-border-opacity));
+}
+.zerp-workspace-dialog :deep(.zerp-record-footer .zerp-business-actions) {
+  margin-block: 0;
 }
 .zerp-workspace-dialog :deep(.zerp-record-footer .v-btn) {
   min-block-size: var(--zerp-control-size);
@@ -401,6 +407,27 @@ onBeforeUnmount(() => {
   }
   .zerp-record-dialog__actions {
     margin-inline-start: auto;
+  }
+  .zerp-workspace-dialog
+    :deep(.zerp-record-dialog__header:has(.zerp-record-create)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .zerp-record-dialog__actions {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 599px) and (max-height: 399px) {
+  .zerp-workspace-dialog {
+    max-block-size: 100%;
+  }
+  .zerp-workspace-dialog .zerp-record-dialog__header {
+    padding-block: 0;
+    row-gap: 0;
+  }
+  .zerp-workspace-dialog :deep(.zerp-record-footer) {
+    padding-block: 0;
   }
 }
 </style>
