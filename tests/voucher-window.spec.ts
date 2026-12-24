@@ -493,3 +493,48 @@ it.each([true, false])(
     expect(!!document.querySelector('[aria-label="关闭窗口？"]')).toBe(!saved);
   },
 );
+
+it.each([390, 1440])(
+  "creates and copies a voucher from its own footer at %i",
+  async (value) => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value });
+    window.dispatchEvent(new Event("resize"));
+    const { model, rows } = fixture();
+    const record = voucher("FA01", "存取款单", "FA", [
+      field("note", "备注", "原单"),
+    ]);
+    rows.items = [record];
+    const create = (note: string) => {
+      const draft = voucher("new", "存取款单", "FA", [
+        field("note", "备注", note),
+      ]);
+      draft.identity = null;
+      rows.draft = draft;
+    };
+    const copy = vi.fn((source: ObjectNode) => {
+      expect(source).toBe(record);
+      create("副本");
+    });
+    rows.operations.create = {
+      disabled: false,
+      run: () => create("默认"),
+      copy,
+    };
+    wrapper = await render(model);
+    const footer = () => document.querySelector(".zerp-record-footer")!;
+    await click("编辑");
+    await input("备注").setValue("未保存");
+    await click("复制新增");
+    await click("取消");
+    expect(copy).not.toHaveBeenCalled();
+    await click("复制新增");
+    await click("继续切换");
+    expect(input("备注").element.value).toBe("副本");
+    expect(footer().textContent).not.toContain("新增");
+    await click(value === 390 ? "关闭单据窗口" : "关闭");
+    await click("编辑");
+    footer().querySelector("button")!.click();
+    await flushPromises();
+    expect(input("备注").element.value).toBe("默认");
+  },
+);

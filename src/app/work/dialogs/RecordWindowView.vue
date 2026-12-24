@@ -182,76 +182,9 @@ async function create(target?: VoucherChild | "copy") {
       v-if="!rowEditing && !entry.print && entry.baseline !== 'failed'"
       #footer
     >
-      <div v-if="mobileVoucher" class="zerp-record-footer">
-        <VBtn
-          v-if="available(entry.collection, 'create')"
-          variant="text"
-          :disabled="busy"
-          @click="create()"
-          >新增</VBtn
-        >
-
-        <VBtn
-          v-if="editing && available(record, 'update')"
-          variant="outlined"
-          :disabled="busy"
-          @click="windows.save(entry, record)"
-          >保存</VBtn
-        >
-        <VBtn
-          v-if="forward"
-          color="primary"
-          :disabled="busy"
-          @click="run(forward)"
-          >{{
-            forward === "send"
-              ? "送审"
-              : forward === "approve"
-                ? "审核"
-                : labels[forward]
-          }}</VBtn
-        >
-        <VMenu v-if="children.length">
-          <template #activator="{ props: activator }"
-            ><VBtn
-              ref="childTrigger"
-              v-bind="activator"
-              variant="text"
-              :disabled="busy"
-              >创建下级</VBtn
-            ></template
-          >
-          <VList
-            ><VListItem
-              v-for="child in children"
-              :key="child.key"
-              :title="child.label"
-              @click="create(child)"
-          /></VList>
-        </VMenu>
-        <VMenu v-if="overflow.length">
-          <template #activator="{ props: activator }"
-            ><VBtn
-              v-bind="activator"
-              variant="text"
-              aria-label="更多单据操作"
-              :disabled="busy"
-              >…</VBtn
-            ></template
-          >
-          <VList
-            ><VListItem
-              v-for="action in overflow"
-              :key="action"
-              :title="labels[action]"
-              @click="run(action)"
-          /></VList>
-        </VMenu>
-      </div>
-      <div v-else class="zerp-record-footer">
+      <div class="zerp-record-footer">
         <template
           v-if="
-            !voucher &&
             entry.collection.draft !== record &&
             available(entry.collection, 'create')
           "
@@ -265,7 +198,66 @@ async function create(target?: VoucherChild | "copy") {
             >复制新增</VBtn
           >
         </template>
+        <template v-if="mobileVoucher">
+          <VBtn
+            v-if="editing && available(record, 'update')"
+            variant="outlined"
+            :disabled="busy"
+            @click="windows.save(entry, record)"
+            >保存</VBtn
+          >
+          <VBtn
+            v-if="forward"
+            color="primary"
+            :disabled="busy"
+            @click="run(forward)"
+            >{{
+              forward === "send"
+                ? "送审"
+                : forward === "approve"
+                  ? "审核"
+                  : labels[forward]
+            }}</VBtn
+          >
+          <VMenu v-if="children.length">
+            <template #activator="{ props: activator }"
+              ><VBtn
+                ref="childTrigger"
+                v-bind="activator"
+                variant="text"
+                :disabled="busy"
+                >创建下级</VBtn
+              ></template
+            >
+            <VList
+              ><VListItem
+                v-for="child in children"
+                :key="child.key"
+                :title="child.label"
+                @click="create(child)"
+            /></VList>
+          </VMenu>
+          <VMenu v-if="overflow.length">
+            <template #activator="{ props: activator }"
+              ><VBtn
+                v-bind="activator"
+                variant="text"
+                aria-label="更多单据操作"
+                :disabled="busy"
+                >…</VBtn
+              ></template
+            >
+            <VList
+              ><VListItem
+                v-for="action in overflow"
+                :key="action"
+                :title="labels[action]"
+                @click="run(action)"
+            /></VList>
+          </VMenu>
+        </template>
         <NodeActions
+          v-else
           :node="record"
           :read-only="readOnly"
           :editing="editing"

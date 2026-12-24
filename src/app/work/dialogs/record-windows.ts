@@ -270,7 +270,7 @@ export function useRecordWindows() {
         : collection.operations.create === operation) &&
       !operation.disabled;
     if (!valid() || managementLocked(entry)) return;
-    if (source.family !== "voucher" && !confirmed && hasUnsavedChanges(entry)) {
+    if (!child && !confirmed && hasUnsavedChanges(entry)) {
       confirm.value = { kind: "create", entry, copy };
       return;
     }

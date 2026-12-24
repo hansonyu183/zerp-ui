@@ -425,7 +425,7 @@
       "file": "tests/voucher-window.spec.ts",
       "anchor": "uses business group labels, edits and removes owned rows",
       "surface": "source/public-entry",
-      "assertion": "业务分组改名不重置输入、从属明细随主行移除、最小化和下级窗口保留原编辑对象"
+      "assertion": "桌面和手机单据窗口新增与复制新增、业务分组改名不重置输入、从属明细随主行移除、最小化和下级窗口保留原编辑对象"
     },
     "package-vou-window": {
       "file": "scripts/voucher-window-smoke.mjs",
@@ -708,7 +708,7 @@
       "id": "UI-ACTION-05",
       "checks": ["unit-voucher-undo", "unit-vou-window", "package-vou-window"],
       "remaining": "合成 VOU 验证上下级窗口、恢复与关闭、撤销及标题图标单排。真实单据流程和权限组合另行验收。",
-      "requirementSha256": "1132e8e9114298a5a89f05284f94118a6a8ebc7c125acaba2cc7dabcf23ae5aa"
+      "requirementSha256": "1f125d3436eacff2ec4f80ff1d811d7a3d8bc5982da7bc394598e56ea1aecd45"
     },
     {
       "id": "UI-FORM-01",
@@ -832,7 +832,7 @@
         "unit-save-money"
       ],
       "remaining": "公开 App 验证状态栏收起与恢复、关闭确认、上下级窗口、两端的前后项入口和手机窗口切换。真实消费者的权限与会话联动另行验收。",
-      "requirementSha256": "09c613f8eacbda607677c7be1b83c509b68482042219a9fd2cb878cef2619a44"
+      "requirementSha256": "e708b2f130bd0a0705800cf2ea7e16c3dab50e13b7edcd9edd58226a55d2a60c"
     },
     {
       "id": "UI-FORM-11",
