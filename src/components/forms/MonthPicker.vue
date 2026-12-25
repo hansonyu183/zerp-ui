@@ -53,7 +53,7 @@ function select(month: number) {
         hide-details
         density="compact"
         append-inner-icon="$calendar"
-        @click:clear.stop="
+        @click:clear="
           field.value = '';
           open = false;
         "
@@ -92,7 +92,7 @@ function select(month: number) {
         v-else
         :year="year"
         :model-value="
-          field.value.startsWith(year + '-')
+          Number(field.value.slice(0, 4)) === year
             ? Number(field.value.slice(5)) - 1
             : -1
         "
