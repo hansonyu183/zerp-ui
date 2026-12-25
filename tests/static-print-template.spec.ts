@@ -181,7 +181,7 @@ describe("finite model print template binding", () => {
       ),
     ).toThrow("字段不存在");
   });
-  it("fails oversized bands, impossible rows, invalid colors and remote images", () => {
+  it("fails oversized bands, impossible rows, and invalid colors", () => {
     expect(() =>
       bindPrintTemplate(
         {
@@ -232,8 +232,10 @@ describe("finite model print template binding", () => {
         () => true,
       ),
     ).toThrow("打印颜色无效");
-    expect(() =>
-      bindPrintTemplate(
+  });
+  it("restricts embedded bitmap formats", () => {
+    function image(src: string) {
+      return bindPrintTemplate(
         {
           ...template,
           header: {
@@ -241,8 +243,8 @@ describe("finite model print template binding", () => {
             items: [
               {
                 kind: "image",
-                key: "bad",
-                src: "https://example.com/image.png",
+                key: "logo",
+                src,
                 alt: "",
                 x: 0,
                 y: 0,
@@ -254,8 +256,19 @@ describe("finite model print template binding", () => {
         },
         collection,
         () => true,
-      ),
-    ).toThrow("内嵌位图");
+      );
+    }
+    for (const type of ["png", "jpeg", "webp", "gif"]) {
+      const src = "data:image/" + type + ";base64,QUJD";
+      expect(JSON.stringify(image(src).pages)).toContain(src);
+    }
+    for (const src of [
+      "https://example.com/image.png",
+      "data:image/svg+xml;base64,QUJD",
+      "data:image/png,QUJD",
+    ]) {
+      expect(() => image(src)).toThrow("内嵌位图");
+    }
   });
   it("binds local detail rows and rejects collection header fields or unsaved roots", () => {
     const single = row("formal");

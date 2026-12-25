@@ -376,6 +376,10 @@ it.each(["info", "success", "warning", "error"] as const)(
       target: record,
     });
     wrapper = await render(model);
+    const message = wrapper.get(".zerp-feedback__content");
+    expect(message.attributes("role")).toBe(
+      level === "error" ? "alert" : "status",
+    );
     if (level === "error" || level === "warning") {
       const reason = wrapper.get('[role="region"][aria-label="页面消息"]');
       expect(reason.text()).toContain("业务结果待核实");
