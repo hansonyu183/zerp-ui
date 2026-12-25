@@ -30,9 +30,7 @@
 
 `ObjectNode` 构造普通对象，`VOU` 构造单据。构造器提供各自的 `family` 识别值。`ListCollection` 承载独立查询、权限和保存边界。公开类型 `Collection` 包含 `ListCollection` 和首页 `Workbench`。栏目、分类与领域组织业务入口。
 
-- `BusinessModel.work.members` 的类型为 `(Category | DomainGroup | ListCollection)[]`。工作区栏目和领域按数组顺序呈现。
-- `Category.members` 是有序的领域与折叠分类数组。`DomainSection.members` 是有序领域数组。键在同层唯一，分类固定一层。
-- `DomainGroup.members` 的类型为 `ListCollection[]`。Tab 和默认可读集合按数组顺序确定。各层成员使用自身的唯一 `key`。每个集合只定义一次，路由、工作台、关联和权限使用原集合引用。
+成员层级见[公开类型用例](../../examples/model-contract/static-application.type-test.ts)。栏目、领域、Tab 和默认可读集合遵循数组顺序。键在同层唯一，折叠分类固定一层。每个集合只定义一次，路由、工作台、关联和权限使用原集合引用。
 
 ```text
 BusinessModel.work.members

@@ -258,8 +258,13 @@ void [sectionCollection, nestedSection];
 const category: Category = new Category({
   key: "catalog",
   label: "基础资料",
-  members: [domain],
+  members: [domain, section],
 });
+// @ts-expect-error 栏目不能绕过领域直接容纳集合。
+const categoryCollection: Category = { ...category, members: [collection] };
+// @ts-expect-error 折叠分类不能直接挂在工作区。
+const rootSection: BusinessModel["work"]["members"] = [section];
+void [categoryCollection, rootSection];
 const node: Node = object;
 const groupedModel = new BusinessModel({
   ...model,
