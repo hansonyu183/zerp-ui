@@ -51,7 +51,11 @@ const props = withDefaults(
     rowKey: (row: R) => K;
     summary?: ReportSummary<R>;
     presentation?: ReportPresentation<R, K>;
-    cell?: (row: R, key: Extract<keyof R, string>) => ReportCell<T> | undefined;
+    cell?: (
+      row: R,
+      key: Extract<keyof R, string>,
+      line?: number,
+    ) => ReportCell<T> | undefined;
   }>(),
   { resultState: "success" },
 );
@@ -198,12 +202,13 @@ function activateCell(
   event: MouseEvent | KeyboardEvent,
   row: R,
   key: Extract<keyof R, string>,
+  line = 0,
 ) {
   if (report.value.error || !props.result.items.includes(row)) {
     event.preventDefault();
     return;
   }
-  const intent = props.cell?.(row, key);
+  const intent = props.cell?.(row, key, line);
   if (
     !intent ||
     (intent.kind === "record" && renderedHref(event) !== intent.href) ||
@@ -220,6 +225,26 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
   const value = Object.hasOwn(row, key) ? row[key] : undefined;
   return String(value ?? "—");
 }
+const headerGroups = computed(() => {
+  const result: { label: string; span: number }[] = [];
+  for (const entry of displayColumns.value) {
+    const label = entry.kind === "data" ? (entry.column.group ?? "") : "";
+    const last = result.at(-1);
+    if (last?.label === label) last.span++;
+    else result.push({ label, span: 1 });
+  }
+  return result.some((group) => group.label) ? result : [];
+});
+function cellLines(row: R, column: Column<R>, index: number) {
+  const value = display(row, column.key);
+  const action = projectedActions.value[index]!.links.get(column.key);
+  return (column.lines ? value.split("\n") : [value]).map((text, line) => ({
+    text,
+    line,
+    intent: props.cell?.(row, column.key, line),
+    action,
+  }));
+}
 </script>
 <template>
   <div class="zerp-list" :aria-busy="loading">
@@ -233,6 +258,17 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
         class="zerp-compact-table zerp-summary-table"
       >
         <thead v-if="!xs">
+          <tr v-if="headerGroups.length">
+            <th
+              v-for="(group, i) in headerGroups"
+              :key="i"
+              :colspan="group.span"
+              scope="colgroup"
+              class="text-center"
+            >
+              {{ group.label }}
+            </th>
+          </tr>
           <tr>
             <th
               v-for="entry in displayColumns"
@@ -298,26 +334,25 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
                 />
                 <template v-else>
                   <span v-if="xs" class="zerp-summary-label">{{
-                    entry.column.label
+                    [entry.column.group, entry.column.label]
+                      .filter(Boolean)
+                      .join(" ")
                   }}</span>
                   <template
-                    v-for="{ intent, action } in [
-                      {
-                        intent: cell?.(row, entry.column.key),
-                        action: projectedActions[index]!.links.get(
-                          entry.column.key,
-                        ),
-                      },
-                    ]"
-                    :key="entry.column.key"
-                  >
+                    v-for="{ intent, action, text, line } in cellLines(
+                      row,
+                      entry.column,
+                      index,
+                    )"
+                    :key="line"
+                    ><br v-if="line" />
                     <a
                       v-if="intent?.kind === 'record'"
                       class="zerp-cell-link"
                       :href="intent.href"
                       :aria-label="intent.label"
-                      @click="activateCell($event, row, entry.column.key)"
-                      >{{ display(row, entry.column.key) }}</a
+                      @click="activateCell($event, row, entry.column.key, line)"
+                      >{{ text }}</a
                     >
                     <button
                       v-else-if="intent"
@@ -326,9 +361,9 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
                       :aria-label="intent.label"
                       :data-target="intent.stamp"
                       :data-row-detail="intent.rowDetail || undefined"
-                      @click="activateCell($event, row, entry.column.key)"
+                      @click="activateCell($event, row, entry.column.key, line)"
                     >
-                      {{ display(row, entry.column.key) }}
+                      {{ text }}
                     </button>
                     <button
                       v-else-if="action"
@@ -341,11 +376,9 @@ function display(row: Partial<R>, key: Extract<keyof R, string>) {
                       "
                       @click="dispatch(action, row)"
                     >
-                      {{ display(row, entry.column.key) }}
+                      {{ text }}
                     </button>
-                    <template v-else>{{
-                      display(row, entry.column.key)
-                    }}</template>
+                    <template v-else>{{ text }}</template>
                   </template>
                 </template>
               </td>

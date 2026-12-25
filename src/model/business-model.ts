@@ -408,6 +408,8 @@ export type ObjectNode = StandardObject | VOU;
 
 /** 引用记录的直接成员 key；列名独立提供，空表也能显示标题。 */
 export interface Column {
+  group?: string;
+  lines?: boolean;
   link?: "record" | "openVoucher";
   key: string;
   label: string;
@@ -563,6 +565,7 @@ export interface ListCollection {
     cells?: readonly {
       row: ObjectNode;
       field: string;
+      line?: number;
       kind: "record" | "detail" | "rowDetail" | "select";
       target: CollectionTarget;
       label: string;

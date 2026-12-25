@@ -624,7 +624,7 @@
       "id": "UI-DESKTOP-01",
       "checks": ["package-layout", "unit-table-totals"],
       "remaining": "仅代表表格存在/字号；字段完整性与超宽策略未穷举，尽量避免横滚处理方式由 Agent 按现有要求判断，见Q3。",
-      "requirementSha256": "01caa63f5de618805b4effba16b81cbdab086ffefa7331e20f10643a2f048b76"
+      "requirementSha256": "9b6e1d84cdc706c057d5ccf31a418e08c7f130688aa73ec825217b4f5d68ef24"
     },
     {
       "id": "UI-DESKTOP-02",
