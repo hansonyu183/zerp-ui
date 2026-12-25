@@ -18,7 +18,10 @@ import {
   writable,
 } from "../../nodes";
 
-import { formatVoucherAmount } from "../../../components/forms/model-format";
+import {
+  decimal,
+  formatVoucherAmount,
+} from "../../../components/forms/model-format";
 import Node from "../../../components/nodes/Node.vue";
 import { recordRowEditor } from "../../../components/nodes/record-rows";
 import type {
@@ -419,7 +422,7 @@ async function returnToRows() {
                       <span
                         v-for="quantity in totals.quantities"
                         :key="quantity.unit"
-                        >{{ quantity.value }} {{ quantity.unit }}</span
+                        >{{ decimal(quantity.value) }} {{ quantity.unit }}</span
                       >
                     </dd>
                   </template>

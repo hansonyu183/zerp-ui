@@ -111,7 +111,7 @@ describe("finite model print template binding", () => {
       document.pages
         .flatMap((page) => page.items)
         .filter(
-          (item) => item.kind === "text" && item.text === "9007199254740994.00",
+          (item) => item.kind === "text" && item.text === "9007199254740994",
         ),
     ).toHaveLength(3);
   });

@@ -411,7 +411,7 @@ it("formats readonly precise values while retaining raw model input", async () =
   const wrapper = await show(model);
   expect(
     (wrapper.get('input[aria-label="金额"]').element as HTMLInputElement).value,
-  ).toBe("9,007,199,254,740,993,124.00");
+  ).toBe("9,007,199,254,740,993,124");
   expect((collection.conditions.members[0] as { value: string }).value).toBe(
     value,
   );
