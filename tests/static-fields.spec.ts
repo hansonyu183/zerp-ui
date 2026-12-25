@@ -999,3 +999,22 @@ it("leaves nested record values untracked while template preview is closed", asy
   await flushPromises();
   expect(value).not.toHaveBeenCalled();
 });
+
+it("selects a month without manual input and clears the selection", async () => {
+  const month = reactive(text("账单月份", "2026-11"));
+  month.picker = "month";
+  const { model } = fixture([month]);
+  const wrapper = await show(model);
+  const input = wrapper.get('input[aria-label="账单月份"]');
+  expect(input.attributes("readonly")).toBeDefined();
+  await input.trigger("click");
+  await flushPromises();
+  document.querySelector<HTMLElement>('[aria-label="上一年"]')!.click();
+  await flushPromises();
+  document.querySelector<HTMLElement>('[data-v-month="7"]')!.click();
+  await flushPromises();
+  expect(month.value).toBe("2025-08");
+  await wrapper.get(".v-field__clearable .v-icon").trigger("click");
+  await flushPromises();
+  expect(month.value).toBe("");
+});

@@ -842,7 +842,7 @@
         "package-vou-window"
       ],
       "remaining": "合成单据明细覆盖桌面和手机日期选择。查询条件的日期显示及表格空字符串留白未在本条单独验证，真实消费者字段格式及设备日历另行验收。",
-      "requirementSha256": "d76528ca9f8db72a64b5582a0b4cdd037a259b5350f8d99b68dc1a9c1b621232"
+      "requirementSha256": "a54964757573e4afd0a49dabddce1c155888759064a219173e66ec3b970b10c8"
     },
     {
       "id": "UI-FORM-12",
