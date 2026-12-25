@@ -307,6 +307,14 @@ it.each([1440, 390])(
       expect(input("数量").element.value).toBe("0");
       if (width === 390) await click("返回");
 
+      group.items[1]!.members.reverse();
+      await flushPromises();
+      expect(document.querySelector('[role="alert"]')?.textContent).toContain(
+        "第 1 项与第 2 项的行成员定义不一致",
+      );
+      group.items[1]!.members.reverse();
+      await flushPromises();
+      expect(document.querySelector('[role="alert"]')).toBeNull();
       group.items[1]!.members.pop();
       await flushPromises();
       const error = document.querySelector('[role="alert"]');

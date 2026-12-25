@@ -128,6 +128,23 @@ it("keeps the same root through sign-in and hides business collections when anon
       multiple: false,
       options: [],
     }),
+    field("ignored", "备选账号", ""),
+    new PasswordField({
+      key: "ignoredPassword",
+      label: "备选密码",
+      value: "",
+      readOnly: false,
+      required: false,
+    }),
+    new ReferenceField({
+      key: "ignoredLedger",
+      label: "备选账套",
+      value: null,
+      readOnly: false,
+      required: false,
+      multiple: false,
+      options: [],
+    }),
     object("child", "业务区块"),
   ];
   const signIn = vi.fn(async () => {

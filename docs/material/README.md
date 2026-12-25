@@ -30,7 +30,7 @@
 | TaskPage                                                         | VSelect/VFileInput/VBtn、共用字段/诊断表/预览；有限动作、导入草稿、下载；文件字段保留一个完整触发面，移除冗余小图标                             | `capabilities.spec.ts`；`capabilitiesSmoke` 本地资源解析、下载、处理准备/确认；320/390px 文件字段边缘实际打开原生选择器后取消 |
 | BatchPage                                                        | VCard/VList/VBtn、同一 Operation 引擎；原清单、当前项、结果、显式继续/停止；未知项不可跳过                                                      | `capabilities.spec.ts`；capabilities 消费者重载恢复、逐项继续/停止                                                            |
 | PrintPreview                                                     | VCard/VBtn/VProgressLinear；预览周边操作统一；有限 PrintDocument 的毫米坐标、纸张、分页、文字/位图/线矩形不变                                   | capabilities 消费者：授权打开打印窗口、显式物理结果、重载不自动打印；原 iframe 工件检查                                       |
-| Feedback、EditGuard                                              | VAlert/VBtn 与固定预留区；error=alert，warning/status=status；VDialog 管理真实离页确认；关闭消息不改变业务写入状态                              | `assertStableFeedback`、六主题反馈/模态；details/capabilities 消费者迟到清理、未知离页限制、焦点/Tab/Escape                   |
+| Feedback、EditGuard                                              | VAlert/VBtn 与固定预留区；VDialog 管理真实离页确认；关闭消息不改变业务写入状态                              | [反馈角色](../../tests/app-direct.spec.ts)、`assertStableFeedback`、六主题反馈/模态；details/capabilities 消费者迟到清理、未知离页限制、焦点/Tab/Escape                   |
 
 ## 共用状态和六主题矩阵
 
