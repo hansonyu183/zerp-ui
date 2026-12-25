@@ -128,7 +128,11 @@ const display = computed(() => {
       value: !focused.value
         ? decimal(value, {
             minimumFractionDigits: field.format?.minimumFractionDigits,
-            maximumFractionDigits: field.format?.maximumFractionDigits,
+            maximumFractionDigits:
+              field.format?.minimumFractionDigits ===
+              field.format?.maximumFractionDigits
+                ? field.format?.maximumFractionDigits
+                : undefined,
             locale: "en",
           })
         : value,

@@ -236,12 +236,12 @@ it("refreshes the baseline when saving an existing record removes editing", asyn
   wrapper = await render(model);
   await click("编辑");
   expect(input("金额").element.value).toBe("0");
-  amount.value = "1234.5";
-  await flushPromises();
-  expect(input("金额").element.value).toBe("12.35");
-  input("金额").element.focus();
+  amount.value = "1234.500";
   await flushPromises();
   expect(input("金额").element.value).toBe("12.345");
+  input("金额").element.focus();
+  await flushPromises();
+  expect(input("金额").element.value).toBe("12.34500");
   amount.valueScale = 1;
   await input("金额").setValue("-");
   expect(amount.value).toBe("-");
