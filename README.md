@@ -45,7 +45,7 @@ import { model } from "./consumer";
 
 `@zerp/ui/model` 导出业务节点构造器和业务数据类型，原生 Node 可直接加载，无需 Vue、Vuetify 或 CSS。业务节点在源码中通过 `new` 构造。`App` 初始化 Vuetify。可用 `model.brand.primary` 和 `model.brand.secondary` 设置品牌色，并通过 `model.theme.value/change` 持久化主题。包根入口还导出默认主题值 `defaultThemeChoice`。完整静态对象在登录前构造；登录、退出、再次登录沿用同一根引用。
 
-认证表单归 `authentication`，账户、工作台和业务成员归 `work`。`work.members` 包含业务栏目 `Category`、领域 `DomainGroup` 或直属 `ListCollection`。领域内的集合独立查询、授权和保存。普通对象通过 `new ObjectNode(...)` 构造，单据通过 `new VOU(...)` 构造并声明只读单据种类 `type`。`RecordsNode` 所属明细随父对象保存。字段、列和其他固定属性见[静态模型接口](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.58.2/docs/interfaces/README.md)。
+认证表单归 `authentication`，账户、工作台和业务成员归 `work`。领域内的集合独立查询、授权和保存。普通对象通过 `new ObjectNode(...)` 构造，单据通过 `new VOU(...)` 构造并声明只读单据种类 `type`。`RecordsNode` 所属明细随父对象保存。字段、列和其他固定属性见[静态模型接口](https://github.com/hansonyu183/zerp-ui/blob/ui-v0.58.2/docs/interfaces/README.md)。
 
 输入直接更新字段值；`Operation` 提供 `disabled` 和 `run(input)`。同步操作返回 `void`，异步操作返回代表完成的 `Promise<void>`，UI 自动管理忙碌状态。业务回调处理 API、冲突、请求有效性和未知结果恢复。记录窗口直接编辑原响应式对象，业务方可监听变更。窗口保留最近读取或保存确认的业务值快照，用于同类记录切换时判断未保存变更。旧公开结构没有兼容入口。仍有效的流程、处理、批次、报表与输出分别使用固定能力属性；不是任意命令、页面模板或组件映射。
 
