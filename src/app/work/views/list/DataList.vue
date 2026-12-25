@@ -147,6 +147,7 @@ const projectedActions = computed(() =>
       if (!link) return true;
       const column = props.columns.find(
         (c) =>
+          !c.lines &&
           c.link === link &&
           row[c.key] != null &&
           String(row[c.key]).trim() &&
@@ -163,7 +164,10 @@ const dataColumns = computed(() =>
   props.columns.map((column) => ({
     kind: "data" as const,
     key: `field:${column.key}`,
-    column,
+    column:
+      xs.value && column.group
+        ? { ...column, label: column.group + " " + column.label }
+        : column,
   })),
 );
 const displayColumns = computed(() => {
@@ -334,9 +338,7 @@ function cellLines(row: R, column: Column<R>, index: number) {
                 />
                 <template v-else>
                   <span v-if="xs" class="zerp-summary-label">{{
-                    [entry.column.group, entry.column.label]
-                      .filter(Boolean)
-                      .join(" ")
+                    entry.column.label
                   }}</span>
                   <template
                     v-for="{ intent, action, text, line } in cellLines(
