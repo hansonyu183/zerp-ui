@@ -17,6 +17,7 @@ import {
 import { useDate, useDisplay } from "vuetify";
 import type { FieldNode, ReferenceValue } from "../../model/business-model";
 import type { ReferenceAdapter } from "./reference-directory";
+import MonthPicker from "./MonthPicker.vue";
 import LabelField from "./LabelField.vue";
 import ReferencePicker from "./ReferencePicker.vue";
 import CascadePicker from "./CascadePicker.vue";
@@ -71,6 +72,11 @@ const cascadeField = computed(() =>
 );
 const fileField = computed(() =>
   props.node[nodeType] === "attachments" ? props.node : null,
+);
+const monthField = computed(() =>
+  props.node[nodeType] === "text" && props.node.picker === "month"
+    ? props.node
+    : null,
 );
 const dateField = computed(() =>
   props.node[nodeType] === "date" ? props.node : null,
@@ -397,6 +403,7 @@ function dateDisplay(date: unknown) {
     :readonly="disabled"
     @update:model-value="setValue"
   />
+  <MonthPicker v-else-if="monthField && !disabled" :field="monthField" />
   <VDateInput
     v-else-if="dateField && !disabled"
     density="compact"

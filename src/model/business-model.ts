@@ -216,6 +216,7 @@ export interface LabelField extends NodeBase {
   value: string;
 }
 export interface TextField extends TextInput {
+  picker?: "month";
   readonly [nodeType]: "text";
 }
 export interface LongTextField extends TextInput {
