@@ -222,7 +222,7 @@ it("refreshes the baseline when saving an existing record removes editing", asyn
       valueScale: 0.01,
       readOnly: false,
       required: false,
-      format: { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+      format: { maximumFractionDigits: 2 },
     }),
   );
   const record = voucher("FA01", "存取款单", "FA", [amount]);
@@ -235,7 +235,7 @@ it("refreshes the baseline when saving an existing record removes editing", asyn
   rows.items = [record];
   wrapper = await render(model);
   await click("编辑");
-  expect(input("金额").element.value).toBe("0.00");
+  expect(input("金额").element.value).toBe("0");
   amount.value = "1234.5";
   await flushPromises();
   expect(input("金额").element.value).toBe("12.35");

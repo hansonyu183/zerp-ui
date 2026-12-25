@@ -72,7 +72,7 @@ export function decimal(value: string, format: DecimalFormat = {}): string {
     whole = rounded / scale;
     fraction = max ? (rounded % scale).toString().padStart(max, "0") : "";
   }
-  fraction = fraction.padEnd(min, "0");
+  fraction = fraction.replace(/0+$/, "").padEnd(min, "0");
   const language = new Intl.NumberFormat(format.locale, {
     useGrouping: format.useGrouping ?? false,
   });
@@ -84,13 +84,12 @@ export function decimal(value: string, format: DecimalFormat = {}): string {
   const minus =
     language.formatToParts(-1).find((part) => part.type === "minusSign")
       ?.value ?? "-";
-  return `${match[1] === "-" ? minus : ""}${language.format(whole)}${fraction ? decimalMark + [...fraction].map((digit) => digits.format(Number(digit))).join("") : ""}${format.unit ? ` ${format.unit}` : ""}`;
+  return `${match[1] === "-" && (whole !== 0n || /[1-9]/.test(fraction)) ? minus : ""}${language.format(whole)}${fraction ? decimalMark + [...fraction].map((digit) => digits.format(Number(digit))).join("") : ""}${format.unit ? ` ${format.unit}` : ""}`;
 }
 
 export function formatVoucherAmount(value: string, currency?: string) {
   const amount = decimal(value, {
     useGrouping: true,
-    minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
   const symbol = currencySymbol({ currency });

@@ -461,7 +461,7 @@
       "file": "tests/voucher-window.spec.ts",
       "anchor": "refreshes the baseline when saving",
       "surface": "App",
-      "assertion": "金额固定两位、聚焦恢复精度、允许清空及保存转只读后正常关闭"
+      "assertion": "金额省略小数尾零、聚焦恢复精度、允许清空及保存转只读后正常关闭"
     },
     "unit-table-totals": {
       "file": "tests/table-layout.spec.ts",

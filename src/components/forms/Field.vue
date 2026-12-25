@@ -15,11 +15,7 @@ import {
   VSelect,
 } from "vuetify/components";
 import { useDate, useDisplay } from "vuetify";
-import type {
-  DecimalFormat,
-  FieldNode,
-  ReferenceValue,
-} from "../../model/business-model";
+import type { FieldNode, ReferenceValue } from "../../model/business-model";
 import type { ReferenceAdapter } from "./reference-directory";
 import LabelField from "./LabelField.vue";
 import ReferencePicker from "./ReferencePicker.vue";
@@ -92,20 +88,9 @@ const reference = computed(() =>
 const fixedOptions = computed<
   readonly (ReferenceValue & { selectable?: boolean })[]
 >(() => selectField.value?.options ?? []);
-function fixedPlaces(format?: DecimalFormat) {
-  return (
-    format?.minimumFractionDigits !== undefined &&
-    format.minimumFractionDigits === format.maximumFractionDigits
-  );
-}
-const scaledField = computed(() => {
+const numericField = computed(() => {
   const node = props.node;
-  if (node[nodeType] !== "decimal" && node[nodeType] !== "money") return;
-  if (
-    (node.valueScale !== undefined && node.valueScale !== 1) ||
-    fixedPlaces(node.format)
-  )
-    return node;
+  if (node[nodeType] === "decimal" || node[nodeType] === "money") return node;
 });
 const focused = shallowRef(false);
 function setFocused(value: boolean) {
@@ -129,7 +114,7 @@ const display = computed(() => {
     if (disabled.value) return { value: formatField(node) };
     const symbol =
       node[nodeType] === "money" ? currencySymbol(node) : undefined;
-    const field = scaledField.value;
+    const field = numericField.value;
     if (!field) return { symbol };
     const draft = scaledDraft.value;
     if (
@@ -140,14 +125,13 @@ const display = computed(() => {
       return { value: draft.text, symbol, error: draft.error };
     const value = scaleDecimal(field.value, field.valueScale);
     return {
-      value:
-        !focused.value && fixedPlaces(field.format)
-          ? decimal(value, {
-              minimumFractionDigits: field.format!.minimumFractionDigits,
-              maximumFractionDigits: field.format!.maximumFractionDigits,
-              locale: "en",
-            })
-          : value,
+      value: !focused.value
+        ? decimal(value, {
+            minimumFractionDigits: field.format?.minimumFractionDigits,
+            maximumFractionDigits: field.format?.maximumFractionDigits,
+            locale: "en",
+          })
+        : value,
       symbol,
     };
   } catch (cause) {
@@ -189,7 +173,7 @@ const adapter = computed<ReferenceAdapter>(() => {
 });
 function setValue(value: unknown) {
   if (disabled.value) return;
-  const field = scaledField.value;
+  const field = numericField.value;
   if (field) {
     const text = String(value ?? "");
     const scale = field.valueScale ?? 1;
@@ -433,7 +417,7 @@ function dateDisplay(date: unknown) {
       :label="node.label ?? undefined"
       :aria-label="node.label ?? undefined"
       :model-value="
-        scaledField ||
+        numericField ||
         (disabled &&
           ['date', 'datetime', 'decimal', 'money'].includes(node[nodeType]))
           ? display.value

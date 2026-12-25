@@ -19,6 +19,18 @@ const decimal = (value: string, format?: DecimalField["format"]): FieldNode =>
     format,
   });
 describe("static model display formatting", () => {
+  it("removes fractional padding without changing significant digits or explicit minimums", () => {
+    expect(formatField(decimal("0.550000"))).toBe("0.55");
+    expect(formatField(decimal("-0.0000"))).toBe("0");
+    expect(formatField(decimal("10000.0000"))).toBe("10000");
+    expect(formatField(decimal("0.00000100"))).toBe("0.000001");
+    expect(formatField(decimal("9.999", { maximumFractionDigits: 2 }))).toBe(
+      "10",
+    );
+    expect(formatField(decimal("1.000", { minimumFractionDigits: 2 }))).toBe(
+      "1.00",
+    );
+  });
   it("keeps exact money and shows a symbol only for non-CNY currency", () => {
     const amount = new MoneyField({
       key: "amount",
@@ -64,7 +76,7 @@ describe("static model display formatting", () => {
       useGrouping: true,
       unit: "元",
     });
-    expect(formatField(field)).toBe("9,007,199,254,740,993,124.00 元");
+    expect(formatField(field)).toBe("9,007,199,254,740,993,124 元");
     expect(field.value).toBe("9007199254740993123.995");
   });
   it("keeps civil dates independent of display timezone and datetime explicit", () => {
