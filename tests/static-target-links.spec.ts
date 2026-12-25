@@ -324,3 +324,37 @@ it("reopens the requested identity when the previous record loses its collection
   expect(rows.selected).toBe(next);
   expect(read).toHaveBeenCalledExactlyOnceWith("r1");
 });
+
+it("groups columns and opens only the targeted line of a report cell", async () => {
+  const f = setup();
+  Object.assign(f.rows.columns[0]!, {
+    group: "来源",
+    lines: true,
+    link: "record",
+  });
+  f.name.value = "单一\n单二";
+  f.rows.report = {
+    cells: [
+      {
+        row: f.record,
+        field: "name",
+        line: 1,
+        kind: "record",
+        label: "打开单二",
+        target: { collection: f.rows, record: f.offPage },
+        disabled: false,
+      },
+    ],
+  };
+  route(f.rows);
+  wrapper = await render(f.model);
+  expect(wrapper.get('[scope="colgroup"]').text()).toBe("来源");
+  const action = wrapper.get('[aria-label="打开单二"]');
+  expect(action.text()).toBe("单二");
+  expect(
+    wrapper.findAll(".zerp-cell-link").map((el) => el.text()),
+  ).not.toContain("单一");
+  await action.trigger("click");
+  await flushPromises();
+  expect(f.rows.selected).toBe(f.offPage);
+});

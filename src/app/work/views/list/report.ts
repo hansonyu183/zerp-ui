@@ -38,7 +38,7 @@ export function validateReportColumns<R>(columns: readonly Column<R>[]) {
   for (const column of columns) {
     object(
       column,
-      ["key", "label", "link", "numeric"],
+      ["key", "label", "link", "numeric", "group", "lines"],
       "报表列定义包含不支持的属性。",
     );
     if (
@@ -47,6 +47,8 @@ export function validateReportColumns<R>(columns: readonly Column<R>[]) {
       seen.has(column.key) ||
       typeof column.label !== "string" ||
       !column.label ||
+      (column.group !== undefined && typeof column.group !== "string") ||
+      (column.lines !== undefined && typeof column.lines !== "boolean") ||
       (column.numeric !== undefined && typeof column.numeric !== "boolean") ||
       (column.link !== undefined &&
         column.link !== "record" &&

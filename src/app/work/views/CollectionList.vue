@@ -282,7 +282,8 @@ const reportCells = computed(() => {
   for (const fact of props.node.report?.cells ?? []) {
     const row = toRaw(fact.row);
     const fields = rows.get(row) ?? new Map<string, Cell>();
-    if (!fields.has(fact.field)) fields.set(fact.field, fact);
+    const key = (fact.line ?? 0) + ":" + fact.field;
+    if (!fields.has(key)) fields.set(key, fact);
     rows.set(row, fields);
   }
   return rows;
@@ -290,11 +291,12 @@ const reportCells = computed(() => {
 function cell(
   row: Values,
   key: string,
+  line = 0,
 ): ReportCell<CollectionTarget> | undefined {
   const source = original(row),
     node = source && field(source, key);
   if (!source || !node || !nodeReadable(node)) return;
-  const fact = reportCells.value.get(toRaw(source))?.get(key);
+  const fact = reportCells.value.get(toRaw(source))?.get(line + ":" + key);
   if (!fact || fact.disabled) return;
   const { target, label, kind } = fact;
   const destination = resolveTarget(target);

@@ -203,3 +203,7 @@ Workbench.targets 是从快捷行到 CollectionTarget 的可选 ReadonlyMap，ma
 ### 期间与资金划转
 
 筛选起始日期的 `periodEndKey` 指向同一对象的结束日期键。两者都可读写时组合为期间，仍分别读写原日期值。资金划转表头可在节点上声明 `transferRole`，按顺序提供转出及转入账户（source、destination）、科目（outSubject、inSubject）、金额和票号（principal、ticket）、费用组（fee、feeSubject、feePayer）及备注（note）。承担方使用单选引用的静态选项。
+
+### 报表列组与多行链接
+
+相邻 Column 的相同非空 group 共用表头，手机逐项附带组名。lines 为 true 时按换行符拆分展示值，report.cells 的 line 从 0 开始，省略时定位第一行。每行的目标独立判定可用性，缺少目标时只显示文字。
