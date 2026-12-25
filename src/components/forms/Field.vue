@@ -124,15 +124,16 @@ const display = computed(() => {
     )
       return { value: draft.text, symbol, error: draft.error };
     const value = scaleDecimal(field.value, field.valueScale);
+    const places =
+      field.format?.minimumFractionDigits ===
+      field.format?.maximumFractionDigits
+        ? field.format?.minimumFractionDigits
+        : undefined;
     return {
       value: !focused.value
         ? decimal(value, {
-            minimumFractionDigits: field.format?.minimumFractionDigits,
-            maximumFractionDigits:
-              field.format?.minimumFractionDigits ===
-              field.format?.maximumFractionDigits
-                ? field.format?.maximumFractionDigits
-                : undefined,
+            minimumFractionDigits: places,
+            maximumFractionDigits: places,
             locale: "en",
           })
         : value,
@@ -422,8 +423,7 @@ function dateDisplay(date: unknown) {
       :aria-label="node.label ?? undefined"
       :model-value="
         numericField ||
-        (disabled &&
-          ['date', 'datetime', 'decimal', 'money'].includes(node[nodeType]))
+        (disabled && ['date', 'datetime'].includes(node[nodeType]))
           ? display.value
           : node[nodeType] === 'datetime'
             ? localDateTime
@@ -440,11 +440,7 @@ function dateDisplay(date: unknown) {
                 ? 'number'
                 : 'text'
       "
-      :inputmode="
-        node[nodeType] === 'decimal' || node[nodeType] === 'money'
-          ? 'decimal'
-          : undefined
-      "
+      :inputmode="numericField ? 'decimal' : undefined"
       :prefix="display.symbol"
       :step="node[nodeType] === 'datetime' ? '0.001' : undefined"
       :required="'required' in node && node.required"

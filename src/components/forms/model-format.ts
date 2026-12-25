@@ -90,7 +90,6 @@ export function decimal(value: string, format: DecimalFormat = {}): string {
 export function formatVoucherAmount(value: string, currency?: string) {
   const amount = decimal(value, {
     useGrouping: true,
-    maximumFractionDigits: 2,
   });
   const symbol = currencySymbol({ currency });
   return symbol ? symbol + " " + amount : amount;

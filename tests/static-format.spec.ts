@@ -7,7 +7,10 @@ import {
   ReferenceField,
 } from "../src/model";
 import { describe, expect, it } from "vitest";
-import { formatField } from "../src/components/forms/model-format";
+import {
+  formatField,
+  formatVoucherAmount,
+} from "../src/components/forms/model-format";
 const decimal = (value: string, format?: DecimalField["format"]): FieldNode =>
   new DecimalField({
     key: "amount",
@@ -20,6 +23,7 @@ const decimal = (value: string, format?: DecimalField["format"]): FieldNode =>
   });
 describe("static model display formatting", () => {
   it("removes fractional padding without changing significant digits or explicit minimums", () => {
+    expect(formatVoucherAmount("1.2340")).toBe("1.234");
     expect(formatField(decimal("0.550000"))).toBe("0.55");
     expect(formatField(decimal("-0.0000"))).toBe("0");
     expect(formatField(decimal("10000.0000"))).toBe("10000");
