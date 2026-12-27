@@ -240,6 +240,27 @@ it("updates row operations when eligibility or permission changes and keeps runn
   expect(removeButton()?.disabled).toBe(false);
 });
 
+it("trims single-line filters before query without losing internal spaces", async () => {
+  const { model, rows, term } = fixture();
+  const queries: string[] = [];
+  rows.operations.query = operation(async () => {
+    queries.push(term.value);
+  });
+  wrapper = await render(model);
+  const field = input("条件");
+  field.element.focus();
+  await field.setValue("　FA ");
+  expect(field.element.value).toBe("　FA ");
+  await field.setValue("　FA  001 ");
+  await click("查询");
+  field.element.blur();
+  await flushPromises();
+  expect(field.element.value).toBe("FA  001");
+  await field.setValue("   ");
+  await click("查询");
+  expect(queries).toEqual(["FA  001", ""]);
+});
+
 it("uses a fresh first-page query after failed conditions are edited", async () => {
   const { model, rows, term } = fixture();
   rows.total = 60;

@@ -36,6 +36,7 @@ const props = defineProps<{
   readOnly?: boolean;
   scope: string;
   publicAuth?: boolean;
+  filter?: boolean;
 }>();
 const locked = inject(formLocked, undefined);
 const compactRecord = inject(compactRecordFields, undefined);
@@ -99,9 +100,13 @@ const numericField = computed(() => {
   if (node[nodeType] === "decimal" || node[nodeType] === "money") return node;
 });
 const focused = shallowRef(false);
+const filterDraft = shallowRef<string>();
 function setFocused(value: boolean) {
   focused.value = value;
-  if (!value) scaledDraft.value = undefined;
+  if (!value) {
+    scaledDraft.value = undefined;
+    filterDraft.value = undefined;
+  }
 }
 const scaledDraft = shallowRef<{
   node: FieldNode;
@@ -204,7 +209,11 @@ function setValue(value: unknown) {
   }
   const node = props.node;
   if (node[nodeType] === "boolean") node.value = Boolean(value);
-  else if (node[nodeType] === "datetime") {
+  else if (props.filter && node[nodeType] === "text") {
+    const text = String(value ?? "");
+    filterDraft.value = focused.value ? text : undefined;
+    node.value = text.trim();
+  } else if (node[nodeType] === "datetime") {
     if (!value) node.value = "";
     else {
       const date = new Date(String(value));
@@ -434,7 +443,9 @@ function dateDisplay(date: unknown) {
           ? display.value
           : node[nodeType] === 'datetime'
             ? localDateTime
-            : node.value
+            : filterDraft?.trim() === node.value
+              ? filterDraft
+              : node.value
       "
       :type="
         node[nodeType] === 'password'

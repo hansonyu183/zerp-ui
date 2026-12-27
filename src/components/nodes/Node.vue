@@ -128,6 +128,7 @@ const runs = computed(() => {
             <Node
               v-else
               :node="child"
+              :filter="filter"
               :target-href="targetHref"
               @visit="emit('visit', $event)"
               :read-only="readOnly"
@@ -164,6 +165,7 @@ const runs = computed(() => {
     <Field
       v-else
       :node="field"
+      :filter="filter"
       :read-only="readOnly || !nodeWritable(node)"
       :scope="sessionScope"
     />
