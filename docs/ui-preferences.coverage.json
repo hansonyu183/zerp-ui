@@ -145,6 +145,12 @@
       "surface": "tgz/browser",
       "assertion": "独立安装的桌面明细表和手机行编辑器验证共同成员标签及引用可访问性"
     },
+    "unit-filter-trim": {
+      "file": "tests/list-preferences.spec.ts",
+      "anchor": "trims single-line filters before query",
+      "surface": "source/public-entry",
+      "assertion": "单行筛选即时清理首尾空白、保留内部空格，全空白清空"
+    },
     "unit-overlay": {
       "file": "tests/list-preferences.spec.ts",
       "anchor": "opens detail over retained conditions",
@@ -737,6 +743,7 @@
     {
       "id": "UI-FORM-03",
       "checks": [
+        "unit-filter-trim",
         "unit-login-fields",
         "package-layout",
         "package-auth-alignment",
@@ -746,7 +753,7 @@
         "package-object-window"
       ],
       "remaining": "覆盖固定登录字段顺序、认证品牌、同列输入、代表性编辑弹层标题与正文的对齐，以及合成业务导航、账户和工作台的代表性桌面手机布局。真实消费者和全部字段、尺寸及隐藏状态组合未穷举。",
-      "requirementSha256": "26efa242b410eaf7f155e973950fb304498161e9e2211d81e7f74ffd0f79427a"
+      "requirementSha256": "672dda5721306c15bb6815c042f2f83da4c0b1a2061aefc384537573aab2a3d4"
     },
     {
       "id": "UI-FORM-04",
