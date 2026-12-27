@@ -243,9 +243,11 @@ it("updates row operations when eligibility or permission changes and keeps runn
 it("trims single-line filters before query without losing internal spaces", async () => {
   const { model, rows, term } = fixture();
   const queries: string[] = [];
-  rows.operations.query = operation(async () => {
-    queries.push(term.value);
-  });
+  rows.operations.query = operation(
+    vi.fn(async () => {
+      queries.push(term.value);
+    }),
+  );
   wrapper = await render(model);
   const field = input("条件");
   field.element.focus();
